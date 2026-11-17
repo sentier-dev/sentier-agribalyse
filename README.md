@@ -86,6 +86,7 @@ Run every script as `uv run <script>`.
 | `dds-fetch-harmonised-flows` | Download the pinned Brightway Flows list into `source/` and check its sha256. Once per clone. `--force`. |
 | `dds-build-registry` | Build `registry/*.parquet` from every `source/` artifact. Run after the fetch. |
 | `dds-strip-ecoinvent` | Maintainers only. Rebuild `source/AGB32_ecoinvent_free.CSV.xz` and its manifest from ADEME's full export. |
+| `dds-derive-adaptations` | Maintainers only. Compare the adapted blocks of the full export with their ecoinvent source and write `source/agribalyse-3.2-adapted-processes.json`. |
 | `dds-build-ef-flows-registry` | Write `registry/ef_flows.parquet`, the EF flow universe. |
 | `dds-build-biosphere-catalog` | Write `registry/biosphere_catalog.parquet` from the biosphere snapshots. |
 | `dds-build-method-cfs-registry` | Write `registry/method_cfs/`, per-method CF parquets plus index. |
@@ -133,49 +134,54 @@ After replacing the SimaPro CSV run `uv run dds-reset`, then repeat from step 4.
 
 ADEME's SimaPro export of Agribalyse 3.2 embeds 2,474 ecoinvent datasets as process blocks: 2,264 named `… - Copied from Ecoinvent U` (the dataset as it is) and 210 named `… - Adapted from Ecoinvent U` (the dataset with a few values changed by ADEME; about 95% of the amounts of the unit processes are still ecoinvent's). Both are licensed ecoinvent data, so the export cannot be published as is.
 
-What ships is `source/AGB32_ecoinvent_free.CSV.xz`: the same export with those 2,474 blocks removed, 17,966 processes kept, every other byte untouched. Two small files describe what was removed, with no amounts:
+What ships is `source/AGB32_ecoinvent_free.CSV.xz`: the same export with those 2,474 blocks removed, 17,966 processes kept, every other byte untouched. Four small files describe what was removed, with no ecoinvent amount:
 
 - `source/agribalyse-3.2-stripped-ecoinvent-processes.json`: each removed block by SimaPro identifier, type, marker and sha256.
 - `source/agribalyse-3.2-copied-unit-processes.json`: the SimaPro names of the 125 removed `Copied from Ecoinvent` blocks that were unit processes.
+- `source/agribalyse-3.2-adapted-processes.json`: one recipe per adapted dataset, 206 of the 210. A recipe names the ecoinvent activity the dataset starts from and says what ADEME changed: the exchanges removed, the exchanges drawn from another provider, and the lines whose amount is ADEME's own (573 of some 16,000 lines). An exchange ADEME left alone is not mentioned.
+- `source/agribalyse-3.2-adapted-aggregated-datasets.json`: for the 22 adapted datasets that are aggregated inventories, ADEME's adaptation as ADEME states it ("electricity, medium voltage {FR}", "inputs relative to printing have been removed"), in terms of the inputs of the source activity. The recipes of those 22 are made from it.
 
-The pipeline puts the copied datasets back from your own ecoinvent 3.9.1:
+The pipeline puts the removed datasets back from your own ecoinvent 3.9.1:
 
 - An input that pointed at an aggregated copy is linked to the same ecoinvent activity.
-- The 125 copied unit processes (market mixes, crops, seeds) are rebuilt from your ecoinvent exchanges: each rebuilt input goes to another rebuilt process when it was a unit copy, and to ecoinvent otherwise. Two of the 125 are ADEME's combustion extracts (air emissions of a transport dataset per kilogram of fuel) and are rebuilt the same way.
+- The 125 copied unit processes (market mixes, crops, seeds) are rebuilt from your ecoinvent exchanges. Inside the Agribalyse library they are what connects ADEME's adapted datasets to everything else, so each rebuilt input goes to the adapted dataset when there is one, to another rebuilt process when it was a unit copy, and to ecoinvent otherwise. Two of the 125 are ADEME's combustion extracts (air emissions of a transport dataset per kilogram of fuel) and are rebuilt the same way.
+- The adapted datasets are rebuilt from their recipes: every exchange of the source activity comes from your ecoinvent except the ones the recipe removes, an exchange the recipe repoints keeps ecoinvent's amount with ADEME's provider, and ADEME's own lines are added. Without an ecoinvent licence there is nothing to rebuild them from.
 - SimaPro files several ecoinvent activities under one shortened name. A rebuilt process follows the block the library actually holds under that name.
 
-**The 210 adapted datasets are not rebuilt yet (v0.4.2).** They were in the published file until 2026-11-17 and were removed at ADEME's request, because they carry ecoinvent amounts. For now an input that pointed at one of them is linked to the unmodified ecoinvent activity of the same name when there is one, so ADEME's adaptations are bypassed, and it stays unlinked otherwise (2,667 of 134,954 inputs; see `unlinked/technosphere_unlinked.json`). The next release rebuilds them from your ecoinvent plus a published list of ADEME's changes.
+Four adapted datasets have no recipe and are listed under `not_rebuilt` in the recipes file with the reason: one coffee and one vanilla dataset where most values differ from the ecoinvent source, one heat dataset whose source is not named, one dairy dataset that carries SimaPro parameters. An input that pointed at one of them is linked to the ecoinvent activity of the same name, or stays unlinked (1 input). Three of the 22 aggregated datasets are only approximated (their `note` says how): ADEME's change is not stated precisely enough for the Canadian metal working dataset, the aluminium remelter and the air-dried sawnwood.
+
+Every other input is linked. Eleven `recycling of …` treatments are empty in the cut-off model and are dropped without effect.
 
 Which file is read:
 
 - `source/AGB32_final.CSV` (ADEME's full export), when you have it. It is gitignored and the guard refuses it.
 - Otherwise the shipped archive, decompressed once into `cache/`.
 
-`dashboard/run_report.json` records the variant under `stages.csv_source` and the rebuild under `stages.unit_copy_rebuild`.
+`dashboard/run_report.json` records the variant under `stages.csv_source` and the rebuilds under `stages.unit_copy_rebuild` and `stages.adapted_rebuild`.
 
-Share of the 2,451 backtested products within ±5% of ADEME's reference. "Shipped" is this release, with the adapted datasets bypassed; "v0.4.1" is the previous shipped file, which still held them; "Full" is ADEME's full export:
+Share of the 2,451 backtested products within ±5% of ADEME's reference, shipped file against full export:
 
-| | Shipped | v0.4.1 | Full |
-|---|---|---|---|
-| Climate change | 88.3% | 99.8% | 99.8% |
-| Climate change, fossil / biogenic / land use change | 88.1% / 93.2% / 70.4% | 99.5% / 99.8% / 100.0% | 99.5% / 99.8% / 100.0% |
-| Ozone depletion | 69.5% | 100.0% | 100.0% |
-| Ionising radiation | 88.2% | 100.0% | 100.0% |
-| Photochemical ozone formation | 87.1% | 100.0% | 100.0% |
-| Particulate matter | 92.5% | 98.8% | 98.8% |
-| Acidification | 86.6% | 93.6% | 93.6% |
-| Eutrophication, freshwater / marine / terrestrial | 68.6% / 88.7% / 90.7% | 100.0% / 100.0% / 96.2% | 100.0% / 100.0% / 96.2% |
-| Land use | 91.3% | 100.0% | 100.0% |
-| Energy resources / material resources | 91.7% / 88.2% | 100.0% / 100.0% | 100.0% / 100.0% |
-| Human toxicity, non-carcinogenic | 40.1% | 93.8% | 93.2% |
-| Ecotoxicity, freshwater | 42.1% | 95.8% | 52.7% |
-| Human toxicity, carcinogenic | 33.9% | 36.5% | 44.5% |
-| Water use | 22.1% | 22.8% | 29.7% |
-| **All 19 indicators** | **74.8%** | **91.4%** | **89.9%** |
+| | Shipped | Full |
+|---|---|---|
+| Climate change | 99.7% | 99.8% |
+| Climate change, fossil / biogenic / land use change | 99.4% / 99.8% / 99.8% | 99.5% / 99.8% / 100.0% |
+| Ozone depletion | 99.9% | 100.0% |
+| Ionising radiation | 99.9% | 100.0% |
+| Photochemical ozone formation | 100.0% | 100.0% |
+| Particulate matter | 98.8% | 98.8% |
+| Acidification | 93.6% | 93.6% |
+| Eutrophication, freshwater / marine / terrestrial | 99.8% / 99.8% / 96.2% | 100.0% / 100.0% / 96.2% |
+| Land use | 98.4% | 100.0% |
+| Energy resources / material resources | 100.0% / 100.0% | 100.0% / 100.0% |
+| Human toxicity, non-carcinogenic | 93.6% | 93.2% |
+| Ecotoxicity, freshwater | 96.0% | 52.7% |
+| Human toxicity, carcinogenic | 36.1% | 44.5% |
+| Water use | 23.8% | 29.7% |
+| **All 19 indicators** | **91.3%** | **89.9%** |
 
-The drop against v0.4.1 is the bypassed adaptations and the unlinked inputs, and goes away when the adapted datasets are rebuilt. The differences between v0.4.1 and the full export have another cause: with the shipped file the ecoinvent background keeps its own sub-compartments and locations, where the embedded copies are aggregated blocks.
+The two variants differ on freshwater ecotoxicity, carcinogenic toxicity and water use for one reason: with the shipped file the ecoinvent background keeps its own sub-compartments and locations, where the embedded copies are aggregated blocks. Checked against SimaPro's own factors on the embedded copies, the ecoinvent route is the closer one on those three indicators. It moves the product scores toward ADEME's reference on ecotoxicity and away from it on carcinogenic toxicity and water use, two indicators that were already the weakest. The few products that move on the other indicators use one of the datasets that are approximated or not rebuilt.
 
-Maintainers holding the full export rebuild the three files with `uv run dds-strip-ecoinvent`. It fails if any process of the aggregated-process deletion list survives; the commit guard refuses an archive that still holds a `Copied from` or `Adapted from Ecoinvent` block; and `tests/integration/test_ecoinvent_free_csv_shipped.py` audits the committed files.
+Maintainers holding the full export rebuild the archive, its manifest and the unit-process names with `uv run dds-strip-ecoinvent`, and the recipes with `uv run dds-derive-adaptations`. The strip fails if any process of the aggregated-process deletion list survives; the commit guard refuses an archive that still holds a `Copied from` or `Adapted from Ecoinvent` block; `tests/integration/test_adapted_recipes_shipped.py` checks that no amount written in a recipe is an amount of its ecoinvent source; and `tests/integration/test_ecoinvent_free_csv_shipped.py` audits the committed files.
 
 ## Changing parameters (no SimaPro required)
 

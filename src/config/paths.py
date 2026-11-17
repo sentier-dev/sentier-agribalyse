@@ -96,6 +96,26 @@ class Paths:
         return self.source / "agribalyse-3.2-copied-unit-processes.json"
 
     @property
+    def adapted_processes_json(self) -> Path:
+        """ADEME's changes to the stripped ``Adapted from Ecoinvent`` datasets
+        (source activity, removals, repoints, ADEME's own lines). No ecoinvent
+        amount. ``AdaptedRebuilder`` applies them to the user's snapshot."""
+        return self.source / "agribalyse-3.2-adapted-processes.json"
+
+    @property
+    def adapted_aggregated_json(self) -> Path:
+        """ADEME's stated adaptations of the aggregated (``Type: System``)
+        adapted datasets, in terms of the source activity's inputs.
+        Maintainer-curated; ``dds-derive-adaptations`` expands it."""
+        return self.source / "agribalyse-3.2-adapted-aggregated-datasets.json"
+
+    @property
+    def adapted_own_values_json(self) -> Path:
+        """Adapted datasets documented as ADEME's own values; exempt from the
+        deriver's explicit-share rule. Maintainer-curated, with the reason."""
+        return self.source / "agribalyse-3.2-adapted-own-values.json"
+
+    @property
     def placeholder_xlsx(self) -> Path:
         return self.source / "placeholder_flow_classification.xlsx"
 

@@ -12,20 +12,23 @@ Two variants of the Agribalyse 3.2 export exist:
 
 The full export wins when it is present, so results of existing local
 set-ups do not move. Otherwise the committed file is decompressed once
-into ``cache/``.
+into ``cache/``, and the recipes of ADEME's adapted datasets
+(``AdaptedRecipes``) are appended to it as process blocks holding ADEME's
+own lines; ``AdaptedRebuilder`` completes them from the user's ecoinvent.
 """
 
 from __future__ import annotations
 
 import lzma
 import os
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
 
 from config import Settings
 from core.logging import Logging
+from transforms.adapted_recipes import AdaptedBlockRenderer, AdaptedRecipes
+from transforms.simapro_blocks import SimaproBlockReader
 
 
 class AgribalyseCsvMissingError(FileNotFoundError):
@@ -74,19 +77,40 @@ class AgribalyseCsvSource:
             self.FULL: paths.agribalyse_csv.name,
             self.ECOINVENT_FREE: paths.agribalyse_csv_ecoinvent_free_xz.name,
         }
-        return {"variant": variant, "file": names.get(variant) if variant else None}
+        recipes = (
+            len(AdaptedRecipes.load(paths.adapted_processes_json).recipes)
+            if variant == self.ECOINVENT_FREE
+            else 0
+        )
+        return {
+            "variant": variant,
+            "file": names.get(variant) if variant else None,
+            "adapted_recipes": recipes,
+        }
+
+    def _with_adapted_blocks(self, raw: bytes) -> bytes:
+        """``raw`` with one process block per adapted-dataset recipe, placed
+        after the last process block of the export."""
+        recipes = AdaptedRecipes.load(self.settings.paths.adapted_processes_json)
+        if not recipes.recipes:
+            return raw
+        newline = "\r\n" if b"\r\n" in raw[:4096] else "\n"
+        blocks = AdaptedBlockRenderer(newline=newline).render(recipes)
+        end = SimaproBlockReader().end_of_last_block(raw)
+        return raw[:end] + blocks + raw[end:]
 
     def _decompressed(self) -> Path:
         paths = self.settings.paths
         xz = paths.agribalyse_csv_ecoinvent_free_xz
         out = paths.agribalyse_csv_ecoinvent_free_cache
-        if out.exists() and out.stat().st_mtime >= xz.stat().st_mtime:
+        recipes = paths.adapted_processes_json
+        newest = max(xz.stat().st_mtime, recipes.stat().st_mtime if recipes.exists() else 0.0)
+        if out.exists() and out.stat().st_mtime >= newest:
             return out
         out.parent.mkdir(parents=True, exist_ok=True)
         partial = out.with_suffix(out.suffix + ".partial")
         try:
-            with lzma.open(xz, "rb") as src, partial.open("wb") as dst:
-                shutil.copyfileobj(src, dst)
+            partial.write_bytes(self._with_adapted_blocks(lzma.decompress(xz.read_bytes())))
             os.replace(partial, out)
         finally:
             partial.unlink(missing_ok=True)

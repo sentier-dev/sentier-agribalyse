@@ -79,6 +79,7 @@ from scoring import (
     ScoringPackageStore,
 )
 from transforms import (
+    AdaptedRebuilder,
     AggregateDeleter,
     AgribalyseCsvSource,
     BiosphereFlowmapApplier,
@@ -338,9 +339,17 @@ class LinkAllPipeline:
             settings=s, catalog=ei_catalog, unit_converter=registry.unit_converter
         )
         rebuild = UnitCopyRebuild()
+        adapted_stats: dict[str, int] = {}
         if AgribalyseCsvSource(settings=s).variant == AgribalyseCsvSource.ECOINVENT_FREE:
             with StepTimer(log, "link.transforms.unit_copy_rebuild"):
                 rebuild = unit_copies.apply(sp)
+            # Complete ADEME's adapted datasets (parsed from their recipes)
+            # with the exchanges ADEME left unchanged, from the same snapshot.
+            with StepTimer(log, "link.transforms.adapted_rebuild"):
+                adapted_stats = AdaptedRebuilder(settings=s, catalog=ei_catalog).apply(
+                    sp, rebuild.redirects
+                )
+        report.add_stage("adapted_rebuild", adapted_stats)
 
         # 7. Technosphere
         with StepTimer(log, "link.technosphere.match"):
