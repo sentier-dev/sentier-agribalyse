@@ -73,7 +73,10 @@ class TestDecompression:
 
         AgribalyseCsvSource(settings=settings).path()
 
-        assert [p.name for p in settings.paths.cache.iterdir()] == ["AGB32_ecoinvent_free.CSV"]
+        assert sorted(p.name for p in settings.paths.cache.iterdir()) == [
+            "AGB32_ecoinvent_free.CSV",
+            "AGB32_ecoinvent_free.CSV.sha256",
+        ]
 
 
 class TestDescribe:
@@ -149,3 +152,61 @@ class TestAdaptedRecipes:
 
         assert source.path().read_bytes() == EXPORT
         assert source.describe()["adapted_recipes"] == 0
+
+
+class TestStamp:
+    """``stamp()`` names every file the parsed text is made from, by content."""
+
+    def test_no_file_no_stamp(self, settings):
+        assert AgribalyseCsvSource(settings=settings).stamp() is None
+
+    def test_names_variant_file_size_and_hash(self, settings):
+        _write_xz(settings)
+
+        variant, name, size, digest = AgribalyseCsvSource(settings=settings).stamp()
+
+        assert (variant, name) == ("ecoinvent-free", "AGB32_ecoinvent_free.CSV.xz")
+        assert size == settings.paths.agribalyse_csv_ecoinvent_free_xz.stat().st_size
+        assert len(digest) == 64
+
+    def test_a_recipe_change_changes_the_stamp(self, settings):
+        _write_xz(settings, EXPORT)
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+
+        _write_recipes(settings)
+
+        assert source.stamp() != before
+
+    def test_a_recipe_edit_of_the_same_size_changes_the_stamp(self, settings):
+        _write_xz(settings, EXPORT)
+        _write_recipes(settings)
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+        recipes = settings.paths.adapted_processes_json
+        recipes.write_bytes(recipes.read_bytes().replace(b"3,0E-5", b"4,0E-5"))
+
+        assert source.stamp() != before
+
+    def test_a_moved_modification_time_keeps_the_stamp(self, settings):
+        _write_xz(settings, EXPORT)
+        _write_recipes(settings)
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+        for path in (
+            settings.paths.agribalyse_csv_ecoinvent_free_xz,
+            settings.paths.adapted_processes_json,
+        ):
+            os.utime(path, (1, 1))
+
+        assert source.stamp() == before
+
+    def test_the_full_export_does_not_depend_on_the_recipes(self, settings):
+        settings.paths.agribalyse_csv.write_bytes(b"full")
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+
+        _write_recipes(settings)
+
+        assert before[0] == "full"
+        assert source.stamp() == before
