@@ -40,8 +40,8 @@ class Settings:
     """Which Agribalyse CSV to read. ``dds-link-all --csv`` always sets it: ``auto``
     (its default) reads ADEME's full export when it is in ``source/`` and the
     ecoinvent-free one otherwise; ``full`` and ``ecoinvent-free`` ask for one.
-    ``None`` (every other command) follows what the last ``dds-link-all`` asked
-    for, or ``auto`` when no link recorded a request. See ``AgribalyseCsvSource``."""
+    ``None`` follows the last link's request, or ``auto`` when none was recorded.
+    See ``AgribalyseCsvSource``."""
 
     paths: Paths = field(default_factory=Paths)
 

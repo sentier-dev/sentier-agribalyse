@@ -38,7 +38,7 @@ class LinkAllCli(BaseCli):
                 "with the repository; 'ecoinvent-free' reads that one although the "
                 "full export is there (to build a package for dds-build-skeleton). "
                 "Commands without --csv (dds-set-parameter, dds-list-parameters, ...) "
-                "read what the last dds-link-all asked for."
+                "read what the last link asked for."
             ),
         )
         return p

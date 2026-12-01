@@ -34,7 +34,12 @@ class SimaProImporter:
     def load(self) -> ParsedSimaProCsv:
         cache_path = self.settings.paths.importer_cache_pkl
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        stamp = AgribalyseCsvSource(settings=self.settings).stamp()
+        source = AgribalyseCsvSource(settings=self.settings)
+        stamp = source.stamp()
+        if stamp is not None and source.follows_last_link:
+            self._log.info(
+                "Reading the CSV selected by the last link", variant=stamp[0], file=stamp[1]
+            )
         if cache_path.exists():
             with StepTimer(self._log, "csv.load.cache_hit", path=cache_path.name):
                 t0 = time.time()
@@ -64,7 +69,7 @@ class SimaProImporter:
                     )
                     return sp
 
-        csv = AgribalyseCsvSource(settings=self.settings).path()
+        csv = source.path()
         with StepTimer(
             self._log, "csv.load.parse", path=csv.name, size_mb=round(csv.stat().st_size / 1e6, 1)
         ):

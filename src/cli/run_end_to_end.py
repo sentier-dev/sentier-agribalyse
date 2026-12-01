@@ -7,6 +7,7 @@ import sys
 from typing import ClassVar
 
 from cli._base import BaseCli
+from config import Settings
 from pipelines import EndToEndOptions, EndToEndPipeline
 
 
@@ -17,7 +18,13 @@ class RunEndToEndCli(BaseCli):
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
         p = super().parser()
-        p.add_argument("--skip-linking", action="store_true")
+        linking = p.add_mutually_exclusive_group()
+        linking.add_argument("--skip-linking", action="store_true")
+        linking.add_argument(
+            "--csv",
+            choices=Settings.AGRIBALYSE_CSV_CHOICES,
+            help="CSV to link. By default, follow the last link's choice, or auto on a fresh run.",
+        )
         p.add_argument("--skip-ecoinvent", action="store_true")
         p.add_argument("--solver", choices=("scipy", "pardiso"), default="scipy")
         p.add_argument("--n-products", type=int, default=5)
@@ -30,7 +37,10 @@ class RunEndToEndCli(BaseCli):
             solver=args.solver,
             n_sample_products=args.n_products,
         )
-        EndToEndPipeline(self.settings, options=opts).run()
+        settings = (
+            self.settings if args.csv is None else self.settings.with_agribalyse_csv(args.csv)
+        )
+        EndToEndPipeline(settings, options=opts).run()
 
 
 def main() -> int:

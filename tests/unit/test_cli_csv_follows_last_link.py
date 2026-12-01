@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import lzma
 from typing import ClassVar
+from unittest.mock import Mock
 
 import pytest
 
 from cli.link_all import LinkAllCli
 from cli.reset import ResetCli
+from cli.run_end_to_end import RunEndToEndCli
 from cli.set_parameter import SetParameterCli
+from reporting.run_report import RunReport
 from transforms.agribalyse_csv_source import AgribalyseCsvSource
 from transforms.importer import SimaProImporter
 from transforms.linked_cache import LinkedSpCache
@@ -74,6 +77,7 @@ class _LinkPipeline:
     def run(self):
         sp = SimaProImporter(self.settings).load()
         LinkedSpCache(settings=self.settings).write(sp)
+        return RunReport()
 
 
 @pytest.fixture
@@ -134,13 +138,46 @@ def test_set_parameter_full_path_relinks_the_same_csv(settings, scenario, monkey
     assert read == ["ecoinvent-free"]
 
 
-def test_a_command_without_csv_reads_the_last_links_parse(settings, scenario):
+def test_a_command_without_csv_reads_the_last_links_parse(settings, scenario, monkeypatch):
     """``dds-list-parameters``, ``dds-build-parameters`` and the randonneur
     export load the CSV exactly like this."""
+    log = Mock()
+    monkeypatch.setattr(SimaProImporter, "_log", log)
     sp = SimaProImporter(settings).load()
 
     assert sp.data[0]["code"] == "P_FREE"
     assert _Parser.parsed == ["AGB32_ecoinvent_free.CSV"]
+    log.info.assert_any_call(
+        "Reading the CSV selected by the last link",
+        variant="ecoinvent-free",
+        file=settings.paths.agribalyse_csv_ecoinvent_free_xz.name,
+    )
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected_request", "code"),
+    [
+        ([], "ecoinvent-free", "P_FREE"),
+        (["--csv", "auto"], "auto", "P_FULL"),
+        (["--csv", "full"], "full", "P_FULL"),
+        (["--csv", "ecoinvent-free"], "ecoinvent-free", "P_FREE"),
+    ],
+)
+def test_end_to_end_links_and_records_its_input(
+    settings, scenario, monkeypatch, argv, expected_request, code
+):
+    monkeypatch.setattr("pipelines.end_to_end.LinkAllPipeline", _LinkPipeline)
+    monkeypatch.setattr("pipelines.end_to_end.EndToEndPipeline._score_sample", lambda self: {})
+    assert RunEndToEndCli(settings=settings).run(argv) == 0
+    assert AgribalyseCsvSource(settings).last_link_request() == expected_request
+    assert LinkedSpCache(settings).load().data[0]["code"] == code
+
+
+def test_score_only_run_cannot_select_a_different_csv(settings, scenario):
+    with pytest.raises(SystemExit) as exc:
+        RunEndToEndCli(settings=settings).run(["--skip-linking", "--csv", "full"])
+    assert exc.value.code == 2
+    assert AgribalyseCsvSource(settings).last_link_request() == "ecoinvent-free"
 
 
 def test_a_plain_link_goes_back_to_the_full_export(settings, scenario):

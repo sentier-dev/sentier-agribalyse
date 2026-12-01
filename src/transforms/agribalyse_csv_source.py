@@ -15,10 +15,9 @@ committed file is decompressed once into ``cache/``. ``dds-link-all --csv
 full|ecoinvent-free`` asks for one variant; the full export can then stay in
 ``source/`` while the ecoinvent-free one is read.
 
-Every other command (``dds-set-parameter``, ``dds-list-parameters``,
-``dds-build-parameters``, the fast path, ...) asks for no CSV
-(``Settings.agribalyse_csv is None``) and follows what the last
-``dds-link-all`` asked for. The link records its request in
+``dds-run-end-to-end --csv`` can also select the input when linking. Commands
+that inherit the input (``Settings.agribalyse_csv is None``) follow the last
+link's request. The link records its request in
 ``cache/agribalyse_csv_request.txt`` when it writes its linked cache
 (``record_request``); without a record, ``auto`` applies.
 
@@ -75,7 +74,7 @@ class AgribalyseCsvSource:
         return self.settings.agribalyse_csv is None and self.last_link_request() is not None
 
     def last_link_request(self) -> str | None:
-        """What the last ``dds-link-all`` asked for, or ``None`` without a record."""
+        """What the last link asked for, or ``None`` without a record."""
         record = self.settings.paths.agribalyse_csv_request
         try:
             request = record.read_text().strip()
@@ -116,7 +115,7 @@ class AgribalyseCsvSource:
         source = self.source_file()
         if source is None:
             return None
-        return (self.variant, source.name, source.stat().st_size, _sha256(source))
+        return (self.variant, source.name, source.stat().st_size, self._sha256(source))
 
     def path(self) -> Path:
         """The CSV to parse. Decompresses the committed file when needed."""
@@ -128,7 +127,7 @@ class AgribalyseCsvSource:
             return self._decompressed()
         asked = f"--csv {self.requested}"
         if self.follows_last_link:
-            asked = f"by the last dds-link-all, which ran with {asked}"
+            asked = f"by the last link, which ran with {asked}"
         if self.requested == self.FULL:
             raise AgribalyseCsvMissingError(
                 f"The full export was asked for ({asked}), but {paths.agribalyse_csv.name} "
@@ -169,7 +168,7 @@ class AgribalyseCsvSource:
         xz = paths.agribalyse_csv_ecoinvent_free_xz
         out = paths.agribalyse_csv_ecoinvent_free_cache
         marker = out.with_name(out.name + ".sha256")
-        digest = _sha256(xz)
+        digest = self._sha256(xz)
         if out.exists() and marker.exists() and marker.read_text().strip() == digest:
             return out
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -186,7 +185,7 @@ class AgribalyseCsvSource:
         )
         return out
 
-
-def _sha256(path: Path) -> str:
-    with path.open("rb") as fh:
-        return hashlib.file_digest(fh, "sha256").hexdigest()
+    @staticmethod
+    def _sha256(path: Path) -> str:
+        with path.open("rb") as fh:
+            return hashlib.file_digest(fh, "sha256").hexdigest()

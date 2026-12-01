@@ -172,7 +172,7 @@ class TestLastLinkRequest:
         _write_xz(settings)
         AgribalyseCsvSource(settings=settings.with_agribalyse_csv("full")).record_request()
 
-        with pytest.raises(AgribalyseCsvMissingError, match=r"last dds-link-all.*--csv full"):
+        with pytest.raises(AgribalyseCsvMissingError, match=r"last link.*--csv full"):
             AgribalyseCsvSource(settings=settings).path()
 
     def test_a_record_that_names_no_csv_is_refused(self, settings):
