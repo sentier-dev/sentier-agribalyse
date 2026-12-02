@@ -75,6 +75,7 @@ class AdaptedRebuilder:
             "not_rebuilt_listed": len(recipes.not_rebuilt),
             "rebuilt": 0,
             "mixes": 0,
+            "shells_deleted": 0,
             "exchanges_from_ecoinvent": 0,
             "repointed": 0,
             "copied": 0,
@@ -107,11 +108,13 @@ class AdaptedRebuilder:
         problems: list[str] = []
         for recipe in recipes.recipes:
             dataset = processes.get(recipe.identifier)
+            if recipe.source is None:
+                # Nothing to take from ecoinvent: a mix of other datasets, or a
+                # shell the pipeline has already deleted (AGB 4.0).
+                stats["mixes" if dataset is not None else "shells_deleted"] += 1
+                continue
             if dataset is None:
                 problems.append(f"{recipe.name}: its block is not in the parsed CSV")
-                continue
-            if recipe.source is None:
-                stats["mixes"] += 1
                 continue
             rows = by_code.get(sources[recipe.identifier])
             if rows is None:

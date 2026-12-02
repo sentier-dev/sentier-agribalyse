@@ -243,8 +243,11 @@ class TestNotRebuilt:
     def test_aggregated_inventories_are_never_derived(self, deriver):
         assert self._reason(deriver, _block(type_="System")) == "aggregated inventory"
 
-    def test_a_block_with_parameters_is_left_out(self, deriver):
-        raw = _block(parameters=("share;0,5;Undefined;1;0;0;No;",))
+    def test_a_block_whose_amounts_use_parameters_is_left_out(self, deriver):
+        raw = _block(
+            parameters=("share;0,5;Undefined;1;0;0;No;",),
+            soil=("Chlorpyrifos;agricultural;kg;share*6,0E-5;Undefined;0;0;0;ADEME",),
+        )
 
         assert self._reason(deriver, raw) == "parameters"
 
@@ -523,3 +526,233 @@ class TestAggregated:
         recipe = _only(self._deriver(deriver, spec).derive(_block(type_="System")))
 
         assert len(recipe.substitute) == 1
+
+
+SOY_ORIGINAL = "Soybean {BR-GO}| soybean production | Cut-off, U"
+
+
+class TestWrapperForm:
+    """AGB 4.0: an adapted dataset is one unit of its ecoinvent original plus
+    ADEME's override rows. A row that cancels a source exchange is written as
+    a removal; the source amount never reaches the recipe."""
+
+    def _wrapper(self, **kwargs) -> bytes:
+        defaults = {
+            "materials": (f"{SOY_ORIGINAL};kg;1;Undefined;0;0;0;",),
+            "electricity": (),
+            "air": (),
+            "soil": ("Chlorpyrifos;agricultural;kg;-2,02E-2;Undefined;0;0;0;Original amount was",),
+        }
+        return _block(**{**defaults, **kwargs})
+
+    def test_a_cancelling_row_becomes_a_removal_without_amount(self, deriver):
+        recipe = _only(deriver.derive(self._wrapper()))
+
+        assert recipe.source == ActivityIdentity("soybean production", "soybean", "BR-GO")
+        assert recipe.scale == 1.0
+        assert recipe.remove == (SourceRow(flow="chlor-soil"),)
+        assert recipe.repoint == ()
+        assert recipe.lines == ()
+        assert "0202" not in str(recipe.to_json()) and "2,02" not in str(recipe.to_json())
+
+    def test_a_row_that_cancels_nothing_is_ademes_own_line(self, deriver):
+        block = self._wrapper(
+            soil=(
+                "Chlorpyrifos;agricultural;kg;-2,02E-2;Undefined;0;0;0;",
+                "Copper, ion;agricultural;kg;3,0E-7;Undefined;0;0;0;",
+            )
+        )
+
+        recipe = _only(deriver.derive(block))
+
+        assert recipe.lines == (
+            ("Emissions to soil", (("Copper, ion", "agricultural", "kg", "3,0E-7"),)),
+        )
+
+    def test_an_extra_input_is_kept_as_ademes_line(self, deriver):
+        block = self._wrapper(
+            materials=(
+                f"{SOY_ORIGINAL};kg;1;Undefined;0;0;0;",
+                f"{COMPOST};kg;0,7;Undefined;0;0;0;",
+            ),
+            soil=(),
+        )
+
+        recipe = _only(deriver.derive(block))
+
+        assert recipe.remove == ()
+        assert recipe.lines == (("Materials/fuels", ((COMPOST, "kg", "0,7"),)),)
+
+    def test_the_share_of_the_original_scales_the_dataset(self, deriver):
+        block = self._wrapper(
+            materials=(f"{SOY_ORIGINAL};kg;0,5;Undefined;0;0;0;",),
+            soil=("Chlorpyrifos;agricultural;kg;-1,01E-2;Undefined;0;0;0;",),
+        )
+
+        recipe = _only(deriver.derive(block))
+
+        assert recipe.scale == 0.5
+        assert recipe.remove == (SourceRow(flow="chlor-soil"),)
+
+    def test_a_full_block_is_not_taken_for_a_wrapper(self, deriver):
+        recipe = _only(deriver.derive(_block()))
+
+        assert recipe.repoint  # the standard path found the French electricity repoint
+
+    def test_a_cancelled_input_that_returns_from_another_provider_is_a_repoint(self, deriver):
+        block = self._wrapper(
+            soil=(),
+            electricity=(
+                "Electricity, medium voltage {BR}| market for electricity, medium voltage "
+                "| Cut-off, U;kWh;-0,5;Undefined;0;0;0;",
+                "Electricity, medium voltage {FR}| market for electricity, medium voltage "
+                "| Cut-off, U;kWh;0,5;Undefined;0;0;0;Flow location modified",
+            ),
+        )
+
+        recipe = _only(deriver.derive(block))
+
+        assert recipe.remove == ()
+        assert [(r.row.activity.location, r.to.split("|")[0].strip()) for r in recipe.repoint] == [
+            ("BR", "Electricity, medium voltage {FR}")
+        ]
+        assert recipe.lines == ()
+
+    def test_a_dataset_moved_to_another_location_wraps_the_input_of_its_own_product(self, deriver):
+        block = self._wrapper(
+            name="Soybean {AR}| soybean production | Cut-off, U - Adapted from Ecoinvent U",
+            materials=(
+                f"{SOY_ORIGINAL};kg;1;Undefined;0;0;0;",
+                f"{COMPOST};kg;0,7;Undefined;0;0;0;",
+            ),
+        )
+
+        recipe = _only(deriver.derive(block))
+
+        assert recipe.source == ActivityIdentity("soybean production", "soybean", "BR-GO")
+
+    def test_parameters_no_amount_uses_do_not_block_a_recipe(self, deriver):
+        block = self._wrapper(parameters=("DQI_P_Farm;1,5;Undefined;1;0;0;No;data quality",))
+
+        assert _only(deriver.derive(block)).remove == (SourceRow(flow="chlor-soil"),)
+
+    def test_an_exact_opposite_of_an_input_cancels_it_whatever_its_name(self, deriver):
+        block = self._wrapper(
+            soil=(),
+            materials=(
+                f"{SOY_ORIGINAL};kg;1;Undefined;0;0;0;",
+                "Urea {TH}| a market ecoinvent no longer has | Cut-off, U;kg;-0,02;Undefined;0;0;0;",
+            ),
+        )
+
+        recipe = _only(deriver.derive(block))
+
+        assert [r.activity.name for r in recipe.remove] == ["market for urea"]
+        assert recipe.lines == ()
+
+
+class TestCategoryMarkedBlocks:
+    """AGB 4.0 files some datasets under an ecoinvent library category
+    without the name suffix; the stripper removes them, so they need a recipe."""
+
+    def _filed(self, category: str, **kwargs) -> bytes:
+        raw = _block(
+            name="Soybean, cut-off date 2020 {BR} U", electricity=(), air=(), soil=(), **kwargs
+        )
+        return raw.replace(b"Others\\Adapted;a comment", category.encode("latin-1") + b";")
+
+    def test_a_mix_of_adapted_datasets_filed_under_the_category_gets_a_recipe(self, deriver):
+        raw = self._filed(
+            "Others\\Adapted from Ecoinvent cut-off U", materials=(f"{SOY};kg;1;Undefined;0;0;0;",)
+        )
+
+        recipe = _only(deriver.derive(raw))
+
+        assert recipe.source is None
+        assert recipe.lines == (("Materials/fuels", ((SOY, "kg", "1"),)),)
+
+    def test_ademes_own_mix_misfiled_as_a_copy_gets_a_recipe(self, deriver):
+        raw = self._filed(
+            "Others\\Copied from Ecoinvent cut-off U",
+            materials=(f"{COMPOST};kg;0,7;Undefined;0;0;0;",),
+        )
+
+        assert _only(deriver.derive(raw)).lines == (("Materials/fuels", ((COMPOST, "kg", "0,7"),)),)
+
+    def test_a_block_without_any_marker_is_not_derived(self, deriver):
+        raw = self._filed("Agricultural\\Food", materials=(f"{COMPOST};kg;0,7;Undefined;0;0;0;",))
+
+        recipes = deriver.derive(raw)
+
+        assert recipes.recipes == () and recipes.not_rebuilt == ()
+
+
+class TestDeletedShells:
+    def test_a_block_on_the_deletion_list_is_restated_as_an_empty_shell(self, deriver):
+        from dataclasses import replace
+
+        recipe = _only(replace(deriver, deleted=frozenset({"AGB0001"})).derive(_block()))
+
+        assert recipe.source is None
+        assert recipe.lines == () and recipe.remove == () and recipe.repoint == ()
+        assert recipe.note == AdaptationDeriver.SHELL_NOTE
+
+
+class TestCuratedMix:
+    def test_a_curated_mix_is_written_from_its_description(self, deriver):
+        from dataclasses import replace
+
+        spec = {"lines": {"Materials/fuels": [[SOY, "kg", "0,34"]]}, "note": "ADEME shares"}
+
+        recipe = _only(replace(deriver, mixes={"AGB0001": spec}).derive(_block()))
+
+        assert recipe.source is None
+        assert recipe.lines == (("Materials/fuels", ((SOY, "kg", "0,34"),)),)
+        assert recipe.note == "ADEME shares"
+
+
+class TestRenamedOrMovedDataset:
+    """ADEME gave the dataset a product name or a location ecoinvent does not
+    have; the activity name still identifies the source."""
+
+    def test_a_longer_product_name_resolves_to_the_activity_of_its_base_product(self, deriver):
+        name = "Soybean, cut-off date 2008, conventional {BR-GO}| soybean production | Cut-off, U - Adapted from Ecoinvent U"
+
+        recipe = _only(deriver.derive(_block(name=name)))
+
+        assert recipe.source == ActivityIdentity("soybean production", "soybean", "BR-GO")
+
+    def test_a_location_ecoinvent_lacks_falls_back_to_the_rest_of_world_activity(self, settings):
+        registry = make_registry(
+            settings,
+            unit_aliases=make_unit_aliases_df(
+                [
+                    {"alias": "kg", "canonical": "kilogram"},
+                    {"alias": "kWh", "canonical": "kilowatt hour"},
+                    {"alias": "tkm", "canonical": "ton kilometer"},
+                ]
+            ),
+        )
+        catalog = EcoinventCatalog(
+            db_names=(EI,),
+            activities=(
+                *CATALOG.activities,
+                _ref("soy-row", "soybean production", "RoW", "soybean"),
+            ),
+        )
+        exchanges = pd.concat(
+            [_exchanges(), _exchanges().replace({"soy-go": "soy-row"})], ignore_index=True
+        )
+        deriver = AdaptationDeriver(
+            catalog=catalog,
+            ei_db=EI,
+            exchanges=exchanges,
+            flows=FLOWS,
+            unit_converter=registry.unit_converter,
+            max_explicit_share=0.5,
+        )
+        name = "Soybean {AR}| soybean production | Cut-off, U - Adapted from Ecoinvent"
+
+        recipe = _only(deriver.derive(_block(name=name)))
+
+        assert recipe.source == ActivityIdentity("soybean production", "soybean", "RoW")

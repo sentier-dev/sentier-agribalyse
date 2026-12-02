@@ -1,6 +1,6 @@
 """``ParameterOverridesStore`` + ``ParameterOverridesApplier``.
 
-``source/parameter_overrides.csv`` is the single source of override truth
+``source/agribalyse-<version>-parameter-overrides.csv`` is the single source of override truth
 (gitignored — it is local what-if state, not canonical AGB data, so the
 "same CSV → bit-identical outputs" guarantee holds for the canonical build).
 ``dds-set-parameter`` writes it; ``dds-reset`` deletes it (opt out with
@@ -50,7 +50,7 @@ class ParameterOverride:
 
 @dataclass(frozen=True)
 class ParameterOverridesStore:
-    """Read/write ``source/parameter_overrides.csv``."""
+    """Read/write ``source/agribalyse-<version>-parameter-overrides.csv``."""
 
     settings: Settings = field(default_factory=Settings)
 

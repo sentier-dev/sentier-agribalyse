@@ -21,11 +21,11 @@ from tests.fixtures.builders import make_settings
 
 
 def _setup_project(tmp_path):
-    cache = tmp_path / "cache" / "scoring_packages"
+    cache = tmp_path / "cache" / "3.2" / "scoring_packages"
     cache.mkdir(parents=True)
-    registry = tmp_path / "registry"
+    registry = tmp_path / "registry" / "3.2"
     registry.mkdir(parents=True)
-    dashboard_backtest = tmp_path / "dashboard" / "backtest"
+    dashboard_backtest = tmp_path / "dashboard" / "3.2" / "backtest"
     dashboard_backtest.mkdir(parents=True)
 
     sp_data = [
@@ -46,7 +46,7 @@ def _setup_project(tmp_path):
     pkg = ScoringPackageBuilder().build(frame, cfs)
     ScoringPackageStore(root=cache).write(pkg)
 
-    (tmp_path / "dashboard" / "run_report.json").write_text(
+    (tmp_path / "dashboard" / "3.2" / "run_report.json").write_text(
         json.dumps({"stages": {"scoring_package": {"content_hash": pkg.content_hash}}})
     )
 
@@ -123,9 +123,28 @@ class TestBuildFlowDecompCliExecute:
         rc = cli.run(["--solver", "scipy"])
 
         assert rc == 0
-        out_file = tmp_path / "dashboard" / "decomp" / "1.json"
+        out_file = tmp_path / "dashboard" / "3.2" / "decomp" / "1.json"
         assert out_file.exists()
         payload = json.loads(out_file.read_text())
         assert payload["code"] == "1"
         assert "climate" in payload["methods"]
         assert payload["methods"]["climate"]["score"] == pytest.approx(2.0)
+
+
+class TestUnreferencedScoresAreDecomposedToo:
+    def test_load_scores_df_appends_the_unreferenced_sidecar(self, tmp_path):
+        """``dds-build-score-views`` scores CIQUAL products absent from the
+        backtest reference (e.g. 20079) and persists them next to
+        ``scores.parquet``; the decomp builder must walk them too, otherwise
+        the dashboard shows 'no decomposition file' for those products."""
+        _setup_project(tmp_path)
+        settings = make_settings(tmp_path)
+        bt = settings.paths.dashboard_backtest_dir
+        extra = pd.read_parquet(bt / "scores.parquet").iloc[:1].copy()
+        extra["Code AGB"] = "20079"
+        extra["Code CIQUAL"] = "20079"
+        extra.to_parquet(bt / "scores_unreferenced.parquet", index=False)
+        cli = BuildFlowDecompCli(settings=settings)
+        df = cli._load_scores_df()
+        assert "20079" in set(df["Code AGB"].astype(str))
+        assert len(df) == len(pd.read_parquet(bt / "scores.parquet")) + 1

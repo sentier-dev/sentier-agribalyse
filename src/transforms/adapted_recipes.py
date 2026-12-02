@@ -261,10 +261,11 @@ class AdaptedRecipes:
     not_rebuilt: tuple[NotRebuilt, ...] = ()
     source_database: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
+    agribalyse_version: str = "4.0"
 
-    NAME: ClassVar[str] = "agribalyse-3.2-adapted-processes"
+    NAME: ClassVar[str] = "agribalyse-{version}-adapted-processes"
     DESCRIPTION: ClassVar[str] = (
-        "What ADEME changed in the ecoinvent datasets that Agribalyse 3.2 holds as "
+        "What ADEME changed in the ecoinvent datasets that Agribalyse {version} holds as "
         "'Adapted from Ecoinvent'. One entry per dataset: the ecoinvent activity it starts "
         "from, the exchanges removed, the exchanges drawn from another provider, and the "
         "lines whose amount is ADEME's own. Exchanges ADEME left unchanged are not listed, "
@@ -285,8 +286,8 @@ class AdaptedRecipes:
 
     def to_json(self) -> dict[str, Any]:
         return {
-            "name": self.NAME,
-            "description": self.DESCRIPTION,
+            "name": self.NAME.format(version=self.agribalyse_version),
+            "description": self.DESCRIPTION.format(version=self.agribalyse_version),
             "source_database": self.source_database,
             **self.extra,
             "processes": [recipe.to_json() for recipe in self.recipes],

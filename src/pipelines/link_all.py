@@ -86,6 +86,7 @@ from transforms import (
     BiosphereLabelNormaliser,
     BioStrategyChain,
     EdgeLabelCorrector,
+    ForcedTargetsTransform,
     InternalAgbLinker,
     OrphanActivityPurger,
     OrphanProductRelinker,
@@ -184,6 +185,13 @@ class LinkAllPipeline:
             edge_stats = EdgeLabelCorrector(registry=registry).apply(sp)
         report.add_stage("edge_label_corrections", edge_stats)
 
+        # Forced targets (EVEA's wrong-geography list) MUST run before
+        # RestoreSimaproNamesTransform, which turns a SimaPro name into its
+        # namesake's activity / location / product.
+        with StepTimer(log, "link.transforms.forced_targets"):
+            forced_stats = ForcedTargetsTransform(registry=registry).apply(sp)
+        report.add_stage("forced_targets", forced_stats)
+
         with StepTimer(log, "link.transforms.restore_names"):
             RestoreSimaproNamesTransform(runner=runner).apply(sp)
 
@@ -241,11 +249,13 @@ class LinkAllPipeline:
             # actionable message; no need to re-check existence here.
             catalog = BiosphereCatalog.load(
                 s.paths.registry_biosphere_catalog,
-                db_names=(s.biosphere_db_name, "biosphere3", s.ef_db_name),
+                db_names=(s.resolved_biosphere_db_name, "biosphere3", s.ef_db_name),
             )
 
         bio_db_name = (
-            s.biosphere_db_name if s.biosphere_db_name in catalog.db_names else "biosphere3"
+            s.resolved_biosphere_db_name
+            if s.resolved_biosphere_db_name in catalog.db_names
+            else "biosphere3"
         )
         with StepTimer(log, "link.biosphere.prelink"):
             prelink_stats = BioStrategyChain(
@@ -335,8 +345,21 @@ class LinkAllPipeline:
 
         # Rebuild the stripped ecoinvent unit copies from the user's snapshot
         # (ecoinvent-free CSV only: with the full export the copies are there).
+        targets = registry.ademe_technosphere_targets
         unit_copies = UnitCopyRebuilder(
-            settings=s, catalog=ei_catalog, unit_converter=registry.unit_converter
+            settings=s,
+            catalog=ei_catalog,
+            unit_converter=registry.unit_converter,
+            named_targets={
+                str(r.source_name): (
+                    str(r.target_name),
+                    str(r.target_reference_product),
+                    str(r.target_location),
+                )
+                for r in targets.itertuples(index=False)
+            }
+            if not targets.empty
+            else {},
         )
         rebuild = UnitCopyRebuild()
         adapted_stats: dict[str, int] = {}
@@ -471,7 +494,9 @@ class LinkAllPipeline:
             biosphere_catalog_path=s.paths.registry_biosphere_catalog,
             enabled_methods=regional_allowlist,
         )
-        water_use_bio3_bridge = WaterUseBio3Bridge.load(s.paths.water_use_bio3_bridge_json)
+        water_use_bio3_bridge = WaterUseBio3Bridge.load(
+            s.paths.water_use_bio3_bridge_json, bio_database=s.resolved_biosphere_db_name
+        )
         # ``SpRegionalWaterCfLoader`` wiring is DISABLED — see the build
         # CLI for the explanation. Both bilateral (±CF) and
         # resource-only emission against our inventory amplify
@@ -574,7 +599,9 @@ class LinkAllPipeline:
         # ``functional=True`` heuristic, but a residual handful of
         # ``type='product'`` rows escape it; pre-refactor those
         # collapsed via ``MatrixPurger._orphan_products``.
-        frame, dangling_stats = DanglingEdgePruner().prune(frame)
+        frame, dangling_stats = DanglingEdgePruner(
+            self_loop_rule=settings.release.self_loop_rule
+        ).prune(frame)
         auditor.snapshot("after_pruner", frame)
         report.add_stage("dangling_edges", dangling_stats)
 

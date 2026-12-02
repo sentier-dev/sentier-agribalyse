@@ -2,9 +2,9 @@
 
 Two variants of the Agribalyse 3.2 export exist:
 
-* ``full`` — ``source/AGB32_final.CSV``, ADEME's export with the embedded
+* ``full`` — ``source/AGB40_WO_EI.CSV``, ADEME's export with the embedded
   ecoinvent copies. Local-only, never committed.
-* ``ecoinvent-free`` — ``source/AGB32_ecoinvent_free.CSV.xz``, the same
+* ``ecoinvent-free`` — ``source/AGB40_ecoinvent_free.CSV.xz``, the same
   export without the ``Copied from Ecoinvent`` and ``Adapted from
   Ecoinvent`` blocks (see
   ``EcoinventStripper``). Committed, so a clone runs with only an

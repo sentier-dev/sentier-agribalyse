@@ -17,6 +17,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+import pandas as pd
+
 from config import Settings
 from core import Logging, ParquetCache, StepTimer
 from domain import (
@@ -109,6 +111,7 @@ class RegistryBuilder:
                 "deletions": self._write_deletions(bundle),
                 "edge_label_corrections": self._write_edge_labels(bundle),
                 "target_index_ef": self._write_ef_target_index(bundle),
+                "ademe_technosphere_targets": self._write_ademe_targets(),
             }
             meta = self._write_meta(row_counts)
 
@@ -280,6 +283,44 @@ class RegistryBuilder:
         df.to_parquet(self.settings.paths.registry_edge_label_corrections, index=False)
         return len(df)
 
+    def _write_ademe_targets(self) -> int:
+        """Materialise the ADEME W/EI technosphere targets (licensed-local).
+
+        Source: the gitignored randonneur datapackage derived by
+        ``scripts/derive_40_ademe_targets.py`` from the licensed AGB 4.0
+        W/EI export. Absent source → empty parquet (the matcher then skips
+        pass 5b); the parquet itself is gitignored (ecoinvent nomenclature).
+        """
+        src = self.settings.paths.ademe_technosphere_targets_json
+        rows: list[dict] = []
+        if src.exists():
+            data = json.loads(src.read_text())
+            for entry in data.get("replace", []):
+                target = entry.get("target", {})
+                rows.append(
+                    {
+                        "source_name": str(entry.get("source", {}).get("name", "")),
+                        "target_name": str(target.get("name", "")),
+                        "target_reference_product": str(target.get("reference product", "")),
+                        "target_location": str(target.get("location", "")),
+                        "comment": str(entry.get("comment", "")),
+                        "forced": bool(entry.get("forced", False)),
+                    }
+                )
+        df = pd.DataFrame(
+            rows,
+            columns=[
+                "source_name",
+                "target_name",
+                "target_reference_product",
+                "target_location",
+                "comment",
+                "forced",
+            ],
+        )
+        df.to_parquet(self.settings.paths.registry_ademe_technosphere_targets, index=False)
+        return len(df)
+
     def _write_ef_target_index(self, bundle: _SourceBundle) -> int:
         rows: list[EfTargetIndexRow] = []
         for src in bundle.ef_target_sources:
@@ -358,6 +399,7 @@ class RegistryBuilder:
             "delete_aggregated_products_json": s.delete_aggregated_products_json,
             "llm_reviewed_xlsx": s.llm_reviewed_xlsx,
             "curated_overrides_json": s.curated_overrides_json,
+            "ademe_technosphere_targets_json": s.ademe_technosphere_targets_json,
         }
         out: dict[str, str] = {}
         for label, path in files.items():

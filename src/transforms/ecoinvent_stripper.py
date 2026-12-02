@@ -1,6 +1,6 @@
 """``EcoinventStripper`` — remove embedded ecoinvent copies from the SimaPro CSV.
 
-The ADEME export of Agribalyse 3.2 embeds ecoinvent datasets as process
+The ADEME export of Agribalyse embeds ecoinvent datasets as process
 blocks whose product name ends in ``… - Copied from Ecoinvent U`` (the
 dataset as it is) or ``… - Adapted from Ecoinvent U`` (the dataset with a
 few values changed by ADEME; most of its amounts are still ecoinvent's).
@@ -11,7 +11,7 @@ trailing sections, line endings, encoding) is left untouched. There is no
 parse and re-serialise step, so kept blocks cannot drift.
 
 Maintainer-side tool: it needs the full CSV. Users of the public repo get
-its output, ``source/AGB32_ecoinvent_free.CSV.xz``.
+its output, ``source/AGB<version>_ecoinvent_free.CSV.xz``.
 """
 
 from __future__ import annotations
@@ -68,10 +68,22 @@ class EcoinventStripper:
     markers: tuple[str, ...] = ("Copied from Ecoinvent", "Adapted from Ecoinvent")
     encoding: str = "latin-1"
     required_identifiers: frozenset[str] = frozenset()
+    strip_identifiers: frozenset[str] = frozenset()
+    """Process identifiers stripped whatever their name (AGB 4.0: the copies
+    of ecoinvent datasets on the registry's deletion list carry no marker)."""
+    comment_prefixes: tuple[str, ...] = ("Original name from ecoinvent",)
+    """A block whose comment starts with one of these is a copy of an
+    ecoinvent dataset, whatever its name (AGB 4.0 ``Obsolete_…`` aggregates)."""
+
+    agribalyse_version: str = "4.0"
+    """Names the manifests the strip writes."""
 
     XZ_PRESET: ClassVar[int] = 6
     UNIT_PROCESS: ClassVar[str] = "Unit process"
     COPIED: ClassVar[str] = "Copied from Ecoinvent"
+    LISTED: ClassVar[str] = "deletion list"
+    DOCUMENTED: ClassVar[str] = "ecoinvent original comment"
+    ORIGINAL_COMMENT: ClassVar[str] = "Original name from ecoinvent"
 
     # A block runs from a ``Process`` line to the next ``End`` line. The
     # blank lines that follow belong to it, so removing a block leaves the
@@ -84,6 +96,9 @@ class EcoinventStripper:
         rb"^Process identifier\r?\n([^\r\n]*)", re.MULTILINE
     )
     _TYPE: ClassVar[re.Pattern[bytes]] = re.compile(rb"^Type\r?\n([^\r\n]*)", re.MULTILINE)
+    _COMMENT: ClassVar[re.Pattern[bytes]] = re.compile(
+        rb"^Comment\r?\n[ \t]*([^\r\n]*)", re.MULTILINE
+    )
     _PRODUCTS: ClassVar[re.Pattern[bytes]] = re.compile(
         rb"^(?:Products|Waste treatment)\r?\n((?:[^\r\n]+\r?\n)+)", re.MULTILINE
     )
@@ -181,12 +196,43 @@ class EcoinventStripper:
         return self._marker_of(block) is not None
 
     def _marker_of(self, block: bytes) -> str | None:
-        """The first of ``markers`` found in one of the block's product names."""
-        names = [name.lower() for name in self._product_names(block)]
+        """Why the block is stripped: the first of ``markers`` found in one of
+        its product lines (name or library category), else its identifier being listed, else its comment
+        documenting an ecoinvent original. ``None`` when it is kept."""
+        lines = [line.lower() for line in self._product_lines(block)]
         for marker in self.markers:
-            if any(marker.lower() in name for name in names):
+            if any(marker.lower() in line for line in lines):
                 return marker
+        if (
+            self.strip_identifiers
+            and self._field(self._IDENTIFIER, block) in self.strip_identifiers
+        ):
+            return self.LISTED
+        if self._comment_starts_with(block, self.comment_prefixes):
+            return self.DOCUMENTED
         return None
+
+    def _comment_starts_with(self, block: bytes, prefixes: tuple[str, ...]) -> bool:
+        if not prefixes:
+            return False
+        comment = self._field(self._COMMENT, block).lower()
+        return any(comment.startswith(prefix.lower()) for prefix in prefixes)
+
+    def _product_lines(self, block: bytes) -> list[str]:
+        """Name and library category of each product line, without the free
+        comment that ends it (ADEME comments cite ecoinvent datasets). AGB 4.0
+        files some datasets under ``Others\\Adapted from Ecoinvent`` without
+        the name suffix."""
+        products = self._PRODUCTS.search(block)
+        if products is None:
+            return []
+        waste = products.group(0).lstrip().lower().startswith(b"waste treatment")
+        category = 4 if waste else 5
+        keys = []
+        for line in products.group(1).decode(self.encoding).splitlines():
+            fields = line.split(";")
+            keys.append(";".join([fields[0], *fields[category : category + 1]]))
+        return keys
 
     def _product_names(self, block: bytes) -> list[str]:
         products = self._PRODUCTS.search(block)
@@ -197,7 +243,7 @@ class EcoinventStripper:
 
     def _unit_processes(self, result: StripResult) -> dict[str, Any]:
         return {
-            "name": "agribalyse-3.2-copied-unit-processes",
+            "name": f"agribalyse-{self.agribalyse_version}-copied-unit-processes",
             "description": (
                 "SimaPro names of the 'Copied from Ecoinvent' blocks of type 'Unit process' "
                 "removed from the ADEME export. Names only, no exchange and no amount. "
@@ -214,6 +260,16 @@ class EcoinventStripper:
             raise EcoinventLeftoverError(
                 f"{len(left)} block(s) still carry one of {self.markers!r}: {left[:5]}"
             )
+        documented = [
+            self._field(self._IDENTIFIER, m.group(0))
+            for m in self._BLOCK.finditer(stripped)
+            if self._comment_starts_with(m.group(0), (self.ORIGINAL_COMMENT,))
+        ]
+        if documented:
+            raise EcoinventLeftoverError(
+                f"{len(documented)} kept block(s) have a comment starting with "
+                f"{self.ORIGINAL_COMMENT!r}: {documented[:5]}"
+            )
         if not self.required_identifiers:
             return
         present = {
@@ -228,9 +284,9 @@ class EcoinventStripper:
 
     def _manifest(self, raw: bytes, result: StripResult) -> dict[str, Any]:
         return {
-            "name": "agribalyse-3.2-stripped-ecoinvent-processes",
+            "name": f"agribalyse-{self.agribalyse_version}-stripped-ecoinvent-processes",
             "description": (
-                "Process blocks removed from the ADEME SimaPro export of Agribalyse 3.2 "
+                f"Process blocks removed from the ADEME SimaPro export of AGRIBALYSE {self.agribalyse_version} "
                 "to produce the ecoinvent-free CSV. One row per removed block: SimaPro "
                 "process identifier, process type, the marker its name carried and the "
                 "sha256 of the removed block. "

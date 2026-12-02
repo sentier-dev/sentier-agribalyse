@@ -26,7 +26,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any, ClassVar
 
@@ -92,6 +92,7 @@ class AdaptationDeriver:
     """Elementary flow code → ``(top compartment, unit)``."""
     unit_converter: UnitConverter
     marker: str = "Adapted from Ecoinvent"
+    agribalyse_version: str = "4.0"
     max_explicit_share: float = 0.25
     aggregated: dict[str, dict[str, Any]] = field(default_factory=dict)
     """Process identifier → curated description of the adaptation of an
@@ -99,6 +100,14 @@ class AdaptationDeriver:
     from ADEME's own statement and expanded here against the snapshot."""
     flow_names: dict[str, str] = field(default_factory=dict)
     """Elementary flow code → name, for the ``remove_flows`` of a spec."""
+    deleted: frozenset[str] = frozenset()
+    """Identifiers on the registry's deletion list: shells the export
+    emptied. The pipeline deletes them and links their consumers to the
+    ecoinvent original; their recipe is the shell itself, so that the
+    pipeline finds a block to delete."""
+    mixes: dict[str, dict[str, Any]] = field(default_factory=dict)
+    """Process identifier → curated restatement of a dataset that is ADEME's
+    mix of other adapted datasets (``lines`` by section)."""
     own_values: frozenset[str] = frozenset()
     """Identifiers of blocks exempt from max_explicit_share: their
     values are documented as ADEME's own (curated source artifact)."""
@@ -111,6 +120,11 @@ class AdaptationDeriver:
     encoding: str = "latin-1"
 
     SYSTEM: ClassVar[str] = "System"
+    COPIED: ClassVar[str] = "Copied from Ecoinvent"
+    SHELL_NOTE: ClassVar[str] = (
+        "Shell: the export holds no data for this dataset. The pipeline deletes it "
+        "and links its consumers to the ecoinvent original."
+    )
     TECHNOSPHERE: ClassVar[tuple[str, ...]] = (
         "Avoided products",
         "Materials/fuels",
@@ -153,7 +167,7 @@ class AdaptationDeriver:
         skipped: list[NotRebuilt] = []
         totals: Counter[str] = Counter()
         for block in reader.blocks(raw):
-            if self.marker.lower() not in block.product_name.lower():
+            if not self._is_adapted(block):
                 continue
             derived = self.derive_block(block)
             totals.update(derived.stats)
@@ -170,26 +184,58 @@ class AdaptationDeriver:
             not_rebuilt=tuple(sorted(skipped, key=lambda r: r.name)),
             source_database=self.ei_db,
             extra={"summary": dict(sorted(totals.items()))},
+            agribalyse_version=self.agribalyse_version,
+        )
+
+    def _is_adapted(self, block: SimaproBlock) -> bool:
+        """The stripper's rule, minus the copies: the marker in the name or
+        in the library category of the first product line. A block filed
+        under ``Copied from Ecoinvent`` whose own name does not say so and
+        that has lines of its own is ADEME's dataset under the wrong
+        category (AGB 4.0: an organic barley mix) and is derived as well."""
+        name = block.product_name.lower()
+        fields = block.product_lines[0].split(";") if block.product_lines else []
+        index = self.PRODUCT_FIELDS.get(block.product_section, 6) - 1
+        category = fields[index].lower() if len(fields) > index else ""
+        marker = self.marker.lower()
+        if marker in name or marker in category:
+            return True
+        misfiled = self.COPIED.lower() in category and self.COPIED.lower() not in name
+        return misfiled and any(
+            block.lines(section) for section in (*self.TECHNOSPHERE, *self.COMPARTMENT)
         )
 
     def derive_block(self, block: SimaproBlock) -> DerivedBlock:
         name, identifier = block.product_name, block.identifier
+        if identifier in self.deleted:
+            return self._shell(block)
+        if identifier in self.mixes:
+            return self._curated_mix(block, self.mixes[identifier])
         if block.process_type == self.SYSTEM:
             if identifier in self.aggregated:
                 return self._from_spec(block, self.aggregated[identifier])
             return self._skip(name, identifier, "aggregated inventory")
         if len(block.product_lines) != 1:
             return self._skip(name, identifier, "several products")
-        if any(block.lines(section) for section in self.PARAMETERS):
-            return self._skip(name, identifier, "parameters")
         product = tuple(block.product_lines[0].split(";"))[
             : self.PRODUCT_FIELDS[block.product_section]
         ]
         amount = self._number(product[AdaptedRecipe.AMOUNT_FIELD])
         lines = self._lines(block)
         if lines is None or not amount:
-            return self._skip(name, identifier, "amount not readable")
+            # Amounts written as expressions of SimaPro parameters cannot be
+            # compared with the source; parameters that no amount uses (data
+            # quality indices) do not stand in the way.
+            parametrised = any(block.lines(section) for section in self.PARAMETERS)
+            reason = "parameters" if parametrised and amount else "amount not readable"
+            return self._skip(name, identifier, reason)
         source = self._source(block)
+        wrapped = self._wrapped_original(lines, source, name)
+        if wrapped is not None:
+            return self._from_wrapper(block, product, lines, wrapped, amount)
+        if source is None:
+            # Not a wrapper: a full dataset ADEME renamed or moved.
+            source = self._source_by_activity(name)
         if source is None:
             if self._is_mix_of_adapted(lines):
                 return self._mix(block, product, lines)
@@ -233,6 +279,153 @@ class AdaptationDeriver:
         stats["explicit_amounts"] = len(explicit)
         stats["removed"] = len(recipe.remove)
         return DerivedBlock(recipe=recipe, not_rebuilt=None, stats=stats)
+
+    # ── wrapper form (AGB 4.0) ───────────────────────────────────────────
+
+    def _wrapped_original(
+        self, lines: list[_Line], source: EcoinventActivityRef | None, name: str
+    ) -> _Line | None:
+        """The input line that brings in the ecoinvent original, when the
+        block is a wrapper: some amount of the original plus override rows.
+
+        With a source read from the block's own name, it is the input drawing
+        from that activity. Without one (ADEME moved the dataset to a location
+        ecoinvent does not have), it is the one input of the block's own
+        product, or the block's only input.
+        """
+        inputs = [line for line in lines if not line.compartment]
+        originals = [
+            line
+            for line in inputs
+            if line.ref is not None
+            and line.amount > 0
+            and self.marker.lower() not in line.name.lower()
+        ]
+        if source is not None:
+            return next((line for line in originals if line.ref.code == source.code), None)
+        parsed = self._NAME.match(name)
+        product = parsed.group(1).strip().lower() if parsed else ""
+        same_product = [o for o in originals if o.ref.reference_product.lower() == product]
+        if len(same_product) == 1:
+            return same_product[0]
+        if len(inputs) == 1 and len(originals) == 1:
+            return originals[0]
+        return None
+
+    def _from_wrapper(
+        self,
+        block: SimaproBlock,
+        product: tuple[str, ...],
+        lines: list[_Line],
+        wrapped: _Line,
+        amount: float,
+    ) -> DerivedBlock:
+        """Recipe of a wrapper block. An override row that cancels an exchange
+        of the original is a removal, named by its flow or provider and never
+        by its amount; every other row is ADEME's own line."""
+        name, identifier = block.product_name, block.identifier
+        source = wrapped.ref
+        rows = self._rows(source.code)
+        if rows is None:
+            return self._skip(name, identifier, "source not in the snapshot")
+        tech_rows, bio_rows, production = rows
+        share = self._in_unit(wrapped.amount, wrapped.unit, source.unit)
+        if share <= 0:
+            return self._skip(name, identifier, "amount not readable")
+        factor = share / production
+        wrapped.done = True
+        stats: dict[str, int] = Counter()
+        for line in lines:
+            if line.done:
+                continue
+            row = self._cancelled(line, tech_rows, bio_rows, factor)
+            if row is None:
+                continue
+            row.used = line.done = True
+            stats["cancelled"] += 1
+        repoints = self._moved(lines, tech_rows, bio_rows, factor)
+        stats["repointed"] = len(repoints)
+        for row in (*tech_rows, *bio_rows):
+            row.kept = not row.used
+        copies = self._copies(lines, tech_rows, bio_rows, factor)
+        stats["copies_of_a_source_amount"] = len(copies)
+        repoints += copies
+        explicit = [line for line in lines if not line.done]
+        recipe = AdaptedRecipe(
+            name=name,
+            identifier=identifier,
+            category_type=block.category_type,
+            section=block.product_section,
+            product=product,
+            source=self._identity(source),
+            scale=share / amount,
+            remove=tuple(
+                self._source_row(row)
+                for row in (*tech_rows, *bio_rows)
+                if row.used and not row.repointed
+            ),
+            repoint=tuple(repoints),
+            lines=self._by_section(explicit),
+        )
+        stats["wrappers"] = 1
+        stats["lines"] = len(lines)
+        stats["explicit_amounts"] = len(explicit)
+        stats["removed"] = len(recipe.remove)
+        return DerivedBlock(recipe=recipe, not_rebuilt=None, stats=stats)
+
+    def _moved(
+        self, lines: list[_Line], tech_rows: list[_Row], bio_rows: list[_Row], factor: float
+    ) -> list[Repoint]:
+        """Cancelled exchanges that come back at the same amount from another
+        provider or as another flow (ADEME changed the location): written as
+        a repoint, without the amount."""
+        repoints: list[Repoint] = []
+        for row in (*tech_rows, *bio_rows):
+            if not row.used:
+                continue
+            for line in lines:
+                if line.done or line.compartment != row.compartment:
+                    continue
+                if bool(line.compartment) != (row in bio_rows):
+                    continue
+                amount = self._in_unit(line.amount, line.unit, row.unit)
+                if not self._close(amount, row.amount * factor):
+                    continue
+                line.done = row.repointed = True
+                repoint = self._repoint(line, row)
+                if line.compartment:
+                    repoint = replace(repoint, subcompartment=line.fields[1])
+                repoints.append(repoint)
+                break
+        return repoints
+
+    def _cancelled(
+        self, line: _Line, tech_rows: list[_Row], bio_rows: list[_Row], factor: float
+    ) -> _Row | None:
+        """The exchange of the original that ``line`` brings to zero."""
+        if line.compartment:
+            for row in bio_rows:
+                if row.used or row.compartment != line.compartment:
+                    continue
+                amount = self._in_unit(line.amount, line.unit, row.unit)
+                if self._close(amount, -row.amount * factor):
+                    return row
+            return None
+        if line.ref is not None:
+            amount = self._in_unit(line.amount, line.unit, line.ref.unit)
+            row = self._find(tech_rows, lambda r, c=line.ref.code: r.code == c, amount, -factor)
+            if row is not None:
+                return row
+        # The provider is not recognised (a name ecoinvent 3.11 no longer has):
+        # an exact opposite of an input of the original is still that input.
+        for row in tech_rows:
+            if row.used or not row.amount:
+                continue
+            amount = self._in_unit(line.amount, line.unit, row.unit)
+            target = -row.amount * factor
+            if abs(amount - target) <= self.exact_tolerance * max(abs(amount), abs(target)):
+                return row
+        return None
 
     # ── aggregated datasets ──────────────────────────────────────────────
 
@@ -358,6 +551,35 @@ class AdaptationDeriver:
                 return hit
         original = self._ORIGINAL.search(block.comment)
         return resolver.resolve(original.group(1)) if original else None
+
+    _ACTIVITY: ClassVar[re.Pattern[str]] = re.compile(r"^(.+?)\s*\{([^}]+)\}\s*\|\s*([^|]+?)\s*\|")
+    FALLBACK_LOCATIONS: ClassVar[tuple[str, ...]] = ("RoW", "GLO")
+
+    def _source_by_activity(self, name: str) -> EcoinventActivityRef | None:
+        """The source of a dataset ADEME renamed or moved: same activity name,
+        the reference product the block's own product name starts with
+        (``Soybean oil, crude, cut-off date 2008, conventional`` is ecoinvent's
+        ``soybean oil, crude``), at the block's location or, when ecoinvent
+        does not have it there, at the rest-of-world one."""
+        parsed = self._ACTIVITY.match(name)
+        if parsed is None:
+            return None
+        display, location, activity = (g.strip() for g in parsed.groups())
+        same_activity = [
+            a
+            for a in self._activities.values()
+            if a.name.lower() == activity.lower()
+            and display.lower().startswith(a.reference_product.lower())
+        ]
+        if not same_activity:
+            return None
+        longest = max(len(a.reference_product) for a in same_activity)
+        candidates = [a for a in same_activity if len(a.reference_product) == longest]
+        for wanted in (location, *self.FALLBACK_LOCATIONS):
+            hits = [a for a in candidates if a.location == wanted]
+            if len(hits) == 1:
+                return hits[0]
+        return None
 
     def _rows(self, code: str) -> tuple[list[_Row], list[_Row], float] | None:
         frame = self._by_output.get(code)
@@ -658,7 +880,9 @@ class AdaptationDeriver:
         return None
 
     def _source_row(self, row: _Row) -> SourceRow:
-        if row.compartment or row.code in self.flows:
+        # An elementary flow missing from the catalog has no compartment here;
+        # anything that is not an activity of the snapshot is a flow.
+        if row.compartment or row.code in self.flows or row.code not in self._activities:
             return SourceRow(flow=row.code, occurrence=row.occurrence)
         return SourceRow(
             activity=self._identity(self._activities[row.code]), occurrence=row.occurrence
@@ -678,9 +902,11 @@ class AdaptationDeriver:
         return tuple((section, tuple(rows)) for section, rows in grouped.items())
 
     def _is_mix_of_adapted(self, lines: list[_Line]) -> bool:
-        """Only inputs, each of them another adapted dataset or set to zero."""
+        """Only inputs, each of them another adapted dataset, a dataset that
+        is not ecoinvent's at all (ADEME's own), or set to zero."""
         return bool(lines) and all(
-            not line.compartment and (self.marker.lower() in line.name.lower() or not line.amount)
+            not line.compartment
+            and (self.marker.lower() in line.name.lower() or line.ref is None or not line.amount)
             for line in lines
         )
 
@@ -697,6 +923,40 @@ class AdaptationDeriver:
             lines=self._by_section([line for line in lines if line.amount]),
         )
         return DerivedBlock(recipe=recipe, not_rebuilt=None, stats={"mixes_of_adapted": 1})
+
+    def _product(self, block: SimaproBlock) -> tuple[str, ...]:
+        return tuple(block.product_lines[0].split(";"))[
+            : self.PRODUCT_FIELDS[block.product_section]
+        ]
+
+    def _shell(self, block: SimaproBlock) -> DerivedBlock:
+        """A block on the deletion list, restated without any line."""
+        recipe = AdaptedRecipe(
+            name=block.product_name,
+            identifier=block.identifier,
+            category_type=block.category_type,
+            section=block.product_section,
+            product=self._product(block),
+            source=None,
+            note=self.SHELL_NOTE,
+        )
+        return DerivedBlock(recipe=recipe, not_rebuilt=None, stats={"shells": 1})
+
+    def _curated_mix(self, block: SimaproBlock, spec: dict[str, Any]) -> DerivedBlock:
+        recipe = AdaptedRecipe(
+            name=block.product_name,
+            identifier=block.identifier,
+            category_type=block.category_type,
+            section=block.product_section,
+            product=self._product(block),
+            source=None,
+            lines=tuple(
+                (section, tuple(tuple(row) for row in rows))
+                for section, rows in spec["lines"].items()
+            ),
+            note=str(spec.get("note", "")),
+        )
+        return DerivedBlock(recipe=recipe, not_rebuilt=None, stats={"curated_mixes": 1})
 
     @staticmethod
     def _skip(name: str, identifier: str, reason: str) -> DerivedBlock:

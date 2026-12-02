@@ -223,3 +223,69 @@ class TestUnitProcessNames:
         )
 
         assert sorted(p.name for p in tmp_path.iterdir()) == ["f.xz", "full.CSV", "m.json"]
+
+
+ORIGINAL = _process("AGB0007", "Obsolete_Aluminium scrap {RoW}| market | Cut-off, U").replace(
+    "Comment\r\nCaf\xe9 cr\xe8me", "Comment\r\nOriginal name from ecoinvent 3.11: Aluminium scrap"
+)
+LISTED = _process("AGB0008", "Tap water {CH}| market for | Cut-off, S", type_="System")
+
+
+class TestListedAndDocumentedCopies:
+    """AGB 4.0: copies of ecoinvent datasets that carry no marker in their name."""
+
+    def _raw(self) -> bytes:
+        return (HEADER + KEPT_A + ORIGINAL + LISTED + KEPT_B + TRAILER).encode("latin-1")
+
+    def test_strips_the_identifiers_it_is_given(self):
+        result = EcoinventStripper(
+            strip_identifiers=frozenset({"AGB0008"}), comment_prefixes=()
+        ).strip((HEADER + KEPT_A + LISTED + KEPT_B + TRAILER).encode("latin-1"))
+
+        assert [(r.identifier, r.marker) for r in result.removed] == [("AGB0008", "deletion list")]
+        assert result.stripped == (HEADER + KEPT_A + KEPT_B + TRAILER).encode("latin-1")
+
+    def test_strips_blocks_documented_as_ecoinvent_originals(self):
+        result = EcoinventStripper().strip(self._raw())
+
+        assert [(r.identifier, r.marker) for r in result.removed] == [
+            ("AGB0007", "ecoinvent original comment")
+        ]
+
+    def test_a_name_marker_wins_over_the_other_rules(self):
+        result = EcoinventStripper(strip_identifiers=frozenset({"AGB0002"})).strip(_full())
+
+        assert result.removed[0].marker == "Copied from Ecoinvent"
+
+    def test_refuses_a_kept_block_documented_as_an_ecoinvent_original(self, tmp_path):
+        full = tmp_path / "full.CSV"
+        full.write_bytes(self._raw())
+
+        with pytest.raises(EcoinventLeftoverError, match="Original name from ecoinvent"):
+            EcoinventStripper(comment_prefixes=()).write(
+                full_csv=full,
+                stripped_xz=tmp_path / "out.CSV.xz",
+                manifest_json=tmp_path / "manifest.json",
+            )
+
+
+class TestCategoryMarker:
+    def test_strips_a_block_filed_under_an_ecoinvent_category(self):
+        filed = _process("AGB0009", "Soybean, cut-off date 2020 {BR} U").replace(
+            "Cat\\Sub", "Others\\Adapted from Ecoinvent cut-off U"
+        )
+        raw = (HEADER + KEPT_A + filed + KEPT_B + TRAILER).encode("latin-1")
+
+        result = EcoinventStripper().strip(raw)
+
+        assert [(r.identifier, r.marker) for r in result.removed] == [
+            ("AGB0009", "Adapted from Ecoinvent")
+        ]
+
+    def test_a_comment_citing_an_ecoinvent_dataset_is_not_a_marker(self):
+        cited = _process("AGB0010", "Baby milk, at plant {FR} U").replace(
+            "Cat\\Sub;", "Cat\\Sub;approximated by 'yogurt | Cut-off, U - Copied from Ecoinvent'"
+        )
+        raw = (HEADER + cited + TRAILER).encode("latin-1")
+
+        assert EcoinventStripper().strip(raw).removed == ()

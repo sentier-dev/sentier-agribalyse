@@ -25,7 +25,7 @@ from registry import MappingRegistry
 
 
 def make_paths(root: Path) -> Paths:
-    return Paths(package_root=root)
+    return Paths(package_root=root, agribalyse_version="3.2")
 
 
 def make_settings(root: Path, **overrides) -> Settings:
@@ -155,6 +155,7 @@ def make_registry(
     edge_label_corrections: pd.DataFrame | None = None,
     target_index_ef: pd.DataFrame | None = None,
     context_normalisation: pd.DataFrame | None = None,
+    ademe_technosphere_targets: pd.DataFrame | None = None,
     meta: dict[str, Any] | None = None,
 ) -> MappingRegistry:
     """Build a MappingRegistry directly from in-memory DataFrames."""
@@ -172,6 +173,9 @@ def make_registry(
         if edge_label_corrections is not None
         else empty,
         target_index_ef=target_index_ef if target_index_ef is not None else empty,
+        ademe_technosphere_targets=ademe_technosphere_targets
+        if ademe_technosphere_targets is not None
+        else empty,
         meta=meta or {},
     )
 

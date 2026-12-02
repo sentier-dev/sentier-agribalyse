@@ -22,6 +22,7 @@ from transforms.ecoinvent_stripper import (
     StripResult,
 )
 from transforms.edge_labels import EdgeLabelCorrector
+from transforms.forced_targets import ForcedTargetsTransform
 from transforms.importer import SimaProImporter
 from transforms.normalisers import (
     BiosphereLabelNormaliser,
@@ -65,6 +66,7 @@ __all__ = [
     "EcoinventLeftoverError",
     "EcoinventStripper",
     "EdgeLabelCorrector",
+    "ForcedTargetsTransform",
     "InternalAgbLinker",
     "NotRebuilt",
     "OrphanActivityPurger",

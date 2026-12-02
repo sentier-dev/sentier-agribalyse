@@ -57,7 +57,7 @@ def _emit(tmp_path, synthetic_package, *, activity=_activity, bio=_biosphere):
         product_catalog=_product_catalog(),
         parity_scores={PRODUCT_IDS[0]: {METHOD: 20.5}},
         parity_tolerance=1e-9,
-        manifest_extra={"ecoinvent_version": "3.9.1", "content_hash": "synthetic"},
+        manifest_extra={"ecoinvent_version": "3.11", "content_hash": "synthetic"},
         parity={"n_checked": 1, "max_rel_error": 0.0, "tolerance": 1e-9, "passed": True},
     )
     return embedded
@@ -148,3 +148,64 @@ def test_readme_tells_importer_users_to_install_pyarrow(tmp_path, synthetic_pack
     section_b = readme.split("## B. Import into Brightway")[1]
     assert "pyarrow" in section_b
     assert "conda install pyarrow" in section_b
+
+
+# --------------------------------------------------------------------------- #
+# 4.0 adaptation: every version-specific string in the generated README comes
+# from ExportLabels (Settings), never from a literal in the template.
+# --------------------------------------------------------------------------- #
+
+
+def test_readme_names_the_40_system_from_settings(tmp_path, synthetic_package):
+    _emit(tmp_path, synthetic_package)
+    readme = (tmp_path / "README.md").read_text()
+    assert "Agribalyse 4.0 x ecoinvent 3.11 x EF v3.1" in readme
+    assert "ecoinvent 3.11 numerical values" in readme
+    assert "sentier-agribalyse (`dds-build-bw-package`)" in readme
+    assert "3.9.1" not in readme
+    assert "Agribalyse 3.2" not in readme
+
+
+def test_readme_uses_the_40_project_name_and_counts_methods(tmp_path, synthetic_package):
+    _emit(tmp_path, synthetic_package)
+    readme = (tmp_path / "README.md").read_text()
+    assert "`agribalyse-4.0-ef31`" in readme
+    assert "`agribalyse-ef31`" not in readme
+    # The synthetic package has exactly one method; the count is taken at emit
+    # time, never carried over from 3.2's "19 methods".
+    assert "the 1 EF v3.1 method" in readme
+    assert "19 EF" not in readme
+
+
+def test_readme_follows_explicit_labels(tmp_path, synthetic_package):
+    from bw_export.export_labels import ExportLabels
+    from config import Settings
+
+    labels = ExportLabels.from_settings(Settings(ecoinvent_version="3.12"))
+    embedded = CorrectionEmbedder().embed(synthetic_package)
+    written = DatapackageWriter().write(embedded, out_root=tmp_path)
+    MetadataEmitter().emit(
+        out_root=tmp_path,
+        embedded=embedded,
+        written=written,
+        activity_resolver=_activity,
+        bio_resolver=_biosphere,
+        product_catalog=_product_catalog(),
+        parity_scores={},
+        parity_tolerance=1e-9,
+        manifest_extra={"content_hash": "synthetic"},
+        parity={"skipped": True},
+        labels=labels,
+    )
+    readme = (tmp_path / "README.md").read_text()
+    assert "Agribalyse 4.0 x ecoinvent 3.12 x EF v3.1" in readme
+    assert "ecoinvent 3.12 numerical values" in readme
+
+
+def test_readme_keeps_env_placeholders_and_code_braces(tmp_path, synthetic_package):
+    _emit(tmp_path, synthetic_package)
+    readme = (tmp_path / "README.md").read_text()
+    assert "$BW_PROJECT" in readme
+    assert "$BRIGHTWAY2_DIR" in readme
+    assert "bc.LCA({product_id: 1.0}, data_objs=[inv, method])" in readme
+    assert "{{" not in readme and "}}" not in readme
