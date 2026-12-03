@@ -29,6 +29,7 @@ from tests.fixtures.builders import (
     make_exchange,
     make_mappings_biosphere_df,
     make_registry,
+    make_settings,
     make_unit_aliases_df,
     make_unit_conversions_df,
     make_unmatchable_df,
@@ -1430,7 +1431,19 @@ class TestNameOnlyTargetFollowsTheExchangeSubCompartment:
     unspecified) was linked as a long-term groundwater release. SimaPro
     characterises an exchange in its own sub-compartment, and uses the
     compartment's unspecified factor where that sub-compartment has none;
-    the resolution follows the same order."""
+    the resolution follows the same order. The rule does not depend on the
+    release, so every case runs for Agribalyse 3.2 and 4.0."""
+
+    @pytest.fixture(params=["3.2", "4.0"])
+    def settings(self, request, project_root):
+        if request.param == "3.2":
+            return make_settings(project_root)
+        return make_settings(
+            project_root,
+            agribalyse_version="4.0",
+            ecoinvent_version="3.11",
+            biosphere_db_name="ecoinvent-3.11-biosphere",
+        )
 
     VARIANTS = (
         ("06-long-term", ("water", "ground-, long-term")),
@@ -1457,7 +1470,7 @@ class TestNameOnlyTargetFollowsTheExchangeSubCompartment:
         catalog = make_bio_catalog(
             [
                 BioFlowRef(
-                    db="ecoinvent-3.9.1-biosphere",
+                    db=settings.resolved_biosphere_db_name,
                     code=code,
                     name="Water",
                     unit="cubic meter",
@@ -1737,6 +1750,72 @@ class TestNameOnlyTargetFollowsTheExchangeSubCompartment:
             ("0-ocean", ("water", "ocean")),
         )
         assert self._link(settings, tmp_path, ("water", "surface water"), variants) == "a-surface"
+
+    def test_a_variant_found_in_biosphere3_keeps_its_sub_compartment_when_rewritten(
+        self, settings, tmp_path
+    ):
+        """On 4.0 a ``biosphere3`` hit is rewritten onto the configured
+        biosphere database when that database carries the same code
+        (``_canonical_db``). The variant is chosen before the rewrite, so the
+        exchange keeps its own sub-compartment either way; 3.2 does not
+        rewrite."""
+        name = "Ethane, 1,1,1-trifluoro-, HFC-143a"
+        variants = (
+            ("0-non-urban", ("air", "non-urban air or from high stacks")),
+            ("5-unspecified", ("air",)),
+            ("9-urban", ("air", "urban air close to ground")),
+        )
+        df = make_mappings_biosphere_df(
+            [
+                {
+                    "source_name": name,
+                    "source_top_bucket": Bucket.AIR,
+                    "target_db": "",
+                    "target_code": "",
+                    "target_name": name,
+                    "target_unit": "kg",
+                    "priority_tier": Tier.CURATED_TARGETED,
+                }
+            ]
+        )
+        # The configured database carries the same codes under its own name,
+        # so the name is found in biosphere3 only.
+        catalog = make_bio_catalog(
+            [
+                BioFlowRef(
+                    db=db, code=code, name=label, unit="kg", bucket=Bucket.AIR, categories=cats
+                )
+                for code, cats in variants
+                for db, label in (
+                    ("biosphere3", name),
+                    (settings.resolved_biosphere_db_name, "1,1,1-Trifluoroethane"),
+                )
+            ]
+        )
+        m = _matcher(
+            settings,
+            tmp_path,
+            registry=make_registry(settings, mappings_biosphere=df),
+            catalog=catalog,
+        )
+        sp_data = [
+            make_dataset(
+                "Chilled storage",
+                exchanges=[
+                    make_exchange(
+                        type="biosphere",
+                        name=name,
+                        unit="kg",
+                        categories=("air", "urban air close to ground"),
+                    )
+                ],
+            )
+        ]
+        m.match(sp_data)
+
+        rewritten = settings.release.canonical_biosphere_db
+        expected_db = settings.resolved_biosphere_db_name if rewritten else "biosphere3"
+        assert sp_data[0]["exchanges"][0]["input"] == (expected_db, "9-urban")
 
 
 class TestCleanupDrops:
