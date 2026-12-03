@@ -108,7 +108,8 @@ uv run dds-build-bw-package        # writes bw_package/4.0/ and parity-checks it
 
 ### 2. Import it from your Activity Browser environment
 
-Run the importer with the Python that has AB or Brightway installed. It writes into your Brightway data directory with your `bw2data`, so nothing here is pinned; both generations work (legacy `bw2data` 3.x as in `activity-browser` 2.11, and `bw2data` 4.x / bw2.5).
+Run the importer with the Python that has AB or Brightway installed. It writes into your Brightway data directory with your `bw2data`, and installs nothing itself; both generations work (legacy `bw2data` 3.x as in `activity-browser` 2.11, and `bw2data` 4.x / bw2.5).
+In a plain virtualenv with legacy `bw2data` 3.x, run `pip install "numpy<2" "pyarrow<26"` first: that `bw2data` needs NumPy 1, and pyarrow 26 needs NumPy 2 without declaring it. With `bw2data` 4.x, `pip install pyarrow` is enough.
 
 ```bash
 conda activate <your-activity-browser-env>
@@ -134,6 +135,7 @@ A `.env` file next to the script with `BW_PROJECT` or `BRIGHTWAY2_DIR` is read t
 ### If something goes wrong
 
 - `no parquet engine is installed`: run `conda install pyarrow` (or `pip install pyarrow`) in the same environment as AB, then retry.
+- `a parquet engine is installed ... but cannot be imported`: the printed import error says why. If it is pyarrow asking for NumPy 2 next to legacy `bw2data` 3.x, install `"pyarrow<26"` in the same environment and retry.
 - `bw2io X cannot run next to bw2data Y`: your environment has bw2data 4 with an old bw2io. Run the printed `pip install -U "bw2io>=0.9.3"` and retry. The importer checks this before opening the project, so nothing is half-written.
 - `project already has database(s)`: add `--overwrite`, or choose another `--project`.
 - Parity fails: the export and the environment disagree. Rebuild `bw_package/4.0/` after `dds-link-all` and import again; do not hand-edit the export.
