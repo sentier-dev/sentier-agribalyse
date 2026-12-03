@@ -50,10 +50,13 @@ class LinkedSpCache:
 
     # Bump when the pickled payload's expected shape changes so old caches
     # fail loudly instead of mis-replaying.
-    # 2: the exchanges of the processes rebuilt from ecoinvent carry their
+    # Each change in flight takes its own number (2: stable codes, 3: biosphere
+    # sub-compartment, 4: rebuilt-recipe source), so two of them merged one
+    # after the other conflict on this line instead of sharing a version.
+    # 4: the exchanges of the processes rebuilt from ecoinvent carry their
     # source (``RebuiltRecipe.ATTRIBUTE``). Replayed, a version-1 cache would
     # write an empty recipe over the package's good one.
-    SCHEMA_VERSION: ClassVar[int] = 2
+    SCHEMA_VERSION: ClassVar[int] = 4
 
     @property
     def _log(self) -> Any:
