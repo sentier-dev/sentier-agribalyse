@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 pytest.importorskip("bw_processing", reason="needs the [bw] extra")
@@ -11,7 +9,7 @@ from tests.fixtures.bw_synthetic import PRODUCT_IDS
 
 def test_parser_defaults():
     args = BuildBwPackageCli.parser().parse_args([])
-    assert args.out == Path("bw_package")
+    assert args.out is None  # resolved to bw_package/<version>/ at run time
     assert args.parity_n == 3
     assert args.parity_full is False
     assert args.skip_parity is False
@@ -42,3 +40,8 @@ def test_sample_full_returns_all(synthetic_package):
 def test_sample_zero_returns_empty_without_dividing_by_zero(synthetic_package):
     cli = BuildBwPackageCli()
     assert cli.sample_product_ids(synthetic_package, n=0) == []
+
+
+def test_description_carries_no_32_version_string():
+    assert "3.2" not in BuildBwPackageCli.DESCRIPTION
+    assert "3.9.1" not in BuildBwPackageCli.DESCRIPTION

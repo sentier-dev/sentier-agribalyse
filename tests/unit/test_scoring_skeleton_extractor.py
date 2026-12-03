@@ -23,20 +23,22 @@ import pandas as pd
 import pytest
 from scipy import sparse as sp
 
+from config import AgribalyseRelease, Settings
 from scoring.ecoinvent_exchanges import EcoinventExchangesIngester
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
 from scoring.rebuilt_recipe import RebuiltRecipe
 from scoring.skeleton_extractor import SkeletonExtractor
 
 BIO_DB = "ecoinvent-3.9.1-biosphere"
+RELEASES = AgribalyseRelease.versions()
 
 
-def _snapshot(path: Path, rows: list[tuple]) -> Path:
+def _snapshot(path: Path, rows: list[tuple], ei_db: str = "ecoinvent-3.9.1-cutoff") -> Path:
     """An ecoinvent exchanges snapshot: ``(output, input db, input, amount, type)``."""
     pd.DataFrame(
         [
             {
-                "output_database": "ecoinvent-3.9.1-cutoff",
+                "output_database": ei_db,
                 "output_code": out,
                 "input_database": db,
                 "input_code": code,
@@ -46,6 +48,30 @@ def _snapshot(path: Path, rows: list[tuple]) -> Path:
             for out, db, code, amount, kind in rows
         ]
     ).to_parquet(path)
+    return path
+
+
+def _adapted_recipes(path: Path, recipes: dict[str, bool]) -> Path:
+    """A recipes file: identifier -> whether the dataset starts from an
+    ecoinvent activity (``False``: ADEME's mix of other adapted datasets)."""
+    source = {"name": "market for x", "reference_product": "x", "location": "GLO"}
+    path.write_text(
+        json.dumps(
+            {
+                "processes": [
+                    {
+                        "name": f"x {{GLO}}| market for x | Cut-off, U - Adapted from Ecoinvent U"
+                        f" ({identifier})",
+                        "identifier": identifier,
+                        "section": "Products",
+                        "product": ["x", "kg", "1"],
+                        "source": source if from_ecoinvent else None,
+                    }
+                    for identifier, from_ecoinvent in recipes.items()
+                ]
+            }
+        )
+    )
     return path
 
 
@@ -73,10 +99,16 @@ def _recipe(pkg: Path, rows: list[tuple]) -> None:
     ).write(pkg)
 
 
-def _seed_unit_copy(pkg: Path, snapshot: Path, rebuilt_id: int, bio_row_id: int, emission: float):
+def _seed_unit_copy(
+    pkg: Path,
+    snapshot: Path,
+    rebuilt_id: int,
+    bio_row_id: int,
+    emission: float,
+    ei_db: str = "ecoinvent-3.9.1-cutoff",
+):
     """Recipe and snapshot for a rebuilt unit copy of ``ei_x`` whose column
     holds a production of 1.0 on its own row and one emission."""
-    ei_db = "ecoinvent-3.9.1-cutoff"
     production = ("ei_x", ei_db, "ei_x", "production")
     flow = ("ei_x", BIO_DB, "f100", "biosphere")
     _recipe(
@@ -92,6 +124,7 @@ def _seed_unit_copy(pkg: Path, snapshot: Path, rebuilt_id: int, bio_row_id: int,
             ("ei_x", ei_db, "ei_x", 1.0, "production"),
             ("ei_x", BIO_DB, "f100", emission, "biosphere"),
         ],
+        ei_db=ei_db,
     )
 
 
@@ -626,9 +659,18 @@ class TestPackageBuiltFromTheFullExport:
     ecoinvent's. The manifest of the stripped CSV lists every one of them by
     identifier, so the extractor can tell such a package, and refuses it:
     a skeleton is made from a package built on the ecoinvent-free CSV.
+
+    The manifest also lists the adapted datasets, which the ecoinvent-free CSV
+    brings back from their recipes under the same identifiers. Those are not
+    the full export; but one completed from ecoinvent holds ecoinvent's
+    amounts that the skeleton's recipe does not cover, and is refused for that.
+    Every case runs with the database names of each release.
     """
 
-    AGB_DB = "agribalyse-3.2"
+    @pytest.fixture(params=RELEASES)
+    def names(self, request) -> tuple[str, str]:
+        settings = Settings(agribalyse_version=request.param)
+        return settings.resolved_agribalyse_db_name, settings.ecoinvent_db_name
 
     @pytest.fixture
     def manifest(self, tmp_path: Path) -> Path:
@@ -643,14 +685,34 @@ class TestPackageBuiltFromTheFullExport:
                             "type": "Unit process",
                             "sha256": "0",
                         },
+                        {
+                            "identifier": "ADAPTEDMIX000000000003",
+                            "type": "System",
+                            "sha256": "0",
+                        },
+                        {
+                            "identifier": "ADAPTEDUNIT00000000004",
+                            "type": "Unit process",
+                            "sha256": "0",
+                        },
                     ]
                 }
             )
         )
         return path
 
-    def _package(self, tmp_path: Path, codes: list[str]) -> tuple[Path, Path]:
-        keys = [(self.AGB_DB, code) for code in codes] + [("ecoinvent-3.9.1-cutoff", "ei_x")]
+    @pytest.fixture
+    def recipes(self, tmp_path: Path) -> Path:
+        return _adapted_recipes(
+            tmp_path / "adapted.json",
+            {"ADAPTEDMIX000000000003": False, "ADAPTEDUNIT00000000004": True},
+        )
+
+    def _package(
+        self, tmp_path: Path, codes: list[str], names: tuple[str, str]
+    ) -> tuple[Path, Path]:
+        agb_db, ei_db = names
+        keys = [(agb_db, code) for code in codes] + [(ei_db, "ei_x")]
         col_map = {ExchangeFrameBuilder.flow_id_for(k): i for i, k in enumerate(keys)}
         n = len(keys)
         pkg = tmp_path / "src_package"
@@ -674,7 +736,7 @@ class TestPackageBuiltFromTheFullExport:
         pd.DataFrame(
             [
                 {
-                    "database": "ecoinvent-3.9.1-cutoff",
+                    "database": ei_db,
                     "code": "ei_x",
                     "name": "x",
                     "unit": "kg",
@@ -685,51 +747,126 @@ class TestPackageBuiltFromTheFullExport:
         ).to_parquet(catalog)
         return pkg, catalog
 
-    def test_a_package_holding_a_copied_block_is_refused(self, manifest, tmp_path: Path):
-        pkg, catalog = self._package(tmp_path, ["agb_a", "COPIEDSYSTEM0000000001"])
-        out = tmp_path / "skel"
-        extractor = SkeletonExtractor(
-            ecoinvent_catalog_path=catalog, stripped_processes_path=manifest
+    def _ecoinvent_free(
+        self, tmp_path: Path, extra: list[str], names: tuple[str, str]
+    ) -> tuple[Path, Path, Path]:
+        """A package with a rebuilt unit copy, its recipe and snapshot, and ``extra``."""
+        from transforms.unit_copy_rebuilder import UnitCopyRebuilder
+
+        agb_db, ei_db = names
+        rebuilt = UnitCopyRebuilder.PROCESS_PREFIX + "ei_x"
+        pkg, catalog = self._package(tmp_path, ["agb_a", rebuilt, *extra], names)
+        snapshot = tmp_path / "exchanges.parquet"
+        rebuilt_id = ExchangeFrameBuilder.flow_id_for((agb_db, rebuilt))
+        _seed_unit_copy(pkg, snapshot, rebuilt_id, 100, 0.5, ei_db=ei_db)
+        return pkg, catalog, snapshot
+
+    @staticmethod
+    def _extractor(catalog, names, **kwargs) -> SkeletonExtractor:
+        agb_db, ei_db = names
+        return SkeletonExtractor(
+            ecoinvent_catalog_path=catalog,
+            agribalyse_database=agb_db,
+            ecoinvent_database=ei_db,
+            **kwargs,
         )
+
+    def test_a_package_holding_a_copied_block_is_refused(self, manifest, names, tmp_path: Path):
+        pkg, catalog = self._package(tmp_path, ["agb_a", "COPIEDSYSTEM0000000001"], names)
+        out = tmp_path / "skel"
+        extractor = self._extractor(catalog, names, stripped_processes_path=manifest)
         with pytest.raises(ValueError, match="full export"):
             extractor.extract(pkg, out)
         assert not out.exists()
         assert not out.with_name(out.name + ".partial").exists()
 
-    def test_a_package_built_on_the_ecoinvent_free_csv_is_extracted(self, manifest, tmp_path: Path):
-        from transforms.unit_copy_rebuilder import UnitCopyRebuilder
-
-        rebuilt = UnitCopyRebuilder.PROCESS_PREFIX + "ei_x"
-        pkg, catalog = self._package(tmp_path, ["agb_a", rebuilt])
-        snapshot = tmp_path / "exchanges.parquet"
-        rebuilt_id = ExchangeFrameBuilder.flow_id_for((self.AGB_DB, rebuilt))
-        _seed_unit_copy(pkg, snapshot, rebuilt_id, 100, 0.5)
+    def test_a_package_built_on_the_ecoinvent_free_csv_is_extracted(
+        self, manifest, names, tmp_path: Path
+    ):
+        pkg, catalog, snapshot = self._ecoinvent_free(tmp_path, [], names)
         out = tmp_path / "skel"
-        SkeletonExtractor(
-            ecoinvent_catalog_path=catalog,
+        self._extractor(
+            catalog,
+            names,
             stripped_processes_path=manifest,
             ecoinvent_exchanges_path=snapshot,
         ).extract(pkg, out)
         assert (out / "ecoinvent_slot_index.parquet").exists()
 
+    def test_an_adapted_mix_brought_back_by_its_recipe_is_not_a_copied_block(
+        self, manifest, recipes, names, tmp_path: Path
+    ):
+        """ADEME's mix of other adapted datasets is rebuilt from ADEME's lines
+        alone: listed in the manifest, but not the full export, and nothing of
+        ecoinvent's to keep out of the skeleton."""
+        pkg, catalog, snapshot = self._ecoinvent_free(tmp_path, ["ADAPTEDMIX000000000003"], names)
+        out = tmp_path / "skel"
+        self._extractor(
+            catalog,
+            names,
+            stripped_processes_path=manifest,
+            adapted_processes_path=recipes,
+            ecoinvent_exchanges_path=snapshot,
+        ).extract(pkg, out)
+        tech = TestSkeletonExtractor._load_csr(out / "technosphere.csr.npz").toarray()
+        assert tech[2, 2] == 1.0  # the mix's column is ADEME's and is kept
 
+    def test_an_adapted_dataset_completed_from_ecoinvent_is_refused(
+        self, manifest, recipes, names, tmp_path: Path
+    ):
+        """Its column holds ecoinvent's amounts next to ADEME's lines, and the
+        recipe does not describe it: the package is refused for that, not as
+        the full export, and nothing is written."""
+        pkg, catalog, snapshot = self._ecoinvent_free(tmp_path, ["ADAPTEDUNIT00000000004"], names)
+        out = tmp_path / "skel"
+        extractor = self._extractor(
+            catalog,
+            names,
+            stripped_processes_path=manifest,
+            adapted_processes_path=recipes,
+            ecoinvent_exchanges_path=snapshot,
+        )
+        with pytest.raises(ValueError, match="1 adapted datasets completed") as caught:
+            extractor.extract(pkg, out)
+        assert "full export" not in str(caught.value)
+        assert not out.exists()
+        assert not out.with_name(out.name + ".partial").exists()
+
+    def test_the_full_export_is_named_before_its_adapted_datasets(
+        self, manifest, recipes, names, tmp_path: Path
+    ):
+        pkg, catalog = self._package(
+            tmp_path, ["agb_a", "COPIEDUNIT000000000002", "ADAPTEDUNIT00000000004"], names
+        )
+        extractor = self._extractor(
+            catalog, names, stripped_processes_path=manifest, adapted_processes_path=recipes
+        )
+        with pytest.raises(ValueError, match=r"full export: .*\(1 Unit process\)"):
+            extractor.extract(pkg, tmp_path / "skel")
+
+
+@pytest.mark.parametrize("version", RELEASES)
 class TestBuildSkeletonCli:
-    """``dds-build-skeleton`` hands the extractor the Agribalyse database name
-    and the manifest from the settings. Without them the extractor would find
-    no rebuilt column under a configured database name, and would not refuse
-    a package built from the full export."""
+    """``dds-build-skeleton`` hands the extractor the database names, the
+    manifest, the recipes of the adapted datasets and the snapshot of the
+    release. Without them the extractor would find no rebuilt column under a
+    configured database name, no ecoinvent column under another release's
+    ecoinvent, and would not refuse a package built from the full export."""
 
     AGB_DB = "agribalyse-configured"
-    EI_DB = "ecoinvent-3.9.1-cutoff"
     HASH = "0" * 64
 
-    def _settings(self, tmp_path: Path, codes: list[str], removed: list[dict]):
-        from config import Settings
+    def _settings(self, tmp_path: Path, codes: list[str], removed: list[dict], version: str):
         from config.paths import Paths
 
-        settings = Settings(paths=Paths(package_root=tmp_path), agribalyse_db_name=self.AGB_DB)
+        settings = Settings(
+            agribalyse_version=version,
+            paths=Paths(package_root=tmp_path),
+            agribalyse_db_name=self.AGB_DB,
+        )
         paths = settings.paths
-        keys = [(self.AGB_DB, code) for code in codes] + [(self.EI_DB, "ei_x")]
+        ei_db = settings.ecoinvent_db_name
+        keys = [(self.AGB_DB, code) for code in codes] + [(ei_db, "ei_x")]
         col_map = {ExchangeFrameBuilder.flow_id_for(k): i for i, k in enumerate(keys)}
         n = len(keys)
         pkg = paths.scoring_packages_root / self.HASH
@@ -760,12 +897,13 @@ class TestBuildSkeletonCli:
                 ExchangeFrameBuilder.flow_id_for(rebuilt),
                 100,
                 0.5,
+                ei_db=ei_db,
             )
         paths.registry_ecoinvent_catalog.parent.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(
             [
                 {
-                    "database": self.EI_DB,
+                    "database": ei_db,
                     "code": "ei_x",
                     "name": "x",
                     "unit": "kg",
@@ -788,13 +926,16 @@ class TestBuildSkeletonCli:
             cli.parser().parse_args(["--content-hash", self.HASH, "--bundle-root", str(bundle)])
         )
 
-    def test_it_finds_rebuilt_processes_under_the_configured_database(self, tmp_path: Path):
+    def test_it_finds_rebuilt_processes_under_the_configured_database(
+        self, tmp_path: Path, version: str
+    ):
         """Also checks the snapshot is handed over: the rebuilt column's recipe
-        is checked against it, and without it the extractor refuses."""
+        is checked against it, and without it the extractor refuses. The
+        ecoinvent column is the release's: it is zeroed and listed as a slot."""
         from transforms.unit_copy_rebuilder import UnitCopyRebuilder
 
         settings, bundle = self._settings(
-            tmp_path, ["agb_a", UnitCopyRebuilder.PROCESS_PREFIX + "ei_x"], removed=[]
+            tmp_path, ["agb_a", UnitCopyRebuilder.PROCESS_PREFIX + "ei_x"], [], version
         )
         self._run(settings, bundle)
         skeleton = bundle / "skeleton" / self.HASH
@@ -802,11 +943,32 @@ class TestBuildSkeletonCli:
         assert rebuilt.to_dict("records") == [{"col_idx": 1, "kind": "unit_copy"}]
         recipe = pd.read_parquet(skeleton / RebuiltRecipe.FILENAME)
         assert recipe["col_idx"].tolist() == [1, 1]
+        slots = pd.read_parquet(skeleton / "ecoinvent_slot_index.parquet")
+        assert slots["col_idx"].tolist() == [2]
 
-    def test_it_refuses_a_package_built_from_the_full_export(self, tmp_path: Path):
+    def test_it_refuses_a_package_built_from_the_full_export(self, tmp_path: Path, version: str):
         removed = [{"identifier": "COPIEDSYSTEM0000000001", "type": "System", "sha256": "0"}]
-        settings, bundle = self._settings(tmp_path, ["agb_a", "COPIEDSYSTEM0000000001"], removed)
-        with pytest.raises(ValueError, match="full export"):
+        settings, bundle = self._settings(
+            tmp_path, ["agb_a", "COPIEDSYSTEM0000000001"], removed, version
+        )
+        with pytest.raises(ValueError, match="full export") as caught:
+            self._run(settings, bundle)
+        # The remedy names the full export of this release.
+        assert f"source/{settings.release.full_csv_name}" in str(caught.value)
+        assert not (bundle / "skeleton" / self.HASH).exists()
+
+    def test_it_refuses_an_adapted_dataset_completed_from_ecoinvent(
+        self, tmp_path: Path, version: str
+    ):
+        """The recipes of the release are handed over: an adapted dataset they
+        complete from ecoinvent is refused, not taken for the full export."""
+        from transforms.unit_copy_rebuilder import UnitCopyRebuilder
+
+        removed = [{"identifier": "ADAPTEDUNIT00000000004", "type": "Unit process", "sha256": "0"}]
+        codes = ["agb_a", UnitCopyRebuilder.PROCESS_PREFIX + "ei_x", "ADAPTEDUNIT00000000004"]
+        settings, bundle = self._settings(tmp_path, codes, removed, version)
+        _adapted_recipes(settings.paths.adapted_processes_json, {"ADAPTEDUNIT00000000004": True})
+        with pytest.raises(ValueError, match="adapted datasets completed"):
             self._run(settings, bundle)
         assert not (bundle / "skeleton" / self.HASH).exists()
 

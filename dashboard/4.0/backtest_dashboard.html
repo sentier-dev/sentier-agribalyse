@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agribalyse Backtest · % Diff Dashboard</title>
+  <title>AGRIBALYSE 4.0 · Emissions &amp; Cross-Version Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
@@ -27,6 +27,9 @@
     #root { height: 100%; display: flex; flex-direction: column; }
 
     .header {
+      /* Fixed height so the banner never resizes when the per-view
+         title/subtitle/legend content changes (logo 104px + 14/12 padding). */
+      height: 130px;
       padding: 14px 22px 12px;
       background: var(--surf);
       border-bottom: 1px solid var(--bord);
@@ -35,36 +38,34 @@
       gap: 28px;
       flex-shrink: 0;
     }
+    .header-text { flex: 1 1 auto; min-width: 0; max-height: 104px; overflow: hidden; }
     .header h1 { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
     .header-sub { font-size: 10px; color: var(--dim); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
-    .legend { display: flex; gap: 14px; align-items: center; }
+    .legend { display: flex; gap: 14px; row-gap: 3px; align-items: center; flex-wrap: wrap; }
     .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--dim); font-family: 'JetBrains Mono', monospace; }
     .swatch { width: 28px; height: 9px; border-radius: 2px; }
     .legend-info { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--dim); color: var(--dim); font-size: 9px; font-family: 'JetBrains Mono', monospace; font-weight: 500; line-height: 1; }
     .legend-cellinfo { display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(20,24,40,0.45); color: rgba(20,24,40,0.7); font-size: 7px; font-family: 'JetBrains Mono', monospace; font-weight: 500; line-height: 1; }
     .swatch-blue { background: linear-gradient(to right, rgba(132,174,153,0.15), rgba(132,174,153,0.85)); }
     .swatch-orange { background: linear-gradient(to right, rgba(193,98,63,0.15), rgba(193,98,63,0.85)); }
-    .header-stats { margin-left: auto; display: flex; gap: 22px; }
+    .header-stats { margin-left: auto; display: flex; gap: 22px; flex-shrink: 0; }
     .stat-item { text-align: right; }
     .stat-n { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 500; line-height: 1; color: var(--txt); }
     .stat-lbl { font-size: 8.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
 
-    .tabs { display: flex; gap: 4px; margin-left: 24px; }
+    .tabs { display: flex; gap: 4px; margin-left: 24px; flex-shrink: 0; }
     .tab {
       background: transparent; border: 1px solid var(--bord);
       color: var(--dim); cursor: pointer;
       font-family: 'JetBrains Mono', monospace; font-size: 10px;
       padding: 5px 12px; border-radius: 3px;
       letter-spacing: 0.04em; text-transform: uppercase;
+      white-space: nowrap;
       transition: all 0.15s;
     }
     .tab:hover { color: var(--txt); border-color: var(--dim); }
     .tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 
-    .cfs-summary { display: flex; gap: 18px; margin-left: auto; }
-    .cfs-summary-item { text-align: right; }
-    .cfs-summary-n { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500; color: var(--txt); }
-    .cfs-summary-lbl { font-size: 8.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
 
     .main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
     .table-wrap { flex: 1; overflow: auto; }
@@ -132,6 +133,9 @@
     .tt-cat { font-size: 10px; color: var(--dim); margin-bottom: 2px; }
     .tt-val { font-size: 15px; font-weight: 600; }
     .tt-prod { font-size: 10px; color: var(--txt); margin-top: 5px; border-top: 1px solid var(--bord); padding-top: 5px; }
+    .tt-vers { margin-top: 5px; border-top: 1px solid var(--bord); padding-top: 5px; display: flex; flex-direction: column; gap: 3px; }
+    .tt-ver { font-size: 9px; color: var(--dim); line-height: 1.35; font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .ver-tag { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 8px; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 3px; margin-right: 5px; vertical-align: 1px; }
     .tt-reason { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--bord); }
     .tt-tag { display: inline-block; font-size: 8px; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 1px 5px; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px; }
     .tt-short { font-size: 10.5px; color: var(--txt); line-height: 1.5; font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif; }
@@ -189,6 +193,7 @@
     .detail-hdr { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
     .detail-code { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); margin-right: 6px; }
     .detail-name { font-size: 12px; font-weight: 600; color: var(--txt); }
+    .detail-vers { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; font-size: 10px; color: var(--dim); }
     .detail-close {
       background: none; border: 1px solid var(--bord);
       color: var(--dim); cursor: pointer; font-size: 10px;
@@ -253,57 +258,56 @@
     .flow-share-fill.neg { background: var(--orange); }
     .flow-share-pct { width: 44px; text-align: right; color: var(--dim); }
     .flow-empty { padding: 8px 0; font-size: 10.5px; color: var(--dim); font-style: italic; }
+    .flow-32only td.name { color: var(--dim); }
+    .flow-32only td { opacity: 0.75; }
     td.data-cell.decomp-open { box-shadow: inset 0 0 0 2px var(--blue); }
 
-    /* CF comparison tab. */
-    .cmp-filters {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      padding: 8px 20px; border-bottom: 1px solid var(--bord);
-      font-family: 'JetBrains Mono', monospace; font-size: 11px;
-      flex-shrink: 0; background: var(--surf);
-    }
-    .cmp-filters label { display: flex; align-items: center; gap: 5px; color: var(--dim); }
-    .cmp-filters select, .cmp-filters input {
-      font-family: 'JetBrains Mono', monospace; font-size: 11px;
-      background: var(--surf2); color: var(--txt);
-      border: 1px solid var(--bord); border-radius: 6px; padding: 3px 6px;
-    }
-    .cmp-filters input { min-width: 180px; }
-    .cmp-filters .cmp-count { margin-left: auto; color: var(--dim); }
-    .cmp-clear { cursor: pointer; color: var(--accent); border: none; background: none; font-size: 11px; }
-    table.cmp-table { font-size: 10.5px; }
-    table.cmp-table th { cursor: pointer; user-select: none; white-space: nowrap; }
-    table.cmp-table th.cmp-static { cursor: default; }
-    table.cmp-table td { padding: 3px 8px; border-bottom: 1px solid var(--row-sep); white-space: nowrap; }
-    table.cmp-table td.cmp-name { font-family: 'Nunito', system-ui, sans-serif; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
-    table.cmp-table td.cmp-num { text-align: right; font-family: 'JetBrains Mono', monospace; }
-    table.cmp-table td.cmp-sp { border-left: 1px dashed var(--grid); }
-    table.cmp-table tbody tr:hover td { background: var(--surf2); }
-    .cmp-missing { color: var(--dim); }
-    .cmp-badge {
-      font-family: 'JetBrains Mono', monospace; font-size: 8.5px; text-transform: uppercase;
-      letter-spacing: 0.04em; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;
-    }
-    /* DdS palette: agree=dark green, differ=terracotta, sp_only=sage, ours_only=muted. */
-    .cmp-badge.agree   { background: var(--sel-bg); color: var(--accent); }
-    .cmp-badge.differ  { background: rgba(193,98,63,0.16); color: var(--orange); }
-    .cmp-badge.sp_only { background: rgba(132,174,153,0.20); color: #4a6652; }
-    .cmp-badge.reg_only{ background: rgba(43,43,43,0.06); color: var(--dim); }
-    .cmp-ratio.hi { color: var(--orange); font-weight: 600; }
-    .cmp-ratio.ok { color: var(--dim); }
   </style>
 </head>
 <body>
 <div id="root"></div>
-<script src="react.min.js"></script>
-<script src="react-dom.min.js"></script>
-<script src="babel.min.js"></script>
+<script src="../react.min.js"></script>
+<script src="../react-dom.min.js"></script>
+<script src="../babel.min.js"></script>
 <script type="text/babel">
 const { useState, useMemo, useEffect } = React;
 
-// Data source: outputs/backtest_pass1.csv (regenerated by scripts/rescore_dashboard.py).
-// Columns: code,name,mapped_to,type,resolution,<19 method short IDs matching CATS[0]>.
-const DATA_CSV_URL = 'backtest_pass1.csv';
+// Main-tab data sources (all share the same column layout:
+// code,name,mapped_to,type,resolution,<19 method short IDs matching CATS[0]>).
+//   cross — dds-build-score-views → cross_version.csv  (Δ% vs AGB 3.2, pipeline-consistent)
+//   abs   — dds-build-score-views → emissions.csv      (absolute scores per kg product)
+// No separate "Δ vs ADEME 3.2" mode: our 3.2 pipeline reproduces ADEME's
+// official synthese to ~0.2% (median panel-to-panel difference 0.066 pp), so
+// the two baselines are visually identical. backtest_pass1.csv (dds-backtest
+// vs the ADEME synthese) stays on disk as the secondary analysis reference.
+const DATA_MODES = {
+  // The 'Δ vs AGB 3.2' cross-version view was retired 2026-09-03 (backtest
+  // is against EVEA's official 4.0 results only). The data pipeline still
+  // emits cross_version.csv (+ meta) and the per-flow 4.0-vs-3.2 drill-down
+  // code below stays — re-add this entry to bring the view back:
+  // cross: { url: 'cross_version.csv', tab: 'Δ vs AGB 3.2',
+  //   title: 'AGRIBALYSE 4.0 · Δ% vs AGRIBALYSE 3.2 BY IMPACT CATEGORY',
+  //   sub: 'cross-version change (ecoinvent 3.9.1 → 3.11) — NOT model error',
+  //   pct: true, baseTag: '3.2', compare32: true },
+  evea: {
+    url: 'vs_evea.csv',
+    tab: 'Δ vs EVEA 4.0',
+    title: 'AGRIBALYSE 4.0 · Δ% vs EVEA OFFICIAL 4.0 RESULTS',
+    sub: 'same-version model error: our pipeline vs EVEA/ADEME official AGB 4.0 results (pre-publication share) · "—" = no/near-zero official value or >10× gap',
+    pct: true,
+    baseTag: 'EVEA',
+    compare32: false,    // same version — drill-down keeps the CF table
+  },
+  abs: {
+    url: 'emissions.csv',
+    tab: 'Emissions',
+    title: 'AGRIBALYSE 4.0 · EMISSIONS BY IMPACT CATEGORY',
+    sub: 'absolute EF v3.1 scores per kg product, at consumer',
+    pct: false,
+    baseTag: '',
+    compare32: false,
+  },
+};
 const REASONS_URL = 'outlier_reasons.json';
 // Per-product × outlier-impact notes (authored by dds-build-product-reasons).
 // Keyed code → impact short-id → text. Shown above the impact-level note.
@@ -359,19 +363,6 @@ const CATS = [
   ['cc_luc',     'CC: LULUC'],
 ];
 
-const CMP_DATA_CSV_URL = 'cf_comparison.csv';
-
-// CF-comparison tab: one registry biosphere flow ↔ exactly one SimaPro CF
-// (deterministic per-flow 1:1 join — no candidates). status ∈ {both_agree,
-// both_differ}; match_provenance ∈ {exact_name, synonym, cas, short_name}
-// records how the SimaPro CF was matched to our flow.
-const CMP_STATUS = {
-  both_agree:    { label: 'agree',     cls: 'agree' },
-  both_differ:   { label: 'differ',    cls: 'differ' },
-  registry_only: { label: 'ours only', cls: 'reg_only' },
-};
-// Rendered rows are capped for browser performance; filters narrow the set.
-const CMP_ROW_CAP = 600;
 
 function fmtAbs(v) {
   if (v === '' || v == null || !Number.isFinite(v)) return '—';
@@ -379,7 +370,7 @@ function fmtAbs(v) {
   return v.toFixed(4);
 }
 
-// PRODUCTS loaded at runtime from DATA_CSV_URL. Columns in CSV must match
+// PRODUCTS loaded at runtime from DATA_MODES[dataMode].url. Columns in CSV must match
 // CATS[][0] short IDs above, in order.
 
 // SAT_PCT: |%diff| at which background hits max intensity. Larger = outliers
@@ -406,189 +397,7 @@ function valColor(v) {
   return '#555555';
 }
 
-function fmtRatio(v) {
-  if (v == null || !Number.isFinite(v)) return '—';
-  return v.toFixed(3);
-}
 
-function fmtRelPct(v) {
-  if (v == null || !Number.isFinite(v)) return '—';
-  return `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
-}
-
-// Visual emphasis when SimaPro and our CF disagree by more than 1%.
-function ratioClass(ratio) {
-  if (ratio == null || !Number.isFinite(ratio)) return '';
-  return Math.abs(ratio - 1) > 0.01 ? 'hi' : 'ok';
-}
-
-const CMP_SORTABLE = new Set(['cf_simapro', 'cf_registry', 'rel_diff']);
-// Hover hint shown on every column that has a filter drop-down in the bar above.
-const CMP_FILTER_HINT = 'Filter this column with the drop-down above.';
-
-function CfComparisonView({ rows, loadState, loadError }) {
-  const [method, setMethod] = useState('all');
-  const [status, setStatus] = useState('all');
-  const [compartment, setCompartment] = useState('all');
-  const [provenance, setProvenance] = useState('all');
-  const [search, setSearch] = useState('');
-  // Default: surface the largest disagreements first (NaN diffs sink).
-  const [sortCol, setSortCol] = useState('rel_diff');
-  const [sortDir, setSortDir] = useState(-1);
-
-  const methods = useMemo(
-    () => Array.from(new Set(rows.map(r => r.method))).sort(),
-    [rows]
-  );
-  const compartments = useMemo(
-    () => Array.from(new Set(rows.map(r => r.compartment))).sort(),
-    [rows]
-  );
-  const provenances = useMemo(
-    () => Array.from(new Set(rows.map(r => r.match_provenance).filter(Boolean))).sort(),
-    [rows]
-  );
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    let out = rows.filter(r =>
-      (method === 'all' || r.method === method) &&
-      (status === 'all' || r.status === status) &&
-      (compartment === 'all' || r.compartment === compartment) &&
-      (provenance === 'all' || r.match_provenance === provenance) &&
-      (q === '' ||
-        (r.name_simapro && r.name_simapro.toLowerCase().includes(q)) ||
-        (r.name_registry && r.name_registry.toLowerCase().includes(q)) ||
-        (r.cas && r.cas.toLowerCase().includes(q)))
-    );
-    const score = (r) => {
-      const v = sortCol === 'rel_diff' ? Math.abs(r.rel_diff) : r[sortCol];
-      return Number.isFinite(v) ? v : -Infinity;
-    };
-    out = [...out].sort((a, b) => sortDir * (score(a) - score(b)));
-    return out;
-  }, [rows, method, status, compartment, provenance, search, sortCol, sortDir]);
-
-  function handleSort(col) {
-    if (!CMP_SORTABLE.has(col)) return;
-    if (sortCol === col) setSortDir(d => -d);
-    else { setSortCol(col); setSortDir(col === 'rel_diff' ? -1 : 1); }
-  }
-
-  function clearFilters() {
-    setMethod('all'); setStatus('all'); setCompartment('all'); setProvenance('all'); setSearch('');
-  }
-
-  if (loadState === 'loading') {
-    return <div style={{ padding: '14px 22px', color: 'var(--dim)', fontFamily: 'Nunito, system-ui, sans-serif', fontSize: 12 }}>Loading {CMP_DATA_CSV_URL}…</div>;
-  }
-  if (loadState === 'error') {
-    return (
-      <div style={{ padding: '14px 22px', color: '#8a3e25', fontFamily: 'Nunito, system-ui, sans-serif', fontSize: 12 }}>
-        <div>Failed to load {CMP_DATA_CSV_URL}: {loadError}</div>
-        <div style={{ marginTop: 4, color: 'var(--dim)' }}>Run <code>dds-compare-cfs</code> to regenerate.</div>
-      </div>
-    );
-  }
-
-  const shown = filtered.slice(0, CMP_ROW_CAP);
-  const arrow = (col) => (sortCol === col ? (sortDir > 0 ? ' ↑' : ' ↓') : '');
-
-  // Comparison-first order: each SimaPro field sits beside its registry
-  // counterpart. The coarse bucket is the compartment *filter* value only and is
-  // not shown as a column; the two detailed compartment paths are shown instead.
-  // The 4th tuple element is a header hover-tooltip.
-  const COLS = [
-    ['method', 'Method', 'cmp-static', CMP_FILTER_HINT],
-    ['compartment_simapro', 'Comp. · SimaPro', 'cmp-static'],
-    ['compartment_registry', 'Comp. · ours', 'cmp-static'],
-    ['cas', 'CAS', 'cmp-static'],
-    ['name_simapro', 'Name · SimaPro', 'cmp-static'],
-    ['name_registry', 'Name · ours', 'cmp-static'],
-    ['cf_simapro', 'CF · SimaPro', ''],
-    ['cf_registry', 'CF · ours', ''],
-    ['rel_diff', 'Δ rel', ''],
-    ['match_provenance', 'Provenance', 'cmp-static', CMP_FILTER_HINT],
-    ['status', 'Status', 'cmp-static', CMP_FILTER_HINT],
-  ];
-
-  return (
-    <>
-      <div className="cmp-filters">
-        <label>method
-          <select value={method} onChange={e => setMethod(e.target.value)}>
-            <option value="all">all</option>
-            {methods.map(m => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </label>
-        <label>status
-          <select value={status} onChange={e => setStatus(e.target.value)}>
-            <option value="all">all</option>
-            {Object.entries(CMP_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
-        </label>
-        <label>compartment
-          <select value={compartment} onChange={e => setCompartment(e.target.value)}>
-            <option value="all">all</option>
-            {compartments.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>provenance
-          <select value={provenance} onChange={e => setProvenance(e.target.value)}>
-            <option value="all">all</option>
-            {provenances.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
-        </label>
-        <label>search
-          <input type="text" placeholder="flow name or CAS…" value={search} onChange={e => setSearch(e.target.value)} />
-        </label>
-        <button className="cmp-clear" onClick={clearFilters}>reset</button>
-        <span className="cmp-count">
-          showing {Math.min(shown.length, filtered.length).toLocaleString()} of {filtered.length.toLocaleString()}
-          {filtered.length > CMP_ROW_CAP && ` (capped at ${CMP_ROW_CAP})`} · {rows.length.toLocaleString()} total
-        </span>
-      </div>
-      <div className="table-wrap">
-        <table className="cmp-table">
-          <thead>
-            <tr>
-              {COLS.map(([col, label, cls, tip]) => (
-                <th
-                  key={col}
-                  className={cls + (CMP_SORTABLE.has(col) && sortCol === col ? ' sorted' : '')}
-                  title={tip || undefined}
-                  onClick={() => handleSort(col)}
-                >{label}{arrow(col)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r, i) => {
-              const st = CMP_STATUS[r.status] || { label: r.status, cls: '' };
-              return (
-                <tr key={i}>
-                  <td title={r.method}>{r.method}</td>
-                  <td title={r.compartment_simapro || ''}>{r.compartment_simapro || <span className="cmp-missing">—</span>}</td>
-                  <td title={r.compartment_registry || ''}>{r.compartment_registry || <span className="cmp-missing">—</span>}</td>
-                  <td className="cmp-num" style={{ textAlign: 'left' }}>{r.cas || <span className="cmp-missing">—</span>}</td>
-                  <td className="cmp-name" title={r.name_simapro || ''}>{r.name_simapro || <span className="cmp-missing">—</span>}</td>
-                  <td className="cmp-name" title={r.name_registry || ''}>{r.name_registry || <span className="cmp-missing">—</span>}</td>
-                  <td className="cmp-num cmp-sp">{fmtAbs(r.cf_simapro)}</td>
-                  <td className="cmp-num">{fmtAbs(r.cf_registry)}</td>
-                  <td className="cmp-num">{fmtRelPct(r.rel_diff)}</td>
-                  <td title={r.match_provenance || ''}>{r.match_provenance || <span className="cmp-missing">—</span>}</td>
-                  <td>
-                    <span className={'cmp-badge ' + st.cls} title={r.status}>{st.label}</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
 
 function pickYTicks(yMax) {
   const candidates = [10, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
@@ -746,10 +555,31 @@ function DistributionCard({ id, label, sorted }) {
   );
 }
 
-function FlowDecompositionPanel({ productCode, methodId, data, state, error, onClose }) {
+// Aggregate a decomp method's flows over sub-compartments, keyed by
+// flow_name|compartment — sub-compartment splits differ between AGB
+// versions (e.g. 3.2 splits CO2 fossil across urban/non-urban air),
+// so cross-version rows only compare cleanly at this granularity.
+function aggregateFlows(flows) {
+  const map = new Map();
+  for (const f of (flows || [])) {
+    const key = `${f.flow_name}|${f.compartment || ''}`;
+    let e = map.get(key);
+    if (!e) {
+      e = { flow_name: f.flow_name, compartment: f.compartment || '', unit: f.unit, inventory: 0, contribution: 0, subs: new Set() };
+      map.set(key, e);
+    }
+    e.inventory += Number.isFinite(f.inventory) ? f.inventory : 0;
+    e.contribution += Number.isFinite(f.contribution) ? f.contribution : 0;
+    if (f.sub_compartment) e.subs.add(f.sub_compartment);
+  }
+  return map;
+}
+
+function FlowDecompositionPanel({ productCode, methodId, data, data32, state, error, compare32, onClose }) {
   const cat = CATS.find(c => c[0] === methodId);
   const methodLabel = cat ? cat[1] : methodId;
   const method = data && data.methods ? data.methods[methodId] : null;
+  const method32 = compare32 && data32 && data32.methods ? data32.methods[methodId] : null;
 
   function fmtSci(v) {
     if (v === null || v === undefined || !Number.isFinite(v)) return '—';
@@ -782,6 +612,72 @@ function FlowDecompositionPanel({ productCode, methodId, data, state, error, onC
     body = <div className="flow-empty">method "{methodId}" not in decomposition file. Re-run <code>dds-build-flow-decomp</code>.</div>;
   } else if (!method.flows || method.flows.length === 0) {
     body = <div className="flow-empty">no characterised flows for this method (score = {fmtSci(method.score)}).</div>;
+  } else if (compare32 && method32) {
+    // Cross-version drill-down: per-flow AGB 4.0 vs 3.2 inventories and
+    // contributions. EF v3.1 CFs are identical across versions, so the
+    // per-version difference lives in the inventories — not the CFs.
+    const a40 = aggregateFlows(method.flows);
+    const a32 = aggregateFlows(method32.flows);
+    const rows = [...a40.entries()]
+      .sort((x, y) => Math.abs(y[1].contribution) - Math.abs(x[1].contribution))
+      .map(([key, f40]) => ({ key, f40, f32: a32.get(key) || null }));
+    const rows32Only = [...a32.entries()]
+      .filter(([key]) => !a40.has(key))
+      .sort((x, y) => Math.abs(y[1].contribution) - Math.abs(x[1].contribution))
+      .map(([key, f32]) => ({ key, f40: null, f32 }));
+    const renderRow = ({ key, f40, f32 }) => {
+      const e = f40 || f32;
+      const dInv = f40 && f32 ? cfDeltaPct(f40.inventory, f32.inventory) : null;
+      const dContrib = f40 && f32 ? cfDeltaPct(f40.contribution, f32.contribution) : null;
+      const share = f40 && method.total_abs_contribution > 0
+        ? Math.abs(f40.contribution) / method.total_abs_contribution * 100 : null;
+      const subTxt = e.subs.size === 1 ? [...e.subs][0] : (e.subs.size > 1 ? `${e.subs.size} sub-compartments` : '');
+      return (
+        <tr key={key} className={f40 ? '' : 'flow-32only'}>
+          <td className="name" title={`${e.flow_name} · ${e.compartment}${f40 ? '' : ' · only in 3.2 top flows'}`}>
+            {e.flow_name}
+            {subTxt && <span className="flow-sub">{subTxt}</span>}
+            {!f40 && <span className="flow-sub">only in 3.2</span>}
+          </td>
+          <td className="num">{f40 ? <>{fmtSci(f40.inventory)} {f40.unit}</> : '—'}</td>
+          <td className="num">{f32 ? <>{fmtSci(f32.inventory)} {f32.unit}</> : '—'}</td>
+          <td className={'num flow-delta' + (dInv === null ? '' : (dInv > 0.5 ? ' pos' : (dInv < -0.5 ? ' neg' : '')))}>{fmtDelta(dInv)}</td>
+          <td className="num">{f40 ? fmtSci(f40.contribution) : '—'}</td>
+          <td className="num">{f32 ? fmtSci(f32.contribution) : '—'}</td>
+          <td className={'num flow-delta' + (dContrib === null ? '' : (dContrib > 0.5 ? ' pos' : (dContrib < -0.5 ? ' neg' : '')))}>{fmtDelta(dContrib)}</td>
+          <td className="flow-share-cell">
+            {share !== null && (
+              <div className="flow-share-bar">
+                <div className="flow-share-track">
+                  <div className={`flow-share-fill${f40.contribution < 0 ? ' neg' : ''}`} style={{ width: `${Math.min(100, share).toFixed(1)}%` }} />
+                </div>
+                <span className="flow-share-pct">{share.toFixed(1)}%</span>
+              </div>
+            )}
+          </td>
+        </tr>
+      );
+    };
+    body = (
+      <table className="flow-table">
+        <thead>
+          <tr>
+            <th>Flow</th>
+            <th className="num">Inventory 4.0</th>
+            <th className="num">Inventory 3.2</th>
+            <th className="num">Δ%</th>
+            <th className="num">Contribution 4.0</th>
+            <th className="num">Contribution 3.2</th>
+            <th className="num">Δ%</th>
+            <th className="flow-share-cell">Share of 4.0 |Σcontrib|</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(renderRow)}
+          {rows32Only.map(renderRow)}
+        </tbody>
+      </table>
+    );
   } else {
     body = (
       <table className="flow-table">
@@ -845,7 +741,11 @@ function FlowDecompositionPanel({ productCode, methodId, data, state, error, onC
     );
   }
 
-  const scoreStr = method ? `score ${fmtSci(method.score)}` : '';
+  const scoreStr = method
+    ? (compare32 && method32
+        ? `4.0 ${fmtSci(method.score)} vs 3.2 ${fmtSci(method32.score)} · Δ ${fmtDelta(cfDeltaPct(method.score, method32.score))}`
+        : `score ${fmtSci(method.score)}`)
+    : '';
   const totalStr = method ? `· Σ|contrib| ${fmtSci(method.total_abs_contribution)}` : '';
   const truncStr = method && method.flows && method.total_abs_contribution > 0
     ? (() => {
@@ -865,7 +765,15 @@ function FlowDecompositionPanel({ productCode, methodId, data, state, error, onC
         </div>
         <button className="detail-close" onClick={onClose}>✕ close</button>
       </div>
-      <div className="flow-hint">Inventory is the pre-CF biosphere amount; Contribution is EF&nbsp;CF × Inventory. SimaPro&nbsp;CF is SimaPro's factor for the same flow under this method (— = no comparable match; hover for match quality). The small name under each CF is the matched molecule from the CF comparison (registry side under EF&nbsp;CF, SimaPro side under SimaPro&nbsp;CF). Δ% = (EF&nbsp;CF − SimaPro&nbsp;CF) / |SimaPro&nbsp;CF|. Share is |contribution| / Σ|contribution| (truncated rows excluded from numerator).</div>
+      {compare32 && method32 && (
+        <div className="flow-hint">Per-flow AGB 4.0 vs 3.2: Inventory is the pre-CF biosphere amount, Contribution is EF&nbsp;CF × Inventory (EF&nbsp;v3.1 CFs are identical across versions — the change lives in the inventories). Rows aggregate sub-compartments and come from each version's top flows by |contribution| (top 25 per method); "—" = flow not in that version's top flows (below cutoff or absent). Δ% = (4.0 − 3.2) / |3.2|.</div>
+      )}
+      {compare32 && !method32 && state === 'ok' && (
+        <div className="flow-hint">No 3.2 decomposition for this product (decomp32/{productCode}.json missing — link or copy sentier-agribalyse's dashboard/decomp). Showing the 4.0 CF table instead.</div>
+      )}
+      {!(compare32 && method32) && (
+        <div className="flow-hint">Inventory is the pre-CF biosphere amount; Contribution is EF&nbsp;CF × Inventory. SimaPro&nbsp;CF is SimaPro's factor for the same flow under this method (— = no comparable match; hover for match quality). The small name under each CF is the matched molecule from the CF comparison (registry side under EF&nbsp;CF, SimaPro side under SimaPro&nbsp;CF). Δ% = (EF&nbsp;CF − SimaPro&nbsp;CF) / |SimaPro&nbsp;CF|. Share is |contribution| / Σ|contribution| (truncated rows excluded from numerator).</div>
+      )}
       {body}
     </div>
   );
@@ -886,12 +794,12 @@ function DistributionsView({ products, loadState, loadError }) {
   }, [products]);
 
   if (loadState === 'loading') {
-    return <div style={{ padding: '14px 22px', color: 'var(--dim)', fontFamily: 'Nunito, system-ui, sans-serif', fontSize: 12 }}>Loading {DATA_CSV_URL}…</div>;
+    return <div style={{ padding: '14px 22px', color: 'var(--dim)', fontFamily: 'Nunito, system-ui, sans-serif', fontSize: 12 }}>Loading {DATA_MODES[dataMode].url}…</div>;
   }
   if (loadState === 'error') {
     return (
       <div style={{ padding: '14px 22px', color: '#8a3e25', fontFamily: 'Nunito, system-ui, sans-serif', fontSize: 12 }}>
-        Failed to load {DATA_CSV_URL}: {loadError}
+        Failed to load {DATA_MODES[dataMode].url}: {loadError}
       </div>
     );
   }
@@ -915,17 +823,18 @@ function App() {
   const [productReasons, setProductReasons] = useState({});
   const [popover, setPopover] = useState(null);  // { id, x, y }
   const [activeTab, setActiveTab] = useState('backtest');
+  const [dataMode, setDataMode] = useState('evea');  // evea | abs
+  const MODE = DATA_MODES[dataMode];
   const [decompProduct, setDecompProduct] = useState(null);   // product code (string)
   const [decompMethod, setDecompMethod] = useState(null);     // short id, e.g. 'climate'
   const [decompData, setDecompData] = useState(null);         // parsed JSON for decompProduct
   const [decompState, setDecompState] = useState('idle');     // idle | loading | ok | missing | error
   const [decompError, setDecompError] = useState(null);
-  const [CMP_ROWS, setCmpRows] = useState([]);
-  const [cmpLoadState, setCmpLoadState] = useState('loading');
-  const [cmpLoadError, setCmpLoadError] = useState(null);
+  const [decomp32Data, setDecomp32Data] = useState(null);      // 3.2 baseline decomp (optional)
 
   useEffect(() => {
-    fetch(DATA_CSV_URL)
+    setLoadState('loading');
+    fetch(DATA_MODES[dataMode].url)
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.text();
@@ -938,6 +847,10 @@ function App() {
           name: r.name,
           resolution: r.resolution,
           mapped_to: r.mapped_to,
+          // Per-version names (cross_version.csv only): what each AGB
+          // version actually scored for this CIQUAL code.
+          name_32: r.name_32 || '',
+          mapped_to_32: r.mapped_to_32 || '',
           vals: ids.map(id => {
             const raw = r[id];
             const n = raw === '' || raw == null ? NaN : parseFloat(raw);
@@ -945,13 +858,15 @@ function App() {
           }),
         }));
         setProducts(products);
+        setSelected(null);
+        setSortCol(null);
         setLoadState('ok');
       })
       .catch(err => {
         setLoadError(err.message || String(err));
         setLoadState('error');
       });
-  }, []);
+  }, [dataMode]);
 
   useEffect(() => {
     fetch(REASONS_URL)
@@ -967,12 +882,23 @@ function App() {
       .catch(() => setProductReasons({}));
   }, []);
 
+  // Decomp files are named by Code AGB; compound-code products (e.g.
+  // CIQUAL 13168 → 13168_1/13168_2) have no bare-CIQUAL file, so fall
+  // back to the _1 twin — the score views keep the first backtest row
+  // per CIQUAL, which is that one.
+  const fetchDecomp = (dir, code) =>
+    fetch(`${dir}/${encodeURIComponent(code)}.json`).then(r =>
+      (r.status === 404 && !String(code).includes('_'))
+        ? fetch(`${dir}/${encodeURIComponent(code)}_1.json`)
+        : r
+    );
+
   useEffect(() => {
     if (!decompProduct) { setDecompData(null); setDecompState('idle'); return; }
     if (decompData && decompData.code === decompProduct) { setDecompState('ok'); return; }
     setDecompState('loading');
     setDecompError(null);
-    fetch(`decomp/${encodeURIComponent(decompProduct)}.json`)
+    fetchDecomp('decomp', decompProduct)
       .then(r => {
         if (r.status === 404) { setDecompState('missing'); setDecompData(null); return null; }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -988,38 +914,16 @@ function App() {
       });
   }, [decompProduct]);
 
+  // 3.2 baseline decomposition for the cross-version flow comparison.
+  // Optional: 404 (decomp32/ not linked) degrades to the 4.0-only table.
   useEffect(() => {
-    fetch(CMP_DATA_CSV_URL)
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.text();
-      })
-      .then(text => {
-        const { rows } = parseCSV(text);
-        const num = (s) => (s === '' || s == null ? NaN : parseFloat(s));
-        const parsed = rows.map(r => ({
-          method: r.method,
-          compartment: r.compartment,
-          compartment_simapro: r.compartment_simapro,
-          compartment_registry: r.compartment_registry,
-          cas: r.cas,
-          name_simapro: r.name_simapro,
-          name_registry: r.name_registry,
-          cf_simapro: num(r.cf_simapro),
-          cf_registry: num(r.cf_registry),
-          rel_diff: num(r.rel_diff),
-          abs_diff: num(r.abs_diff),
-          status: r.status,
-          match_provenance: r.match_provenance,
-        }));
-        setCmpRows(parsed);
-        setCmpLoadState('ok');
-      })
-      .catch(err => {
-        setCmpLoadError(err.message || String(err));
-        setCmpLoadState('error');
-      });
-  }, []);
+    if (!decompProduct) { setDecomp32Data(null); return; }
+    if (decomp32Data && decomp32Data.code === decompProduct) return;
+    fetchDecomp('decomp32', decompProduct)
+      .then(r => r.ok ? r.json() : null)
+      .then(setDecomp32Data)
+      .catch(() => setDecomp32Data(null));
+  }, [decompProduct]);
 
   useEffect(() => {
     if (!popover) return;
@@ -1069,16 +973,6 @@ function App() {
 
   const detailMax = detailRows.length ? Math.max(...detailRows.map(r => Math.abs(r.val))) : 1;
 
-  const cmpSummary = useMemo(() => {
-    const by = (s) => CMP_ROWS.filter(r => r.status === s).length;
-    return {
-      agree: by('both_agree'),
-      differ: by('both_differ'),
-      total: CMP_ROWS.length,
-      methods: new Set(CMP_ROWS.map(r => r.method)).size,
-    };
-  }, [CMP_ROWS]);
-
   return (
     <>
       {loadState !== 'ok' && (
@@ -1088,10 +982,10 @@ function App() {
           color: loadState === 'error' ? '#8a3e25' : '#555555',
           fontFamily: 'JetBrains Mono, monospace', fontSize: 13,
         }}>
-          {loadState === 'loading' && `Loading ${DATA_CSV_URL}…`}
+          {loadState === 'loading' && `Loading ${DATA_MODES[dataMode].url}…`}
           {loadState === 'error' && (
             <>
-              <div>Failed to load {DATA_CSV_URL}: {loadError}</div>
+              <div>Failed to load {DATA_MODES[dataMode].url}: {loadError}</div>
               <div style={{ marginTop: 4, opacity: 0.7 }}>
                 Serve via HTTP (e.g. <code>cd outputs &amp;&amp; python -m http.server 8000</code>)
                 then open <code>http://localhost:8000/backtest_dashboard.html</code>.
@@ -1101,33 +995,29 @@ function App() {
         </div>
       )}
       <div className="header">
-        <img src="dds-logo.svg" alt="Départ de Sentier" style={{ height: 104, width: 'auto', flexShrink: 0 }} />
-        <div>
+        <img src="../dds-logo.svg" alt="Départ de Sentier" style={{ height: 104, width: 'auto', flexShrink: 0 }} />
+        <div className="header-text">
           <h1>{
-            activeTab === 'backtest' ? 'AGRIBALYSE BACKTEST · % DIFFERENCE BY IMPACT CATEGORY'
-            : activeTab === 'comparison' ? 'CF COMPARISON · SIMAPRO vs OURS · PER FLOW'
-            : 'DISTRIBUTIONS · % DIFFERENCE PER IMPACT CATEGORY'
+            activeTab === 'backtest' ? MODE.title
+            : 'AGRIBALYSE 4.0 · DISTRIBUTIONS PER IMPACT CATEGORY'
           }</h1>
           <div className="header-sub">
-            {activeTab === 'backtest' && `Sentier model vs. Agribalyse 3.2 · ${PRODUCTS.length} products · ${CATS.length} categories`}
-            {activeTab === 'comparison' && `Per registry flow × method · 1:1 deterministic match · ${CMP_ROWS.length.toLocaleString()} matched flows`}
+            {activeTab === 'backtest' && `${MODE.sub} · ${PRODUCTS.length} products · ${CATS.length} categories`}
             {activeTab === 'distributions' && `Sorted % diffs per impact · ${PRODUCTS.length} products · ${CATS.length} charts`}
           </div>
-          {activeTab === 'backtest' && (
+          {activeTab === 'backtest' && MODE.pct && (
             <div className="legend" style={{ marginTop: 8 }}>
-              <div className="legend-item"><div className="swatch swatch-orange" /><span>model &gt; agribalyse (over)</span></div>
-              <div className="legend-item"><div className="swatch swatch-blue" /><span>model &lt; agribalyse (under)</span></div>
-              <div className="legend-item"><span>· dot = |val| &gt; {DOT_PCT}%</span></div>
+              <div className="legend-item"><div className="swatch swatch-orange" /><span>4.0 &gt; baseline (higher)</span></div>
+              <div className="legend-item"><div className="swatch swatch-blue" /><span>4.0 &lt; baseline (lower)</span></div>
+              <div className="legend-item"><span>· dot = |Δ| &gt; {DOT_PCT}%</span></div>
+              <div className="legend-item"><span>· hover a cell / click a row for each version's LCI name (join = exact CIQUAL code)</span></div>
               <div className="legend-item"><span className="legend-info">i</span><span>impact-level note — click the column header (whole category)</span></div>
-              <div className="legend-item"><span className="legend-cellinfo">i</span><span>per-product note — hover the cell (|val| ≥ {OUTLIER_PCT}%)</span></div>
+              <div className="legend-item"><span className="legend-cellinfo">i</span><span>per-product note — hover the cell (|Δ| ≥ {OUTLIER_PCT}%)</span></div>
             </div>
           )}
-          {activeTab === 'comparison' && (
+          {activeTab === 'backtest' && !MODE.pct && (
             <div className="legend" style={{ marginTop: 8 }}>
-              <div className="legend-item"><span className="cmp-badge agree">agree</span><span>SimaPro = ours</span></div>
-              <div className="legend-item"><span className="cmp-badge differ">differ</span><span>both present, CFs differ</span></div>
-              <div className="legend-item"><span>· provenance = how the SimaPro CF was matched to our flow (exact name / synonym / CAS / short name)</span></div>
-              <div className="legend-item"><span>· Δ rel = |SimaPro − ours| / |ours| · click a CF/Δ header to sort</span></div>
+              <div className="legend-item"><span>· absolute EF v3.1 scores per kg product · click a cell for the flow drill-down</span></div>
             </div>
           )}
           {activeTab === 'distributions' && (
@@ -1140,34 +1030,19 @@ function App() {
           )}
         </div>
         <div className="tabs">
-          <button className={'tab' + (activeTab === 'backtest' ? ' active' : '')} onClick={() => setActiveTab('backtest')}>Product %diff</button>
-          <button className={'tab' + (activeTab === 'comparison' ? ' active' : '')} onClick={() => setActiveTab('comparison')}>CF comparison</button>
+          {Object.entries(DATA_MODES).map(([key, m]) => (
+            <button
+              key={key}
+              className={'tab' + (activeTab === 'backtest' && dataMode === key ? ' active' : '')}
+              onClick={() => { setActiveTab('backtest'); setDataMode(key); }}
+            >{m.tab}</button>
+          ))}
           <button className={'tab' + (activeTab === 'distributions' ? ' active' : '')} onClick={() => setActiveTab('distributions')}>Distributions</button>
         </div>
         {activeTab === 'backtest' && (
           <div className="header-stats">
             <div className="stat-item"><div className="stat-n">{PRODUCTS.length}</div><div className="stat-lbl">Products</div></div>
             <div className="stat-item"><div className="stat-n">{CATS.length}</div><div className="stat-lbl">Categories</div></div>
-          </div>
-        )}
-        {activeTab === 'comparison' && (
-          <div className="cfs-summary">
-            <div className="cfs-summary-item">
-              <div className="cfs-summary-n">{cmpSummary.agree.toLocaleString()}</div>
-              <div className="cfs-summary-lbl">Agree</div>
-            </div>
-            <div className="cfs-summary-item">
-              <div className="cfs-summary-n">{cmpSummary.differ.toLocaleString()}</div>
-              <div className="cfs-summary-lbl">Differ</div>
-            </div>
-            <div className="cfs-summary-item">
-              <div className="cfs-summary-n">{cmpSummary.total.toLocaleString()}</div>
-              <div className="cfs-summary-lbl">Matched flows</div>
-            </div>
-            <div className="cfs-summary-item">
-              <div className="cfs-summary-n">{cmpSummary.methods.toLocaleString()}</div>
-              <div className="cfs-summary-lbl">Methods</div>
-            </div>
           </div>
         )}
         {activeTab === 'distributions' && (
@@ -1226,17 +1101,20 @@ function App() {
                     >
                       <td className="name-col">
                         <span className="pcode">{product.code}</span>
-                        <span className="pname" title={product.name}>{product.name}</span>
+                        <span className="pname" title={MODE.pct && product.mapped_to_32
+                          ? `${product.name}\n4.0 · ${product.mapped_to}\n${MODE.baseTag} · ${product.mapped_to_32}`
+                          : (product.mapped_to ? `${product.name}\n${product.mapped_to}` : product.name)
+                        }>{product.name}</span>
                       </td>
                       {product.vals.map((v, ci) => {
-                        const isOutlier = Math.abs(v) > OUTLIER_PCT;
+                        const isOutlier = MODE.pct && Math.abs(v) > OUTLIER_PCT;
                         const catId = CATS[ci][0];
                         const hasReason = isOutlier && reasons[catId] && reasons[catId].short;
                         return (
                           <td
                             key={ci}
                             className={`data-cell${decompProduct === product.code && decompMethod === CATS[ci][0] ? ' decomp-open' : ''}`}
-                            style={{ background: cellBg(v) }}
+                            style={{ background: MODE.pct ? cellBg(v) : 'rgba(43,43,43,0.03)' }}
                             onClick={(e) => {
                               e.stopPropagation();
                               const short = CATS[ci][0];
@@ -1248,13 +1126,13 @@ function App() {
                                 setDecompMethod(short);
                               }
                             }}
-                            onMouseEnter={e => setTooltip({ x: e.clientX, y: e.clientY, v, ci, pname: product.name, code: product.code })}
+                            onMouseEnter={e => setTooltip({ x: e.clientX, y: e.clientY, v, ci, pname: product.name, code: product.code, m40: product.mapped_to, m32: product.mapped_to_32 })}
                             onMouseLeave={() => setTooltip(null)}
                             onMouseMove={e => setTooltip(t => t ? { ...t, x: e.clientX, y: e.clientY } : null)}
                           >
                             {hasReason && <div className="cell-info">i</div>}
-                            {Math.abs(v) > DOT_PCT && <div className="xdot" />}
-                            {fmtVal(v)}
+                            {MODE.pct && Math.abs(v) > DOT_PCT && <div className="xdot" />}
+                            {MODE.pct ? fmtVal(v) : fmtAbs(v)}
                           </td>
                         );
                       })}
@@ -1273,6 +1151,10 @@ function App() {
                   </div>
                   <button className="detail-close" onClick={() => setSelected(null)}>✕ close</button>
                 </div>
+                <div className="detail-vers">
+                  <div><span className="ver-tag">4.0</span>{detailProduct.mapped_to || '—'}</div>
+                  {MODE.pct && <div><span className="ver-tag">{MODE.baseTag}</span>{detailProduct.mapped_to_32 || '—'}</div>}
+                </div>
                 <div className="bars">
                   {detailRows.map(({ label, val }) => {
                     const barPct = Math.min(100, Math.sqrt(Math.abs(val)) / Math.sqrt(detailMax) * 100);
@@ -1280,9 +1162,9 @@ function App() {
                       <div className="bar-row" key={label}>
                         <span className="bar-lbl">{label}</span>
                         <div className="bar-track">
-                          <div className="bar-fill" style={{ width: `${barPct}%`, background: cellBg(val) }} />
+                          <div className="bar-fill" style={{ width: `${barPct}%`, background: MODE.pct ? cellBg(val) : 'rgba(60,83,67,0.35)' }} />
                         </div>
-                        <span className="bar-val" style={{ color: valColor(val) }}>{fmtVal(val)}</span>
+                        <span className="bar-val" style={{ color: MODE.pct ? valColor(val) : 'inherit' }}>{MODE.pct ? fmtVal(val) : fmtAbs(val)}</span>
                       </div>
                     );
                   })}
@@ -1295,8 +1177,10 @@ function App() {
                 productCode={decompProduct}
                 methodId={decompMethod}
                 data={decompData}
+                data32={decomp32Data}
                 state={decompState}
                 error={decompError}
+                compare32={MODE.compare32}
                 onClose={() => setDecompMethod(null)}
               />
             )}
@@ -1309,24 +1193,18 @@ function App() {
             loadError={loadError}
           />
         )}
-        {activeTab === 'comparison' && (
-          <CfComparisonView
-            rows={CMP_ROWS}
-            loadState={cmpLoadState}
-            loadError={cmpLoadError}
-          />
-        )}
       </div>
 
       {activeTab === 'backtest' && tooltip && (() => {
         const catId = CATS[tooltip.ci][0];
         const reason = reasons[catId];
-        const isOutlier = Math.abs(tooltip.v) > OUTLIER_PCT;
+        const isOutlier = MODE.pct && Math.abs(tooltip.v) > OUTLIER_PCT;
         const productNote = isOutlier && productReasons[tooltip.code]
           ? productReasons[tooltip.code][catId]
           : null;
         const showReason = isOutlier && ((reason && reason.short) || productNote);
-        const ttW = 320, ttH = showReason ? (productNote ? 260 : 180) : 90;
+        const showVersions = MODE.pct && (tooltip.m40 || tooltip.m32);
+        const ttW = 320, ttH = (showReason ? (productNote ? 260 : 180) : 90) + (showVersions ? 70 : 0);
         const margin = 10;
         let left = tooltip.x + 14;
         if (left + ttW + margin > window.innerWidth) left = Math.max(margin, tooltip.x - ttW - 14);
@@ -1336,8 +1214,14 @@ function App() {
         return (
           <div className="tooltip" style={{ left, top }}>
             <div className="tt-cat">{CATS[tooltip.ci][1]}</div>
-            <div className="tt-val" style={{ color: valColor(tooltip.v) }}>{fmtVal(tooltip.v)}</div>
+            <div className="tt-val" style={{ color: MODE.pct ? valColor(tooltip.v) : 'inherit' }}>{MODE.pct ? fmtVal(tooltip.v) : fmtAbs(tooltip.v)}</div>
             <div className="tt-prod">{tooltip.pname}</div>
+            {showVersions && (
+              <div className="tt-vers">
+                <div className="tt-ver"><span className="ver-tag">4.0</span>{tooltip.m40 || '—'}</div>
+                <div className="tt-ver"><span className="ver-tag">{MODE.baseTag}</span>{tooltip.m32 || '—'}</div>
+              </div>
+            )}
             {showReason && (
               <div className="tt-reason">
                 {productNote && (

@@ -17,7 +17,6 @@ after the registry or scoring package changes.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,7 +32,7 @@ from reporting.flow_decomposition import FlowDecompositionEmitter
 from reporting.simapro_cf_lookup import SimaProCfLookup
 from scoring.decomposer import ScoreDecomposer
 from scoring.product_catalog import ProductCatalog
-from scoring.scoring_package import ScoringPackageStore
+from scoring.scoring_package_locator import ScoringPackageLocator
 
 
 @dataclass
@@ -85,9 +84,26 @@ class BuildFlowDecompCli(BaseCli):
                 f"BacktestPass1Emitter.SHORT_ORDER has aliases not in MethodAliases: "
                 f"{sorted(unknown)}. Add them to MethodAliases.SHORT_TO_FULL."
             )
-        method_short_to_full = {
-            short: MethodAliases.resolve(short) for short in BacktestPass1Emitter.SHORT_ORDER
-        }
+        # Remap each alias onto the package's registered method keys —
+        # the alias table pins the ecoinvent-release namespace, the 4.0
+        # package registers ecoinvent-3.11 (suffix match, same as
+        # dds-decompose-score). A package carrying a subset of the 19
+        # methods is legitimate; skip the missing ones (their dashboard
+        # cells simply have no drill-down JSON) instead of failing the
+        # whole build.
+        method_short_to_full: dict[str, tuple[str, ...]] = {}
+        registered = list(package.methods)
+        for short in BacktestPass1Emitter.SHORT_ORDER:
+            try:
+                method_short_to_full[short] = MethodAliases.match_registered(
+                    MethodAliases.resolve(short), registered
+                )
+            except ValueError:
+                Logging.get(self.PROG).warning(
+                    "flow_decomp.method_not_registered",
+                    short=short,
+                    hint="scoring package carries a method subset; cell has no drill-down",
+                )
 
         decomposer = ScoreDecomposer(
             package=package,
@@ -108,16 +124,7 @@ class BuildFlowDecompCli(BaseCli):
     # ------------------------------------------------------------------
 
     def _load_package(self):
-        report_path = self.settings.paths.dashboard_run_report
-        if not report_path.exists():
-            raise FileNotFoundError(
-                f"run_report.json not found at {report_path}. Run dds-link-all first."
-            )
-        report = json.loads(report_path.read_text())
-        content_hash = report["stages"]["scoring_package"]["content_hash"]
-        return ScoringPackageStore(root=self.settings.paths.scoring_packages_root).read(
-            content_hash
-        )
+        return ScoringPackageLocator(settings=self.settings).load()
 
     def _load_scores_df(self) -> pd.DataFrame:
         scores_path = self.settings.paths.dashboard_backtest_dir / "scores.parquet"
@@ -125,7 +132,15 @@ class BuildFlowDecompCli(BaseCli):
             raise FileNotFoundError(
                 f"scores.parquet not found at {scores_path}. Run dds-backtest first."
             )
-        return pd.read_parquet(scores_path)
+        scores = pd.read_parquet(scores_path)
+        # CIQUAL products outside the backtest reference are scored by
+        # dds-build-score-views and persisted as a sidecar; decompose them too.
+        extra_path = scores_path.with_name("scores_unreferenced.parquet")
+        if extra_path.exists():
+            extra = pd.read_parquet(extra_path)
+            if len(extra):
+                scores = pd.concat([scores, extra], ignore_index=True)
+        return scores
 
     def _load_simapro_cf(self) -> SimaProCfLookup | None:
         """Per-flow SimaPro CFs for the side-by-side comparison column.

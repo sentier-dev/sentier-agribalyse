@@ -63,7 +63,7 @@ class BiosphereRegistryBuilder:
             rows.extend(
                 self._rows_from_json(
                     s.paths.ecoinvent_biosphere_flows_json,
-                    db_name=s.biosphere_db_name,
+                    db_name=s.resolved_biosphere_db_name,
                 )
             )
         else:

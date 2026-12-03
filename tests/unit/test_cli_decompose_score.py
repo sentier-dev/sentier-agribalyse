@@ -35,6 +35,28 @@ class TestMethodAliases:
         full = MethodAliases.resolve("a,b,c,d")
         assert full == ("a", "b", "c", "d")
 
+    def test_match_registered_remaps_namespace(self):
+        """The alias table is written against 'ecoinvent-3.9.1'; a 4.0
+        package registers 'ecoinvent-3.11'-namespaced methods. Matching
+        is by (family, category, indicator) suffix."""
+        resolved = MethodAliases.resolve("climate")
+        registered = [
+            ("ecoinvent-3.11", "EF v3.1", "climate change", "global warming potential (GWP100)"),
+            ("ecoinvent-3.11", "EF v3.1", "water use", "udp"),
+        ]
+        assert MethodAliases.match_registered(resolved, registered) == registered[0]
+
+    def test_match_registered_prefers_exact_key(self):
+        resolved = ("ns", "EF v3.1", "climate change", "gwp")
+        registered = [("ns", "EF v3.1", "climate change", "gwp")]
+        assert MethodAliases.match_registered(resolved, registered) == registered[0]
+
+    def test_match_registered_raises_when_absent(self):
+        with pytest.raises(ValueError, match="not registered"):
+            MethodAliases.match_registered(
+                ("ns", "EF v3.1", "climate change", "gwp"), [("ns", "EF v3.1", "water use", "udp")]
+            )
+
 
 class TestDecomposeScoreCliParser:
     def test_parser_accepts_required_flags(self):
@@ -54,6 +76,13 @@ class TestDecomposeScoreCliParser:
         assert args.method == "climate"
         assert args.top_n is None
         assert args.inventory is False
+
+    def test_parser_defaults_to_pardiso_solver(self):
+        parser = DecomposeScoreCli.parser()
+        args = parser.parse_args(
+            ["--database", "agribalyse-4.0", "--code", "x", "--method", "climate"]
+        )
+        assert args.solver == "pardiso"
 
     def test_parser_accepts_optional_flags(self):
         parser = DecomposeScoreCli.parser()
@@ -86,11 +115,11 @@ class TestDecomposeScoreCliExecute:
         # build the artefacts under tmp_path and monkeypatch the settings
         # paths via a custom CLI that consumes a pre-built Settings instance.
         # The simplest path is to monkey-patch via an injected cli object.
-        cache = tmp_path / "cache" / "scoring_packages"
+        cache = tmp_path / "cache" / "3.2" / "scoring_packages"
         cache.mkdir(parents=True)
-        registry = tmp_path / "registry"
+        registry = tmp_path / "registry" / "3.2"
         registry.mkdir(parents=True)
-        dashboard = tmp_path / "dashboard"
+        dashboard = tmp_path / "dashboard" / "3.2"
         dashboard.mkdir(parents=True)
 
         # 1) Build a tiny package: wheat → bio3.co2 with CF=1 on climate.
@@ -175,6 +204,8 @@ class TestDecomposeScoreCliExecute:
                 "climate",
                 "--top-n",
                 "3",
+                "--solver",
+                "scipy",
             ]
         )
         assert rc == 0
@@ -202,6 +233,8 @@ class TestDecomposeScoreCliExecute:
                 "--method",
                 "climate",
                 "--inventory",
+                "--solver",
+                "scipy",
                 "--top-n",
                 "5",
             ]

@@ -15,7 +15,7 @@ from typing import ClassVar
 
 from dotenv import load_dotenv
 
-from config import Settings
+from config import AgribalyseRelease, Settings
 from core.logging import Logging
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -32,7 +32,17 @@ class BaseCli:
 
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
-        return argparse.ArgumentParser(prog=cls.PROG, description=cls.DESCRIPTION)
+        p = argparse.ArgumentParser(prog=cls.PROG, description=cls.DESCRIPTION)
+        p.add_argument(
+            "--agribalyse-version",
+            choices=AgribalyseRelease.versions(),
+            default=None,
+            help=(
+                f"Agribalyse release to work on (default: ${AgribalyseRelease.ENV_VAR}, "
+                f"else {AgribalyseRelease.LATEST})."
+            ),
+        )
+        return p
 
     def configure_logging(self) -> None:
         Logging.configure(level=logging.INFO)
@@ -41,6 +51,9 @@ class BaseCli:
         argv = argv if argv is not None else sys.argv[1:]
         args = self.parser().parse_args(argv)
         self.configure_logging()
+        version = getattr(args, "agribalyse_version", None)
+        if version and version != self.settings.agribalyse_version:
+            self.settings = self.settings.with_agribalyse(version)
         try:
             self.execute(args)
         except Exception as exc:

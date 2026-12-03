@@ -1,0 +1,11 @@
+{
+ "name": "agribalyse-3.2-adapted-own-values",
+ "description": "Adapted datasets whose values are ADEME's own although most of their lines differ from the ecoinvent source. dds-derive-adaptations writes no recipe for a block when more than a set share of its lines would be written with their amounts, because that usually means the block was built from another ecoinvent dataset. The blocks listed here are exempt from that rule: each entry says where ADEME's values come from. Lines whose amount equals an amount of the source are still written as references, never with their amount.",
+ "entries": [
+  {
+   "identifier": "EI3CQUNI000025017100135",
+   "name": "Tap water {FR}| market for tap water | Cut-off, U - Adapted from Ecoinvent U",
+   "reason": "French drinking-water supply mix: 34% surface water and 66% groundwater (OFB 2019, Banque nationale des prelevements), 20% network losses, network length per Leao et al. 2018 (doi:10.1016/j.jclepro.2017.10.135). ADEME documents each value in the export; none equals the ecoinvent source (market for tap water, CH)."
+  }
+ ]
+}

@@ -64,6 +64,32 @@ class TestRegionalSuffixParser:
         """``ZZ-QC`` is not a valid ISO-2 prefix → not a region."""
         assert parser.parse("Water, lake, ZZ-QC") == ("Water, lake, ZZ-QC", "")
 
+    def test_ecoinvent_grid_region_parsed(self, parser):
+        """AGB 4.0 carries ecoinvent electricity-grid regions with spaces
+        and lowercase words (``IN-Eastern grid``)."""
+        assert parser.parse("Water, IN-Eastern grid") == ("Water", "IN-Eastern grid")
+
+    def test_ecoinvent_grid_region_with_slash_parsed(self, parser):
+        assert parser.parse("Water, BR-South-eastern/Mid-western grid") == (
+            "Water",
+            "BR-South-eastern/Mid-western grid",
+        )
+
+    def test_un_subregion_parsed(self, parser):
+        """UN geographical subregions (``UN-EASIA``, ``UN-SEASIA``) are
+        ecoinvent aggregate locations in 3.11."""
+        assert parser.parse("Water, cooling, unspecified natural origin, UN-EASIA") == (
+            "Water, cooling, unspecified natural origin",
+            "UN-EASIA",
+        )
+
+    def test_hfc_code_still_not_matched(self, parser):
+        """Widening for grid regions must not reclassify chemical codes."""
+        assert parser.parse("Trifluoropropene, HFC-1243zf") == (
+            "Trifluoropropene, HFC-1243zf",
+            "",
+        )
+
     def test_empty_string(self, parser):
         assert parser.parse("") == ("", "")
 

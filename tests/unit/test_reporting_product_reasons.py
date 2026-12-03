@@ -65,8 +65,16 @@ def test_flowline_cf_delta_and_render() -> None:
     rendered = line.render()
     assert "Nitrate" in rendered and "62% of" in rendered and "EF CF +100% vs SimaPro" in rendered
 
-    no_sp = FlowLine("X", "air", "", cf=1.0, sp_cf=None, share_pct=5.0, provenance="—",
-                     contribution_sign="negative")
+    no_sp = FlowLine(
+        "X",
+        "air",
+        "",
+        cf=1.0,
+        sp_cf=None,
+        share_pct=5.0,
+        provenance="—",
+        contribution_sign="negative",
+    )
     assert no_sp.cf_delta_pct is None
     assert "no SimaPro CF" in no_sp.render()
 
@@ -77,10 +85,23 @@ def test_decomp_evidence_filters_by_share_and_top_n(tmp_path: Path) -> None:
         "methods": {
             "ht_c": {
                 "flows": [
-                    {"flow_name": "A", "compartment": "air", "share": 0.5, "cf": 2, "sp_cf": 1,
-                     "contribution": 3.0, "sp_match_provenance": "exact_name"},
-                    {"flow_name": "B", "compartment": "air", "share": 0.005, "cf": 1, "sp_cf": 1,
-                     "contribution": 0.1},  # below 1% share → dropped
+                    {
+                        "flow_name": "A",
+                        "compartment": "air",
+                        "share": 0.5,
+                        "cf": 2,
+                        "sp_cf": 1,
+                        "contribution": 3.0,
+                        "sp_match_provenance": "exact_name",
+                    },
+                    {
+                        "flow_name": "B",
+                        "compartment": "air",
+                        "share": 0.005,
+                        "cf": 1,
+                        "sp_cf": 1,
+                        "contribution": 0.1,
+                    },  # below 1% share → dropped
                 ]
             }
         },
@@ -100,11 +121,19 @@ def test_prompt_includes_evidence_and_parses_json(tmp_path: Path) -> None:
         json.dumps(
             {
                 "methods": {
-                    "ht_c": {"flows": [
-                        {"flow_name": "Chromium VI", "compartment": "water", "share": 0.8,
-                         "cf": 5, "sp_cf": 4, "contribution": 9.0,
-                         "sp_match_provenance": "synonym"}
-                    ]},
+                    "ht_c": {
+                        "flows": [
+                            {
+                                "flow_name": "Chromium VI",
+                                "compartment": "water",
+                                "share": 0.8,
+                                "cf": 5,
+                                "sp_cf": 4,
+                                "contribution": 9.0,
+                                "sp_match_provenance": "synonym",
+                            }
+                        ]
+                    },
                     "water": {"flows": []},
                 }
             }

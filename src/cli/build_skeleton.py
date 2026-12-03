@@ -7,6 +7,8 @@ ecoinvent columns and the processes rebuilt from ecoinvent zeroed, and
 ``rebuilt_slot_index.parquet`` and the checked, amount-free
 ``rebuilt_recipe.parquet`` emitted) to ``<bundle-root>/skeleton/<hash>/``.
 The recipe is checked against the licensed snapshot in ``source/``.
+Database names, the manifest, the recipes of the adapted datasets and the
+snapshot are those of the release (``--agribalyse-version``).
 
 Run AFTER ``dds-link-all`` produced a verified scoring package.
 """
@@ -40,7 +42,7 @@ class BuildSkeletonCli(BaseCli):
 
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
-        p = argparse.ArgumentParser(prog=cls.PROG, description=cls.DESCRIPTION)
+        p = super().parser()
         p.add_argument(
             "--content-hash",
             required=True,
@@ -72,7 +74,10 @@ class BuildSkeletonCli(BaseCli):
         extractor = SkeletonExtractor(
             ecoinvent_catalog_path=paths.registry_ecoinvent_catalog,
             agribalyse_database=self.settings.resolved_agribalyse_db_name,
+            ecoinvent_database=self.settings.ecoinvent_db_name,
             stripped_processes_path=paths.stripped_processes_json,
+            adapted_processes_path=paths.adapted_processes_json,
+            full_csv_name=paths.agribalyse_csv.name,
             ecoinvent_exchanges_path=paths.ecoinvent_exchanges_parquet,
         )
         extractor.extract(source_dir=source, output_dir=output)
