@@ -1,0 +1,10 @@
+{
+ "name": "agribalyse-4.0-strip-additional-processes",
+ "description": "Process blocks stripped from the public AGRIBALYSE 4.0 file although their name carries neither marker and they are not on the deletion list: aggregated inventories derived from an ecoinvent dataset. Identifier and reason only.",
+ "strip": [
+  {
+   "identifier": "AGRIBALU000000003115525",
+   "reason": "aggregated inventory (Type System) under an ecoinvent 'Cut-off, S' name, adapted for the maple syrup datasets"
+  }
+ ]
+}

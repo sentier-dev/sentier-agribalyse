@@ -27,6 +27,7 @@ from typing import Any, ClassVar
 
 from config import Settings
 from core.logging import Logging, StepTimer
+from transforms.agribalyse_csv_source import AgribalyseCsvSource
 
 
 class LinkedCacheMissingError(FileNotFoundError):
@@ -59,31 +60,17 @@ class LinkedSpCache:
     def path(self):
         return self.settings.paths.linked_cache_pkl
 
-    def _csv_stamp(self) -> tuple[int, int] | None:
-        paths = self.settings.paths
-        # Stamp the file the run was fed from: the full export when present,
-        # else the committed ecoinvent-free archive (not its cache copy).
-        csv = next(
-            (
-                p
-                for p in (paths.agribalyse_csv, paths.agribalyse_csv_ecoinvent_free_xz)
-                if p.exists()
-            ),
-            None,
-        )
-        if csv is None:
-            return None
-        stat = csv.stat()
-        return (stat.st_size, int(stat.st_mtime))
+    def _csv_stamp(self) -> tuple[str, str, int, str] | None:
+        """Stamp of what this run reads; see ``AgribalyseCsvSource.stamp``."""
+        return AgribalyseCsvSource(settings=self.settings).stamp()
 
     def write(self, sp: Any) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         partial = self.path.with_suffix(self.path.suffix + ".partial")
-        payload = {
-            "schema": self.SCHEMA_VERSION,
-            "csv_stamp": self._csv_stamp(),
-            "sp": sp,
-        }
+        # The stamp the importer recorded is what this link parsed; hashing the
+        # inputs again here could name a file that changed during the run.
+        stamp = getattr(sp, "csv_stamp", None) or self._csv_stamp()
+        payload = {"schema": self.SCHEMA_VERSION, "csv_stamp": stamp, "sp": sp}
         with StepTimer(self._log, "linked_cache.write", path=self.path.name):
             try:
                 with partial.open("wb") as fh:
@@ -115,8 +102,8 @@ class LinkedSpCache:
         if payload.get("csv_stamp") != self._csv_stamp():
             raise LinkedCacheStaleError(
                 f"{self.path} was built from a different source CSV "
-                f"(size/mtime mismatch with the Agribalyse CSV in "
-                f"{self.settings.paths.source.name}/) — rerun "
+                f"or other adapted recipes ({payload.get('csv_stamp')}; this run reads "
+                f"{self._csv_stamp()}: variant, file, size, content hash) — rerun "
                 f"dds-link-all to regenerate it."
             )
         return payload["sp"]

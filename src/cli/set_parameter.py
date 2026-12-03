@@ -1,6 +1,6 @@
 """``dds-set-parameter`` — override a SimaPro input parameter and rescore.
 
-Writes the override to ``source/parameter_overrides.csv`` (the single
+Writes the override to ``source/agribalyse-<version>-parameter-overrides.csv`` (the single
 source of override truth; gitignored, cleared by ``dds-reset``), prints
 the directly changed exchange amounts, then reruns link + backtest so the
 dashboard reflects the what-if. ``--no-rescore`` writes the file only.
@@ -33,7 +33,7 @@ class SetParameterCli(BaseCli):
     PROG: ClassVar[str] = "cli.set_parameter"
     DESCRIPTION: ClassVar[str] = (
         "Override a SimaPro input parameter (persisted to "
-        "source/parameter_overrides.csv) and rescore."
+        "source/agribalyse-<version>-parameter-overrides.csv) and rescore."
     )
 
     MAX_PREVIEW_ROWS: ClassVar[int] = 20

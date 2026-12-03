@@ -328,12 +328,32 @@ class RegionalSuffixParser:
         r"^(?P<iso>[A-Z]{2})-(?P<sub>[A-Z0-9]{2,7})$"
     )
 
+    # Ecoinvent grid regions carry lowercase words, spaces, and slashes
+    # after the ISO2 prefix (``IN-Eastern grid``,
+    # ``BR-South-eastern/Mid-western grid``). Chemical codes never match:
+    # they have no hyphen at position 3 (``HFC-134a`` → prefix ``HF`` +
+    # ``C…``, not ``HF-``).
+    _GRID_RE: ClassVar[re.Pattern[str]] = re.compile(
+        r"^(?P<iso>[A-Z]{2})-(?P<sub>[A-Za-z0-9][A-Za-z0-9 /.-]{1,40})$"
+    )
+
+    # UN geographical subregions ecoinvent 3.11 uses as aggregate
+    # locations (``UN-EASIA``, ``UN-SEASIA``, ``UN-OCEANIA``, …).
+    _UN_SUBREGION_RE: ClassVar[re.Pattern[str]] = re.compile(r"^UN-[A-Z]{3,10}$")
+
     # Suffix regex: trailing ``, <token>`` where token starts with a
     # capital and is 2-10 chars long (allowing letters, digits, hyphens).
     # Lowercase letters allowed AFTER the first character so aggregate
     # codes like ``RoW`` / ``RoE`` parse — the allowlist gate filters
     # spurious matches.
     SUFFIX_RE: ClassVar[re.Pattern[str]] = re.compile(r",\s*(?P<region>[A-Z][A-Za-z0-9-]{1,9})\s*$")
+
+    # Wider trailing-token capture for the grid/UN forms only — spaces and
+    # slashes allowed. Gated by ``_GRID_RE`` / ``_UN_SUBREGION_RE`` so
+    # ordinary name fragments never classify as regions.
+    _WIDE_SUFFIX_RE: ClassVar[re.Pattern[str]] = re.compile(
+        r",\s*(?P<region>[A-Z]{2}-[A-Za-z0-9][A-Za-z0-9 /.-]{1,40})\s*$"
+    )
 
     def parse(self, source_name: str) -> tuple[str, str]:
         """Return ``(base_name, region)``.
@@ -345,18 +365,20 @@ class RegionalSuffixParser:
         """
         if not source_name:
             return source_name, ""
-        m = self.SUFFIX_RE.search(source_name)
-        if m is None:
-            return source_name, ""
-        candidate = m.group("region")
-        if not self._is_region(candidate):
-            return source_name, ""
-        base = source_name[: m.start()].rstrip()
-        return base, candidate
+        for pattern in (self.SUFFIX_RE, self._WIDE_SUFFIX_RE):
+            m = pattern.search(source_name)
+            if m is None:
+                continue
+            candidate = m.group("region")
+            if self._is_region(candidate):
+                return source_name[: m.start()].rstrip(), candidate
+        return source_name, ""
 
     @classmethod
     def _is_region(cls, token: str) -> bool:
         if token in cls.ISO2 or token in cls.AGGREGATE:
             return True
-        sub_m = cls._SUBREGION_RE.match(token)
+        if cls._UN_SUBREGION_RE.match(token):
+            return True
+        sub_m = cls._SUBREGION_RE.match(token) or cls._GRID_RE.match(token)
         return bool(sub_m and sub_m.group("iso") in cls.ISO2)

@@ -30,6 +30,7 @@ from typing import ClassVar
 import pandas as pd
 
 from ef.cf_table import EfCfTable
+from matching.regional_dbs import RegionalBiosphereDbs
 
 # Mapping from JRC FLOW_name (lowercased + stripped) → list of bio3
 # (name, top_compartment) targets. Both bio3 and ecoinvent-3.9.1-biosphere
@@ -59,10 +60,6 @@ class WaterResourceCfAugmenter:
 
     JRC_TO_BIO3_TARGETS: ClassVar[dict[str, list[tuple[str, str]]]] = _JRC_TO_BIO3_TARGETS
     JRC_METHOD_NAME: ClassVar[str] = _JRC_WATER_USE_METHOD
-    SCORED_DATABASES: ClassVar[tuple[str, ...]] = (
-        "ecoinvent-3.9.1-biosphere",
-        "biosphere3",
-    )
 
     def cf_rows(self) -> list[dict]:
         """Return ``[{"database", "code", "amount"}, ...]`` for water-use augmentation.
@@ -124,7 +121,7 @@ class WaterResourceCfAugmenter:
     @cached_property
     def _bio_catalog(self) -> pd.DataFrame:
         df = pd.read_parquet(self.biosphere_catalog_path)
-        df = df[df["database"].isin(self.SCORED_DATABASES)].copy()
+        df = df[df["database"].map(RegionalBiosphereDbs.contains).astype(bool)].copy()
         df["_name_l"] = df["name"].astype(str).str.lower().str.strip()
         df["_top"] = df["categories"].apply(self._top_compartment)
         return df

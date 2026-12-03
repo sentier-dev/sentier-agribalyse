@@ -52,6 +52,7 @@ from typing import ClassVar
 import pandas as pd
 
 from ef.cf_table import EfCfTable
+from matching.regional_dbs import RegionalBiosphereDbs
 
 # Top compartment in the JRC source lives in ``FLOW_class1``
 # ("Emissions to air" / "Emissions to water" / "Emissions to soil" /
@@ -136,8 +137,8 @@ class RegionalCfRegistryBuilder:
     # no-op against the global. Matches :attr:`RegionalWaterCfRegistryBuilder.DIFF_EPS`.
     DIFF_EPS: ClassVar[float] = 0.01
 
-    # The two biosphere databases the matrix actually carries rows for.
-    BIO_DATABASES: ClassVar[frozenset[str]] = frozenset({"biosphere3", "ecoinvent-3.9.1-biosphere"})
+    # The biosphere databases the matrix actually carries rows for:
+    # biosphere3 + any-version ecoinvent biosphere (``RegionalBiosphereDbs``).
 
     def build_rows(
         self,
@@ -160,7 +161,7 @@ class RegionalCfRegistryBuilder:
         out: list[dict] = []
         for row in global_cfs:
             db = str(row.get("database", "") or "")
-            if db not in self.BIO_DATABASES:
+            if not RegionalBiosphereDbs.contains(db):
                 continue
             code = str(row.get("code", "") or "")
             if not code:
@@ -228,7 +229,7 @@ class RegionalCfRegistryBuilder:
     def _bio_lookup(self) -> dict[tuple[str, str], tuple[str, str]]:
         """``(db, code) → (name_lower, top_bio3)`` for bio3 / ecoinvent-biosphere rows."""
         cat = pd.read_parquet(self.biosphere_catalog_path)
-        cat = cat[cat["database"].isin(self.BIO_DATABASES)]
+        cat = cat[cat["database"].map(RegionalBiosphereDbs.contains).astype(bool)]
         out: dict[tuple[str, str], tuple[str, str]] = {}
         for db, code, name, cats in zip(
             cat["database"], cat["code"], cat["name"], cat["categories"], strict=False

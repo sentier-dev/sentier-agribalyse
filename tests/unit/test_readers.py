@@ -74,12 +74,12 @@ class TestXlsxReader:
     def test_xlsx_reader_uses_supplied_cache(self, tmp_path: Path):
         path = tmp_path / "wb.xlsx"
         pd.DataFrame({"a": [1, 2]}).to_excel(path, index=False)
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         reader = XlsxReader(cache=cache)
 
         df = reader.read(path)
         assert df["a"].tolist() == [1, 2]
-        assert (tmp_path / "cache" / "wb.parquet").exists()
+        assert (tmp_path / "cache" / "3.2" / "wb.parquet").exists()
 
 
 class TestRandonneurDataLoader:

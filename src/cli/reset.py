@@ -1,14 +1,14 @@
 """``dds-reset`` — restore the pristine baseline state.
 
 Deletes ``cache/scoring_packages/``, ``cache/importer_cache.pkl``,
-``cache/linked_cache.pkl``, and ``source/parameter_overrides.csv`` so the
+``cache/linked_cache.pkl``, and ``source/agribalyse-<version>-parameter-overrides.csv`` so the
 next ``dds-link-all`` run re-parses the SimaPro CSV and regenerates all
 matrices from it, with no parameter what-ifs applied. The biosphere catalog, EF flows, and
 method-CF registries are NOT cleared — they are source-derived parquets
 that only change when you re-run ``dds-build-*``.
 
 Use this when:
-- You modified ``source/AGB32_final.CSV`` — the importer pickle carries
+- You modified ``source/AGB40_WO_EI.CSV`` — the importer pickle carries
   no hash of the CSV, so without a reset the old parse is silently reused.
 - You want to force a full re-link without changing the mappings.
 - You suspect the scoring package is stale (e.g. after a code refactor).
@@ -30,7 +30,7 @@ class ResetCli(BaseCli):
     PROG: ClassVar[str] = "cli.reset"
     DESCRIPTION: ClassVar[str] = (
         "Clear cache/scoring_packages/, cache/importer_cache.pkl, "
-        "cache/linked_cache.pkl, and source/parameter_overrides.csv so the "
+        "cache/linked_cache.pkl, and source/agribalyse-<version>-parameter-overrides.csv so the "
         "next dds-link-all rebuilds the pristine baseline."
     )
 
@@ -40,7 +40,7 @@ class ResetCli(BaseCli):
         p.add_argument(
             "--keep-overrides",
             action="store_true",
-            help="Preserve source/parameter_overrides.csv (default: deleted).",
+            help="Preserve source/agribalyse-<version>-parameter-overrides.csv (default: deleted).",
         )
         return p
 

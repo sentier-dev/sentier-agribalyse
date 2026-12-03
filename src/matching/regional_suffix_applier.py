@@ -23,6 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
 
+from matching.regional_dbs import RegionalBiosphereDbs
 from matching.regional_suffix import RegionalSuffixParser
 
 
@@ -45,10 +46,6 @@ class RegionalSuffixApplier:
     so the suffix lands only on the databases the augmented catalog
     knows how to synthesise rows for.
     """
-
-    REGIONAL_DB_ALLOWLIST: ClassVar[frozenset[str]] = frozenset(
-        {"ecoinvent-3.9.1-biosphere", "biosphere3"}
-    )
 
     SEPARATOR: ClassVar[str] = "@"
 
@@ -110,7 +107,7 @@ class RegionalSuffixApplier:
                 _, region = self.parser.parse(name)
                 if not region:
                     continue
-                if db not in self.REGIONAL_DB_ALLOWLIST:
+                if not RegionalBiosphereDbs.contains(db):
                     n_unsupported_db += 1
                     continue
                 # Restrict to water-class names. The bio3 canonical

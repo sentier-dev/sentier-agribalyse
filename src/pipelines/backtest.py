@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import multiprocessing as _mp
-import re
 from collections.abc import Mapping
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -11,6 +10,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, ClassVar
 
+import numpy as np
 import pandas as pd
 
 from config import Settings
@@ -23,6 +23,7 @@ from scoring.product_catalog import ProductCatalog
 from scoring.scorer import ScoringResult
 from scoring.scoring_package import ScoringPackage
 from scoring.scoring_package_locator import ScoringPackageLocator
+from utils.ciqual import CIQUAL_CODE_RE
 
 
 @dataclass(frozen=True)
@@ -338,10 +339,10 @@ class BacktestPipeline:
                 "type": str(row.type),
                 "name": str(row.name),
             }
-            # Capture compound CIQUAL codes too (e.g. ``9341_1``) — the
-            # ``\d+(?:_\d+)*`` form keeps trailing ``_n`` segments that
-            # the old ``\d+`` form silently dropped.
-            m = re.search(r"\[Ciqual code:\s*(\d+(?:_\d+)*)\]", entry["name"], re.IGNORECASE)
+            # Capture compound CIQUAL codes too (e.g. ``9341_1``); the regex
+            # is shared with the EVEA reference reader so both sides key
+            # products identically.
+            m = CIQUAL_CODE_RE.search(entry["name"])
             if m:
                 key = self._normalise_ciqual(m.group(1))
                 ciqual_index.setdefault(key, []).append(entry)
@@ -436,7 +437,16 @@ class BacktestPipeline:
         return row_to_key
 
     def _registered_methods(self, pkg: ScoringPackage) -> list[tuple[str, ...]]:
-        return [m for m in self.METHOD_TO_ADEME if m in pkg.methods]
+        """Package methods that map to an ADEME column, in table order.
+
+        Matched on the ``(family, category, indicator)`` suffix — the
+        first tuple element is the ecoinvent-release namespace bw2io
+        stamps on the method pack (``ecoinvent-3.9.1`` for the 3.2 era,
+        ``ecoinvent-3.11`` for AGB 4.0) and must not pin the table to
+        one release.
+        """
+        by_suffix = {m[1:]: m for m in pkg.methods}
+        return [by_suffix[key[1:]] for key in self.METHOD_TO_ADEME if key[1:] in by_suffix]
 
     def _compute_scores(
         self,
@@ -569,7 +579,13 @@ class BacktestPipeline:
             short = method_tuple[2]
             computed = pd.to_numeric(scores_df[f"computed_{short}"], errors="coerce")
             reference = pd.to_numeric(scores_df[f"reference_{short}"], errors="coerce")
-            valid = computed.notna() & reference.notna() & (reference != 0)
+            pct_series = pd.to_numeric(diff_pct[short], errors="coerce")
+            valid = (
+                computed.notna()
+                & reference.notna()
+                & (reference != 0)
+                & np.isfinite(pct_series.astype(float))
+            )
             n = int(valid.sum())
             if n == 0:
                 summary_rows.append(
@@ -580,7 +596,7 @@ class BacktestPipeline:
                     }
                 )
                 continue
-            pct = (computed[valid] - reference[valid]) / reference[valid] * 100
+            pct = pct_series[valid]  # floored diffs: near-zero pairs count as 0 %
             summary_rows.append(
                 {
                     "method": short,
