@@ -249,6 +249,9 @@ class SkeletonExtractor:
                 "amounts are ecoinvent's. Build the package from the ecoinvent-free "
                 "CSV and extract that one: run dds-link-all --csv ecoinvent-free "
                 f"(source/{self.full_csv_name} can stay in source/), then extract again."
+                " A package built that way still holds the adapted datasets completed "
+                "from your ecoinvent, which the skeleton refuses as well, so as things "
+                "stand no skeleton can be cut from a real package of this release."
             )
 
     def _refuse_adapted_from_ecoinvent(self, col_id_to_idx: dict[int, int]) -> None:
