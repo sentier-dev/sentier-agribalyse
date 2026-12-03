@@ -224,7 +224,7 @@ class EcoinventCatalogBuilder:
         if not path.exists():
             raise FileNotFoundError(
                 f"ecoinvent activity snapshot missing: {path}. "
-                f"Snapshot via REFACTOR_FINAL phase F6 (one-time bootstrap)."
+                f"Regenerate via the bootstrap snapshotter (BOOTSTRAP.md §4)."
             )
         return json.loads(path.read_text())
 

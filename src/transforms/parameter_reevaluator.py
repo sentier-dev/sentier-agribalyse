@@ -7,7 +7,7 @@ Mirrors ``bw_simapro_csv``'s process-level resolution
 overrides it reproduces the baked amounts exactly — the invariant the
 integration tests pin.
 
-All AGB 3.2 parameters are process-local (the database/project blocks in the
+All AGB 4.0 parameters (like 3.2) are process-local (the database/project blocks in the
 export are empty), so the blast radius of an override is the set of processes
 that define the parameter. Only **input** parameters are editable; calculated
 parameters are formula-derived and refuse overrides.

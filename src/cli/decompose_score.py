@@ -179,6 +179,28 @@ class MethodAliases:
             f"unknown method alias {short_or_full!r}. Known: {sorted(cls.SHORT_TO_FULL)}"
         )
 
+    @classmethod
+    def match_registered(
+        cls, resolved: tuple[str, ...], registered: list[tuple[str, ...]]
+    ) -> tuple[str, ...]:
+        """Map a resolved key onto the package's registered method keys.
+
+        The alias table pins the ecoinvent-release namespace bw2io stamps
+        on the method pack; the package may carry a different release
+        (``ecoinvent-3.11`` for AGB 4.0). Exact match wins, else the
+        ``(family, category, indicator)`` suffix decides.
+        """
+        if resolved in registered:
+            return resolved
+        by_suffix = {m[1:]: m for m in registered}
+        match = by_suffix.get(resolved[1:])
+        if match is None:
+            raise ValueError(
+                f"method {resolved!r} not registered in the scoring package; "
+                f"available: {sorted(registered)}"
+            )
+        return match
+
 
 @dataclass
 class DecomposeScoreCli(BaseCli):
@@ -231,11 +253,12 @@ class DecomposeScoreCli(BaseCli):
         p.add_argument(
             "--solver",
             choices=("scipy", "pardiso"),
-            default="scipy",
+            default="pardiso",
             help=(
-                "Linear solver for A^-1 d. 'pardiso' requires pypardiso and is "
-                "faster; 'scipy' works too, more slowly, and uses UMFPACK if "
-                "scikit-umfpack is installed."
+                "Linear solver for A^-1 d (default: pardiso; falls back to scipy "
+                "when pypardiso is missing). scipy uses UMFPACK if scikit-umfpack "
+                "is installed; its SuperLU takes close to an hour on the full "
+                "matrix, pardiso a few seconds."
             ),
         )
         return p
@@ -245,7 +268,9 @@ class DecomposeScoreCli(BaseCli):
         product_catalog = ProductCatalog.load(self.settings.paths.registry_product_catalog)
         biosphere = pd.read_parquet(self.settings.paths.registry_biosphere_catalog)
 
-        method = MethodAliases.resolve(args.method)
+        method = MethodAliases.match_registered(
+            MethodAliases.resolve(args.method), list(package.methods)
+        )
         decomposer = ScoreDecomposer(
             package=package,
             product_catalog=product_catalog,

@@ -1,0 +1,2240 @@
+{
+ "description": "Hand-curated AGB -> biosphere synonym fallback for AGRIBALYSE 4.0, ported verbatim from the 3.2 table (curated_overrides.json) - entries are name-based and bucket-agnostic, so they carry across dataset versions. Hand-curated AGB \u2192 biosphere3 / ecoinvent-biosphere synonym fallback. Ported verbatim from scripts/link_all.py@8020481 BIOSPHERE_SYNONYMS table. Entries are bucket-agnostic \u2014 the matcher resolves the target compartment from the actual exchange. Wired at tier CURATED_SYNONYM_FALLBACK so any tier-1..10 mapping can override.",
+ "entries": [
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: HFO-1234ze(Z) refrigerant \u2014 no flow in biosphere3 / ecoinvent / EF; near-zero GWP so omission is benign",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "(Z)-1,3,3,3-Tetrafluoroprop-1-ene"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "1,1,1,2-Tetrafluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, 1,1,1,2-tetrafluoro-, HFC-134a",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "1,1,1-Trichloroethane",
+   "target_db": "",
+   "target_name": "Ethane, 1,1,1-trichloro-, HCFC-140",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "1,1,1-Trifluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, 1,1,1-trifluoro-, HFC-143a",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "1,1,2-Trichloro-1,2,2-trifluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, 1,1,2-trichloro-1,2,2-trifluoro-, CFC-113",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "1,1-Difluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, 1,1-difluoro-, HFC-152a",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "1,2-Dichloro-1,1,2,2-tetrafluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, 1,2-dichloro-1,1,2,2-tetrafluoro-, CFC-114",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "1,2-Dichloropropane & 1,3-dichloropropene",
+   "target_db": "",
+   "target_name": "Propane",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "1,3-Butadiyne",
+   "target_db": "",
+   "target_name": "Butadiene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "1-Naphthalene acetamide",
+   "target_db": "",
+   "target_name": "Naphthalene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "2,2,4-Trimethylpentane",
+   "target_db": "",
+   "target_name": "2,2,4-Trimethyl pentane",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "2,4-Dichlorophenol",
+   "target_db": "",
+   "target_name": "Phenol, 2,4-dichloro",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "2-Chloro-1,1,1,2-tetrafluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, 2-chloro-1,1,1,2-tetrafluoro-, HCFC-124",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: new 4.0 pesticide; exact EF flow (case difference only)",
+   "source_name": "3-Methyl-n-{2-methyl-1-[2-methyl-4-(propan-2-yloxy)phenyl]-1-oxopropan-2-yl}thiophene-2-carboxamide",
+   "target_db": "",
+   "target_name": "3-methyl-n-{2-methyl-1-[2-methyl-4-(propan-2-yloxy)phenyl]-1-oxopropan-2-yl}thiophene-2-carboxamide",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: new 4.0 pesticide; exact EF flow (case difference only)",
+   "source_name": "5-Chloro-2-methoxy-4-methyl-3-(2,3,4-trimethoxy-6-methylbenzoyl)pyridine",
+   "target_db": "",
+   "target_name": "5-chloro-2-methoxy-4-methyl-3-(2,3,4-trimethoxy-6-methylbenzoyl)pyridine",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "5-methyl Chrysene",
+   "target_db": "",
+   "target_name": "Chrysene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Acetylene",
+   "target_db": "",
+   "target_name": "Ethyne",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Acids, unspecified",
+   "target_db": "",
+   "target_name": "Sulfuric acid",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Acrylate, ion",
+   "target_db": "",
+   "target_name": "Acrylate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB resource flow 'Air' \u2014 no equivalent in biosphere3 / EF v3.1. Tier-6 placeholder mapping points to non-existent target name 'air'.",
+   "source_context": [
+    "natural resource",
+    "in air"
+   ],
+   "source_name": "Air"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Alkanes, C10",
+   "target_db": "",
+   "target_name": "Hydrocarbons, aliphatic, alkanes, unspecified",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Americium-241' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Americium-241"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Anionic phosphate esters (detergents)",
+   "target_db": "",
+   "target_name": "Phosphate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "AOX, Adsorbable Organic Halides",
+   "target_db": "",
+   "target_name": "AOX, Adsorbable Organic Halogen",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB water-bucket AOX \u2192 bio3 'AOX, Adsorbable Organic Halogen' (water). bucket-agnostic source means bio3 lookup uses the AGB exchange's actual bucket, so this only resolves for water-compartment exchanges. Air variant is handled by the next entry (EF v3.1 target). Also overrides the broken randonneur tier-2 mapping that pointed to non-existent name 'AOX, Adsorbable Organic Halogen as Cl' or 'Halides'.",
+   "source_name": "AOX, Adsorbable Organic Halogen",
+   "target_db": "biosphere3",
+   "target_name": "AOX, Adsorbable Organic Halogen",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB air-emission AOX has no biosphere3 equivalent (bio3 holds the substance in water only). Pin to EF v3.1 'adsorbable organic halogen compounds' (Emissions to air, unspecified) \u2014 same substance under different naming, with CFs in Human toxicity (non-cancer) and Ecotoxicity (freshwater).",
+   "source_context": [
+    "Emissions to air"
+   ],
+   "source_name": "AOX, Adsorbable Organic Halogen",
+   "source_unit": "kilogram",
+   "target_code": "d86b9e86-6555-11dd-ad8b-0800200c9a66",
+   "target_db": "ef",
+   "target_name": "adsorbable organic halogen compounds",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB Asbestos (air emission) has no biosphere3/EF counterpart. biosphere3 'Chrysotile' is a mineral-resource flow, not an air-pollution emission flow; mapping would conflate dispersed-fiber pollution with raw-mineral extraction.",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Asbestos"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Benfuracarb",
+   "target_db": "",
+   "target_name": "Carbofuran",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Benzenes, alkylated, unspecified",
+   "target_db": "",
+   "target_name": "Benzene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Bifenazate (air, kg) has no Bifenazate-specific CF in EF v3.1. Reclassify as 'Insecticides, unspecified' [air, non-urban air or from high stacks] (EF v3.1) so the air-emission picks up generic insecticide CFs. Bio3 has no air variant of Insecticides, unspecified \u2014 pin to EF.",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Bifenazate",
+   "source_unit": "kilogram",
+   "target_code": "b3d2162d-f423-47c4-8769-3c48c913d3b8",
+   "target_db": "ef",
+   "target_name": "Insecticides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Biological pest controls' (soil, kg) is an aggregate placeholder for biocontrol agents. No individual biosphere3 / EF flow can represent the heterogeneous mix.",
+   "source_context": [
+    "soil",
+    "agricultural"
+   ],
+   "source_name": "Biological pest controls"
+  },
+  {
+   "notes": "AGB 4.0 review: regional (BF) spelled-out variant of the standard indicator flow",
+   "source_name": "BOD5 (Biological Oxygen Demand), BF",
+   "target_db": "",
+   "target_name": "BOD5, Biological Oxygen Demand",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Boscalid (air, kg) has no Boscalid-specific CF. Reclassify as 'Fungicides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Boscalid",
+   "source_unit": "kilogram",
+   "target_code": "866f1cde-9ce4-4697-817d-b37476a3a307",
+   "target_db": "ef",
+   "target_name": "Fungicides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "BTEX (Benzene, Toluene, Ethylbenzene, and Xylene), unspecified ratio",
+   "target_db": "",
+   "target_name": "Benzene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: exact biosphere3 flow; pin past earlier-tier miss",
+   "source_name": "Butylcarbamate, iodopropynyl",
+   "target_db": "",
+   "target_name": "Butylcarbamate, iodopropynyl",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Caesium I",
+   "target_db": "",
+   "target_name": "Caesium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: ecoinvent 3.10+ ion naming; parentheses difference only",
+   "source_name": "Calcium (II)",
+   "target_db": "",
+   "target_name": "Calcium II",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Carbamic acid, [(dibutylamino)thio]methyl-, 2,3-dihydro-2,2-dimethyl-7-benzofuranyl ester",
+   "target_db": "",
+   "target_name": "Carbofuran",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: soot emission has no dedicated flow; mapping onto PM flows would double-count particulate matter",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Carbon black"
+  },
+  {
+   "notes": "AGB 4.0 review: AGB files this LULUC stock flow under air, biosphere3/ecoinvent under soil. Deliberate cross-compartment pin (the curated direct-hit branch is the sanctioned mechanism): same substance and stock semantics, only the filing compartment differs, and EF v3.1 characterises the flow identically (CF -1.0 in climate change + climate change: land use, all soil sub-compartments). Target is the generic [soil] context UUID; db must be ecoinvent-3.11-biosphere so the flow_id joins the method-CF rows. Links 1,162 exchanges of negative climate-LULUC uptake that 3.2 left unlinked (3.1.1 known-unlinked).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Carbon dioxide, to soil or biomass stock",
+   "source_unit": "kilogram",
+   "target_code": "375bc95e-6596-4aa1-9716-80ff51b9da77",
+   "target_db": "ecoinvent-3.11-biosphere",
+   "target_name": "Carbon dioxide, to soil or biomass stock",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Carbon tetrachloride",
+   "target_db": "",
+   "target_name": "Methane, tetrachloro-, R-10",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: exact ecoinvent-3.11-biosphere flow, same compartment",
+   "source_name": "Carbon, organic, decrease in soil or biomass stock",
+   "target_db": "",
+   "target_name": "Carbon, organic, decrease in soil or biomass stock",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Cesium-134' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Cesium-134"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Cesium-137' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Cesium-137"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Chlorodifluoromethane",
+   "target_db": "",
+   "target_name": "Methane, chlorodifluoro-, HCFC-22",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Chlorotrifluoromethane",
+   "target_db": "",
+   "target_name": "Methane, chlorotrifluoro-, CFC-13",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Chromium (IV)",
+   "target_db": "",
+   "target_name": "Chromium IV",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Chromium compounds",
+   "target_db": "",
+   "target_name": "Chromium VI",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Cloransulam-methyl (water/surface water, kg) has no Cloransulam-methyl-specific CF. Reclassify as 'Herbicides, unspecified' [water, surface water] (bio3) \u2014 same-bucket match.",
+   "source_context": [
+    "water",
+    "surface water"
+   ],
+   "source_name": "Cloransulam-methyl",
+   "source_unit": "kilogram",
+   "target_code": "9ffcc5df-8eb2-43f1-9915-b1cdcb853162",
+   "target_db": "biosphere3",
+   "target_name": "Herbicides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: regional (BF) spelled-out variant of the standard indicator flow",
+   "source_name": "COD (Chemical Oxygen Demand), BF",
+   "target_db": "",
+   "target_name": "COD, Chemical Oxygen Demand",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Cooling water",
+   "target_db": "",
+   "target_name": "Water, cooling, unspecified natural origin",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Corn dust (biomass)",
+   "target_db": "",
+   "target_name": "Particulate Matter, > 10 um",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Correction flow for delayed emission of biogenic carbon dioxide",
+   "target_db": "",
+   "target_name": "Carbon dioxide, non-fossil",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB SimaPro temporal-correction flow (kg\u00b7year unit). Captures delayed-emission integral for dynamic LCA / GWP-T methods; biosphere3 / EF have no flow with kg\u00b7year units, and collapsing to kg loses the time dimension. Recognize as dead-end rather than approximate.",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Correction flow for delayed emission of biogenic carbon dioxide"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Crude oil' as water emission has no equivalent. biosphere3 'Oil, crude' is a resource flow only. The resource\u2194emission firewall (and chemistry difference: extracted resource vs spilled pollutant) makes the bridge inappropriate.",
+   "source_context": [
+    "water"
+   ],
+   "source_name": "Crude oil"
+  },
+  {
+   "notes": "Bq \u2192 kBq numeric scaling (handled by registry UnitConverter)",
+   "source_name": "Curium alpha",
+   "target_db": "",
+   "target_name": "Curium alpha",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Decane",
+   "target_db": "",
+   "target_name": "Hydrocarbons, aliphatic, alkanes, unspecified",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Detergent, oil",
+   "target_db": "",
+   "target_name": "Oils, unspecified",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dichlorodifluoromethane",
+   "target_db": "",
+   "target_name": "Methane, dichlorodifluoro-, CFC-12",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dichlorofluoromethane",
+   "target_db": "",
+   "target_name": "Methane, dichlorofluoro-, HCFC-21",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dichloromethane",
+   "target_db": "",
+   "target_name": "Methane, dichloro-, HCC-30",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Difluoromethane",
+   "target_db": "",
+   "target_name": "Methane, difluoro-, HFC-32",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dimethenamide",
+   "target_db": "",
+   "target_name": "Dimethenamid",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dioctyl phthalate",
+   "target_db": "",
+   "target_name": "Phthalate, dioctyl-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dipropyl amine",
+   "target_db": "",
+   "target_name": "Dipropylamine",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Dithianone",
+   "target_db": "",
+   "target_name": "Dithianon",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Emamectin benzoate (air, kg) has no substance-specific CF. Reclassify as 'Insecticides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Emamectin benzoate",
+   "source_unit": "kilogram",
+   "target_code": "b3d2162d-f423-47c4-8769-3c48c913d3b8",
+   "target_db": "ef",
+   "target_name": "Insecticides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "Generic 'Emission, unspecified' has no LCIA-quantified flow; the placeholder name carries no chemistry.",
+   "source_context": [
+    "water"
+   ],
+   "source_name": "Emission, unspecified"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Energy, from biomass",
+   "target_db": "",
+   "target_name": "Energy, kinetic (in wind), converted",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Energy, from wood",
+   "target_db": "",
+   "target_name": "Energy, kinetic (in wind), converted",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Energy, unspecified",
+   "target_db": "",
+   "target_name": "Energy, kinetic (in wind), converted",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Ethyl benzene",
+   "target_db": "",
+   "target_name": "Benzene, ethyl-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Ethylene carbonate",
+   "target_db": "",
+   "target_name": "Diethylene glycol",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Ethylene dichloride",
+   "target_db": "",
+   "target_name": "Ethane, 1,2-dichloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Fat",
+   "target_db": "",
+   "target_name": "DOC, Dissolved Organic Carbon",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: molluscicide \u2014 no flow in biosphere3 / ecoinvent / EF",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Ferric phosphate"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Fertiliser, applied (P component)",
+   "target_db": "",
+   "target_name": "Phosphate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Formetanate",
+   "target_db": "",
+   "target_name": "Carbofuran",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Fosetyl-Al",
+   "target_db": "",
+   "target_name": "Fosetyl-aluminium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Gamma-cyhalothrin",
+   "target_db": "",
+   "target_name": "Cyhalothrin, gamma-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Gangue, bauxite",
+   "target_db": "",
+   "target_name": "Gangue",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB coal-mine off-gas (m\u00b3) -> ecoinvent same flow (Sm\u00b3): m\u00b3 \u2261 Sm\u00b3 at standard conditions",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, mine, off-gas, process, coal mining",
+   "source_unit": "cubic meter",
+   "target_db": "",
+   "target_name": "Gas, mine, off-gas, process, coal mining",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: exact flow in biosphere3 + ecoinvent biosphere; pin past cross-db ambiguity skip",
+   "source_name": "Gas, mine, off-gas, process, coal mining",
+   "target_db": "",
+   "target_name": "Gas, mine, off-gas, process, coal mining",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: legacy energy-content alias of the base flow (m3-to-m3)",
+   "source_name": "Gas, mine, off-gas, process, coal mining, 36 MJ per m3",
+   "target_db": "",
+   "target_name": "Gas, mine, off-gas, process, coal mining",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB coal-mine off-gas (kg) -> ecoinvent same flow (Sm\u00b3): default natural-gas density 1.155 Sm\u00b3/kg",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, mine, off-gas, process, coal mining/kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Gas, mine, off-gas, process, coal mining",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.155
+  },
+  {
+   "notes": "AGB 'Gas, natural, 30.3 MJ/kg' (kg) -> ecoinvent 'Gas, natural' (Sm\u00b3): density 35/30.3 \u2248 1.155 Sm\u00b3/kg",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, natural, 30.3 MJ per kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.155
+  },
+  {
+   "notes": "AGB 'Gas, natural, 35 MJ/m\u00b3' (m\u00b3) -> ecoinvent 'Gas, natural' (Sm\u00b3): m\u00b3 \u2261 Sm\u00b3 at standard conditions",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, natural, 35 MJ per m3",
+   "source_unit": "cubic meter",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: legacy energy-content alias of the base flow (m3-to-m3)",
+   "source_name": "Gas, natural, 35 MJ per m3",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: legacy energy-content alias of the base flow (m3-to-m3)",
+   "source_name": "Gas, natural, 36 MJ per m3",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Gas, natural, 36.6 MJ/m\u00b3' (m\u00b3) -> ecoinvent 'Gas, natural' (Sm\u00b3): volume-equivalent",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, natural, 36.6 MJ per m3",
+   "source_unit": "cubic meter",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: legacy energy-content alias of the base flow (m3-to-m3)",
+   "source_name": "Gas, natural, 36.6 MJ per m3",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Gas, natural, 46.8 MJ/kg' (kg) -> ecoinvent 'Gas, natural' (Sm\u00b3): density 35/46.8 \u2248 0.748 Sm\u00b3/kg",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, natural, 46.8 MJ per kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.748
+  },
+  {
+   "notes": "AGB 'Gas, natural/kg' (kg, no CV given) -> ecoinvent 'Gas, natural' (Sm\u00b3): assume default 30.3 MJ/kg \u2192 1.155 Sm\u00b3/kg",
+   "source_context": [
+    "natural resource"
+   ],
+   "source_name": "Gas, natural/kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.155
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Gas, off-gas, oil production",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB oil-production off-gas (m\u00b3, no ecoinvent equivalent) -> ecoinvent 'Gas, natural' (Sm\u00b3) as nearest analogue: volume-equivalent",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, off-gas, oil production",
+   "source_unit": "cubic meter",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Gas, petroleum, 35 MJ per m3",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Gas, petroleum, 35 MJ/m\u00b3' (m\u00b3) -> ecoinvent 'Gas, natural' (Sm\u00b3): petroleum gas has no clean ecoinvent analogue; AGB labels it at 35 MJ/m\u00b3 \u2248 natural gas reference. Volume-equivalent approximation.",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Gas, petroleum, 35 MJ per m3",
+   "source_unit": "cubic meter",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Glufosinate' (air) = glufosinate ammonium (salt form). Exists in ecoinvent-3.9.1-biosphere and biosphere3 [air].",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Glufosinate",
+   "target_name": "Glufosinate ammonium",
+   "tier": "CURATED_SYNONYM_FALLBACK"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Halogenated Matter (unspecified)",
+   "target_db": "",
+   "target_name": "Hydrocarbons, chlorinated",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Heavy metals, unspecified",
+   "target_db": "",
+   "target_name": "Zinc",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Hexachlorobenzene",
+   "target_db": "",
+   "target_name": "Benzene, hexachloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Hexachloroethane",
+   "target_db": "",
+   "target_name": "Ethane, hexachloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Hexafluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, hexafluoro-, HFC-116",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Hydrocarbons, halogenated",
+   "target_db": "",
+   "target_name": "Hydrocarbons, chlorinated",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB resource flow \u2014 no equivalent in biosphere3 / EF v3.1. Tier-6 placeholder mapping points to non-existent target name 'inert rock'.",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Inert rock"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Inorganic salts and acids (unspecified)",
+   "target_db": "",
+   "target_name": "Sulfate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Iodine-129' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Iodine-129"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Iodine-131' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Iodine-131"
+  },
+  {
+   "notes": "AGB 'Iodosulfuron' (air) = iodosulfuron-methyl-sodium. Exists in EF [air].",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Iodosulfuron",
+   "target_name": "iodosulfuron-methyl-sodium",
+   "tier": "CURATED_SYNONYM_FALLBACK"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Isobutanol",
+   "target_db": "",
+   "target_name": "2-Methyl-1-propanol",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Isohexane",
+   "target_db": "",
+   "target_name": "2-Methylpentane",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Isoprocarb",
+   "target_db": "",
+   "target_name": "Carbofuran",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Isopropanol",
+   "target_db": "",
+   "target_name": "2-Propanol",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Kaolin ore' (resource, in ground, kg) -> biosphere3 'Kaolinite' (resource, in ground, kg). Kaolin ore is the natural deposit of kaolinite clay.",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Kaolin ore",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Kaolinite",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Ketones, unspecified",
+   "target_db": "",
+   "target_name": "Acetone",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Kieserite, 25% in crude ore, in ground",
+   "target_db": "",
+   "target_name": "Kieserite, 25% in crude ore",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB Pb-210 (kg, water) -> ecoinvent Pb-210 (kBq) via specific activity 2.82e12 kBq/kg (T\u00bd=22.3y, M=0.210 kg/mol)",
+   "source_context": [
+    "water"
+   ],
+   "source_name": "Lead-210/kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Lead-210",
+   "target_unit": "kilo Becquerel",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 2820000000000.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Manure, applied (P component)",
+   "target_db": "",
+   "target_name": "Phosphate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Mercaptans, unspecified",
+   "target_db": "",
+   "target_name": "Ethane thiol",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Metallic ions, unspecified",
+   "target_db": "",
+   "target_name": "Zinc",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Metals (unspecified)",
+   "target_db": "",
+   "target_name": "Zinc",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Metals, unspecified",
+   "target_db": "",
+   "target_name": "Zinc",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Methane' (resource, kg) -> ecoinvent 'Gas, natural' (Sm\u00b3). Methane density at STP \u2248 0.717 kg/Sm\u00b3 \u2192 1 kg methane \u2248 1.395 Sm\u00b3. Approximation: AGB likely uses 'Methane' generically for natural gas extraction; biosphere3 has no separate methane resource flow.",
+   "source_context": [
+    "natural resource"
+   ],
+   "source_name": "Methane",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Gas, natural",
+   "target_unit": "standard cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.395
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: no flow in any registered database (only HCFC-21/-22 exist)",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Methane, chlorofluoro-, HCFC-31"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Methane, peat oxidation",
+   "target_db": "",
+   "target_name": "Methane, fossil",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: new 4.0 pesticide; exact EF flow (case difference only)",
+   "source_name": "Methyl-3-(4-chlorophenyl)-3-((n-(isopropylcarbonyl)-l-valyl)amino)propanoate",
+   "target_db": "",
+   "target_name": "methyl-3-(4-chlorophenyl)-3-((n-(isopropylcarbonyl)-l-valyl)amino)propanoate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Methylchloride",
+   "target_db": "",
+   "target_name": "Methane, monochloro-, R-40",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Monochlorobenzene",
+   "target_db": "",
+   "target_name": "Benzene, chloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Morpholine",
+   "target_db": "",
+   "target_name": "Diethanolamine",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: new 4.0 pesticide; exact EF flow (case difference only)",
+   "source_name": "N-[2-(3,4-Dichlorophenyl)-4-fluorophenyl]-3-(difluoromethyl)-1-methyl-1h-pyrazole-4-carboxamide",
+   "target_db": "",
+   "target_name": "n-[2-(3,4-dichlorophenyl)-4-fluorophenyl]-3-(difluoromethyl)-1-methyl-1h-pyrazole-4-carboxamide",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Natural aggregate' (resource, kg) -> biosphere3 'Sand, unspecified' (resource, in ground, kg). Aggregate (gravel/sand mix) approximated as sand for impact assessment; ecoinvent has no dedicated 'aggregate' resource flow.",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Natural aggregate",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Sand, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: biomass accounting flow with no CF concept in EF v3.1",
+   "source_context": [
+    "natural resource",
+    "biotic"
+   ],
+   "source_name": "Net Primary Production (NPP)"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: biomass accounting flow with no CF concept in EF v3.1 (filed under 'Non material emissions' since the 2026-10-20 export)",
+   "source_context": [
+    "non-material"
+   ],
+   "source_name": "Net Primary Production (NPP)"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Nitrate compounds",
+   "target_db": "",
+   "target_name": "Nitrate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, DE",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, ES",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, FR",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, GB",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, IT",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, NL",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen dioxide, PL",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen monoxide, CN",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "country-specific \u2192 generic NOx proxy",
+   "source_name": "Nitrogen monoxide, TH",
+   "target_db": "",
+   "target_name": "Nitrogen oxides",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB SimaPro 'Nitrogen, total' emitted by aquaculture (sea bass cage, trout/salmon farm) and cheese activities \u2014 820 edges, all categories=[]. Route to EF UUID for 'Nitrogen, Total (excluding N2)' in water/unspecified, CF=1.000 for marine eutrophication (parallels Phosphorus, total from harmonised-flows-simple). Was 'target_name=Nitrogen, target_db=empty' which silently dropped the contribution; e_m for farmed fish (Carpe -80.9%, Bar commun -93.5%, Pangasius cru -93.5%) underflowed against ADEME reference.",
+   "source_context": [],
+   "source_name": "Nitrogen, total",
+   "target_code": "3624d70d-4e4b-4927-9b84-b40e26c58e6d",
+   "target_db": "ef",
+   "target_name": "Nitrogen, Total (excluding N2)",
+   "target_unit": "kg",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Nitrogenous Matter (unspecified, as N)",
+   "target_db": "",
+   "target_name": "Nitrogen",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "o-Chlorotoluene",
+   "target_db": "",
+   "target_name": "Toluene, 2-chloro",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: fallow subtype absent from the vocabulary; generic parent is the nearest CF",
+   "source_name": "Occupation, annual crop, fallow",
+   "target_db": "",
+   "target_name": "Occupation, annual crop",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: legacy energy-content alias of the base flow (kg-to-kg)",
+   "source_name": "Oil, crude, 43.4 MJ per kg",
+   "target_db": "",
+   "target_name": "Oil, crude",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Oils, biogenic",
+   "target_db": "",
+   "target_name": "Oils, unspecified",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Paclobutrazol",
+   "target_db": "",
+   "target_name": "Propiconazole",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Palladium-234m",
+   "target_db": "",
+   "target_name": "Protactinium-234",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Palladium-234m' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Palladium-234m"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Pentachlorobenzene",
+   "target_db": "",
+   "target_name": "Benzene, pentachloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Pentachlorophenol",
+   "target_db": "",
+   "target_name": "Phenol, pentachloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Pentafluoroethane",
+   "target_db": "",
+   "target_name": "Ethane, pentafluoro-, HFC-125",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Pentane, 3-methyl-",
+   "target_db": "",
+   "target_name": "2-Methylpentane",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Phenanthrenes, alkylated, unspecified",
+   "target_db": "",
+   "target_name": "Phenanthrene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Phenol, 2,4-dimethyl-",
+   "target_db": "",
+   "target_name": "Phenol",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: spacing variant; exact ecoinvent-3.11-biosphere flow, water compartment",
+   "source_name": "Phenylisocyanate",
+   "target_db": "",
+   "target_name": "Phenyl isocyanate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Phenyltin",
+   "target_db": "",
+   "target_name": "Tributyltin compounds",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Phosphorus pentoxide",
+   "target_db": "",
+   "target_name": "Phosphorus",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Bq \u2192 kBq numeric scaling (handled by registry UnitConverter)",
+   "source_name": "Plutonium-alpha",
+   "target_db": "",
+   "target_name": "Plutonium-alpha",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB resource flow 'Potashsalt, crude' has no biosphere3 resource equivalent. biosphere3 'Potassium chloride' exists only as emission flows (air/water/soil), not as a resource extraction.",
+   "source_context": [
+    "natural resource"
+   ],
+   "source_name": "Potashsalt, crude"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB resource flow \u2014 no equivalent in biosphere3 / EF v3.1.",
+   "source_context": [
+    "natural resource",
+    "in water"
+   ],
+   "source_name": "Primary energy from waves"
+  },
+  {
+   "notes": "AGB 'Primisulfuron' (air) = primisulfuron-methyl. Exists in EF [air].",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Primisulfuron",
+   "target_name": "primisulfuron-methyl",
+   "tier": "CURATED_SYNONYM_FALLBACK"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Prohexadione calcium",
+   "target_db": "",
+   "target_name": "Prohexadione-calcium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Propane, 1,2-dichloro-",
+   "target_db": "",
+   "target_name": "Ethane, 1,2-dichloro-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Propyl amine",
+   "target_db": "",
+   "target_name": "Propylamine",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Propylene",
+   "target_db": "",
+   "target_name": "Propene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Propylene glycol methyl ether acetate",
+   "target_db": "",
+   "target_name": "Ethylene glycol monoethyl ether",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Quinoxyfen (air, kg) has no substance-specific CF. Reclassify as 'Fungicides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Quinoxyfen",
+   "source_unit": "kilogram",
+   "target_code": "866f1cde-9ce4-4697-817d-b37476a3a307",
+   "target_db": "ef",
+   "target_name": "Fungicides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Quizalofop ethyl ester",
+   "target_db": "",
+   "target_name": "Quizalofop-ethyl",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Radioactive species, unspecified",
+   "target_db": "",
+   "target_name": "Radon-222",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Radionuclides (Including Radon)",
+   "target_db": "",
+   "target_name": "Radon-222",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Radionuclides (Including Radon)' (kg, air) is an aggregate group across heterogeneous nuclides. No single specific-activity factor can convert kg to kBq for the mix; biosphere3 only has nuclide-specific flows.",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Radionuclides (Including Radon)"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Radium-226' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Radium-226"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Radium-226/kg",
+   "target_db": "",
+   "target_name": "Radium-226",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB Ra-226 (kg, water) -> ecoinvent Ra-226 (kBq) via specific activity 3.65e10 kBq/kg (T\u00bd=1600y, M=0.226 kg/mol)",
+   "source_context": [
+    "water"
+   ],
+   "source_name": "Radium-226/kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Radium-226",
+   "target_unit": "kilo Becquerel",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 36500000000.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Radium-228/kg",
+   "target_db": "",
+   "target_name": "Radium-228",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB Ra-228 (kg, water) -> ecoinvent Ra-228 (kBq) via specific activity 1.01e13 kBq/kg (T\u00bd=5.75y, M=0.228 kg/mol)",
+   "source_context": [
+    "water"
+   ],
+   "source_name": "Radium-228/kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Radium-228",
+   "target_unit": "kilo Becquerel",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 10100000000000.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Ruthenium' (kg, water) is generic elemental Ru. The tier-3 mapping target 'Ruthenium-103' would conflate elemental Ru with a specific isotope; biosphere3 has no kg-mass elemental-Ru emission.",
+   "source_context": [
+    "water"
+   ],
+   "source_name": "Ruthenium"
+  },
+  {
+   "notes": "AGB 4.0 review: new 4.0 pesticide; exact EF flow (case difference only)",
+   "source_name": "S-allyl 5-amino-2,3-dihydro-2-isopropyl-3-oxo-4-(o-tolyl)pyrazole-1-carbothioate",
+   "target_db": "",
+   "target_name": "s-allyl 5-amino-2,3-dihydro-2-isopropyl-3-oxo-4-(o-tolyl)pyrazole-1-carbothioate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Silicate particles",
+   "target_db": "",
+   "target_name": "Suspended solids, unspecified",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: ecoinvent 3.10+ ion naming; parentheses difference only",
+   "source_name": "Sodium (I)",
+   "target_db": "",
+   "target_name": "Sodium I",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Soil' as kg-mass resource has no biosphere3 counterpart. Soil-loss in biosphere3 is expressed as land occupation (m\u00b2-year), which requires bulk-density \u00d7 depth assumptions to bridge from kg \u2014 too much uncertainty for a defensible default.",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Soil"
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Spinosad (air, kg) has no substance-specific CF. Reclassify as 'Insecticides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Spinosad",
+   "source_unit": "kilogram",
+   "target_code": "b3d2162d-f423-47c4-8769-3c48c913d3b8",
+   "target_db": "ef",
+   "target_name": "Insecticides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Strontium II",
+   "target_db": "",
+   "target_name": "Strontium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Strontium-90' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Strontium-90"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Sulfide' [soil, kg] \u2014 no generic sulfide flow in ecoinvent, EF, or biosphere3. Only specific compounds (Hydrogen sulfide, Carbon disulfide) exist.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Sulfide"
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Sulfosate (air, kg, glyphosate-trimesium salt) has no substance-specific CF. Reclassify as 'Herbicides, unspecified' [air, non-urban air or from high stacks] (EF v3.1). Replaces the prior cross-compartment air\u2192soil placeholder + the unmatchable entry.",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Sulfosate",
+   "source_unit": "kilogram",
+   "target_code": "d02eb395-bb54-4e03-8226-22f48a026fc3",
+   "target_db": "ef",
+   "target_name": "Herbicides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Sulfur monoxide",
+   "target_db": "",
+   "target_name": "Sulfur dioxide",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Sulfuric acid, dimethyl ester",
+   "target_db": "",
+   "target_name": "Sulfuric acid",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "t-Butyl amine",
+   "target_db": "",
+   "target_name": "t-Butylamine",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Technetium-99' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Technetium-99"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Tetrafluoromethane",
+   "target_db": "",
+   "target_name": "Methane, tetrafluoro-, R-14",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Thiacloprid (air, kg) has no substance-specific CF. Reclassify as 'Insecticides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Thiacloprid",
+   "source_unit": "kilogram",
+   "target_code": "b3d2162d-f423-47c4-8769-3c48c913d3b8",
+   "target_db": "ef",
+   "target_name": "Insecticides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 'Thifensulfuron' (soil, kg) = thifensulfuron-methyl. Exists in ecoinvent-3.9.1-biosphere and EF [soil].",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Thifensulfuron",
+   "source_unit": "kilogram",
+   "target_name": "Thifensulfuron-methyl",
+   "tier": "CURATED_TARGETED"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Thorium-230' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Thorium-230"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Toluene, 2,4-dinitro-",
+   "target_db": "",
+   "target_name": "Toluene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Toluene, 2-ethyl-",
+   "target_db": "",
+   "target_name": "Toluene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Toluene, 3-ethyl-",
+   "target_db": "",
+   "target_name": "Toluene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Toluene, 4-ethyl-",
+   "target_db": "",
+   "target_name": "Toluene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: fallow subtype absent from the vocabulary; generic parent is the nearest CF",
+   "source_name": "Transformation, from annual crop, fallow",
+   "target_db": "",
+   "target_name": "Transformation, from annual crop",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: four urban subtypes are equally plausible targets; an arbitrary pick would set the land-use CF arbitrarily",
+   "source_context": [
+    "natural resource",
+    "land"
+   ],
+   "source_name": "Transformation, from artificial areas"
+  },
+  {
+   "notes": "AGB 4.0 review: regional suffix on an exact base flow",
+   "source_name": "Transformation, from forest, intensive, FR",
+   "target_db": "",
+   "target_name": "Transformation, from forest, intensive",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: pasture/meadow semantics = livestock grazing in the LANCA vocabulary",
+   "source_name": "Transformation, from grassland/pasture/meadow, FR",
+   "target_db": "",
+   "target_name": "Transformation, from grassland, natural, for livestock grazing",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: plural/singular variant of an exact flow",
+   "source_name": "Transformation, from urban, green areas",
+   "target_db": "",
+   "target_name": "Transformation, from urban, green area",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: inland chosen over coastal: French agricultural context; revisit if coastal aquaculture products regress",
+   "source_name": "Transformation, from wetland",
+   "target_db": "",
+   "target_name": "Transformation, from wetland, inland (non-use)",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: pasture/meadow semantics = livestock grazing in the LANCA vocabulary",
+   "source_name": "Transformation, to grassland/pasture/meadow, FR",
+   "target_db": "",
+   "target_name": "Transformation, to grassland, natural, for livestock grazing",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: regional suffix on an exact base flow",
+   "source_name": "Transformation, to permanent crop, FR",
+   "target_db": "",
+   "target_name": "Transformation, to permanent crop",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Triazamate (air, kg) has no substance-specific CF. Reclassify as 'Insecticides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Triazamate",
+   "source_unit": "kilogram",
+   "target_code": "b3d2162d-f423-47c4-8769-3c48c913d3b8",
+   "target_db": "ef",
+   "target_name": "Insecticides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: parent compound not in any database (only substituted derivatives)",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Triazine, 1,3,5-"
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Trichlorofluoromethane",
+   "target_db": "",
+   "target_name": "Methane, trichlorofluoro-, CFC-11",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Trifluoromethane",
+   "target_db": "",
+   "target_name": "Methane, trifluoro-, HFC-23",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: HFO refrigerant \u2014 no flow in biosphere3 / ecoinvent / EF; near-zero GWP",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Trifluoropropene, HFC-1243zf"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Trimethyl borate",
+   "target_db": "",
+   "target_name": "Methyl borate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Trimethylchlorosilane",
+   "target_db": "",
+   "target_name": "Chlorosilane, trimethyl-",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Tritium",
+   "target_db": "",
+   "target_name": "Hydrogen-3, Tritium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Turbined water",
+   "target_db": "",
+   "target_name": "Water, turbine use, unspecified natural origin",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "Generic 'Unspecified input' has no resource-flow equivalent in biosphere3 / EF; SimaPro placeholder for unmodelled inputs.",
+   "source_context": [
+    "natural resource"
+   ],
+   "source_name": "Unspecified input"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Uranium ore, 1.11 GJ per kg",
+   "target_db": "",
+   "target_name": "Uranium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Uranium oxide, 332 GJ per kg, in ore",
+   "target_db": "",
+   "target_name": "Uranium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Uranium, 2291 GJ per kg",
+   "target_db": "",
+   "target_name": "Uranium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Uranium, 451 GJ per kg",
+   "target_db": "",
+   "target_name": "Uranium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Uranium, 560 GJ per kg",
+   "target_db": "",
+   "target_name": "Uranium",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Uranium-234' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Uranium-234"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Uranium-235' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Uranium-235"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Uranium-238' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Uranium-238"
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB air-emission flow \u2014 no equivalent in biosphere3 / EF v3.1.",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Used air"
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Vinyl acetate",
+   "target_db": "",
+   "target_name": "Ethyl acetate",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Vinyl chloride",
+   "target_db": "",
+   "target_name": "Chloroethylene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Waste water/m3' (m\u00b3, water emission) has no biosphere3 / EF emission flow. The LLM-suggested target 'Non-hazardous waste disposed' is mass-keyed (kg) and conceptually different (treated waste vs untreated wastewater discharge); the volume\u2194mass collapse is too lossy to default.",
+   "source_context": [
+    "water",
+    "surface water"
+   ],
+   "source_name": "Waste water/m3"
+  },
+  {
+   "notes": "AGB evapotranspiration water (kg, air) -> biosphere3 Water emission (m3) via water density",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Water (evapotranspiration)",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Water",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.001
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Water, barrage",
+   "target_db": "",
+   "target_name": "Water, turbine use, unspecified natural origin",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB barrage water (kg) -> ecoinvent turbine-use water (m3) via water density (1 kg \u2248 0.001 m\u00b3)",
+   "source_context": [
+    "natural resource",
+    "in water"
+   ],
+   "source_name": "Water, barrage",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Water, turbine use, unspecified natural origin",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.001
+  },
+  {
+   "notes": "AGB cooling salt ocean water (kg) -> ecoinvent salt-ocean water (m3) via water density",
+   "source_context": [
+    "natural resource",
+    "in water"
+   ],
+   "source_name": "Water, cooling, salt, ocean",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Water, salt, ocean",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.001
+  },
+  {
+   "notes": "AGB cooling well water (kg) -> ecoinvent well water (m3) via water density",
+   "source_context": [
+    "natural resource",
+    "in ground"
+   ],
+   "source_name": "Water, cooling, well",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Water, well, in ground",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.001
+  },
+  {
+   "notes": "AGB groundwater consumption (kg) -> ecoinvent well water (m3) via water density",
+   "source_context": [
+    "natural resource"
+   ],
+   "source_name": "Water, groundwater consumption",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Water, well, in ground",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.001
+  },
+  {
+   "notes": "AGB drinking-water process flow (kg) -> ecoinvent unspecified-origin water (m3) via water density",
+   "source_context": [
+    "natural resource",
+    "in water"
+   ],
+   "source_name": "Water, process, drinking",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Water, unspecified natural origin",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.001
+  },
+  {
+   "notes": "AGB 4.0 review: SimaPro 10.3 rename of 'Water/m3, IAI Area, Russia & RER w/o EU27 & EFTA' (tier-6 package keys the old name); same m3 'Water' target, unregionalised as before",
+   "source_name": "Water/m3, IAI Area, Russia and Eastern Europe",
+   "target_db": "",
+   "target_name": "Water",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "AGB 4.0 review: SimaPro 10.3 rename of 'Water/m3, IAI Area, EU27 & EFTA' (tier-6 package keys the old name); same m3 'Water' target, unregionalised as before",
+   "source_name": "Water/m3, IAI Area, Western and Central Europe",
+   "target_db": "",
+   "target_name": "Water",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 4.0 review: SimaPro per-m3 alias of Water[air] (kg); unit-mismatched mapping would need a density conversion the water-CF history shows is error-prone",
+   "source_context": [
+    "air"
+   ],
+   "source_name": "Water/m3, RoE"
+  },
+  {
+   "notes": "AGB 'Wood and wood waste, 9.5 MJ/kg' -> ecoinvent 'Wood, unspecified, standing' (m\u00b3). 9.5 MJ/kg LHV implies ~30% moisture; wet-wood density \u2248 800 kg/m\u00b3 \u2192 1/800 = 0.00125 m\u00b3/kg.",
+   "source_context": [
+    "natural resource",
+    "biotic"
+   ],
+   "source_name": "Wood and wood waste, 9.5 MJ per kg",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Wood, unspecified, standing",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.00125
+  },
+  {
+   "notes": "AGB 'Wood, dry matter' (kg dry biomass) -> ecoinvent 'Wood, unspecified, standing' (m\u00b3). Typical dry-wood density \u2248 600 kg/m\u00b3 \u2192 1/600 \u2248 0.00167 m\u00b3/kg. Approximate (species-dependent \u00b130%); acceptable for LCIA screening.",
+   "source_context": [
+    "natural resource",
+    "biotic"
+   ],
+   "source_name": "Wood, dry matter",
+   "source_unit": "kilogram",
+   "target_db": "",
+   "target_name": "Wood, unspecified, standing",
+   "target_unit": "cubic meter",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 0.00167
+  },
+  {
+   "notes": "chemical name synonym",
+   "source_name": "Xylenes, unspecified",
+   "target_db": "",
+   "target_name": "Xylene",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Zeolite",
+   "target_db": "",
+   "target_name": "Clay, unspecified",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Zinc ore",
+   "target_db": "",
+   "target_name": "Zinc",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "notes": "proxy: substance mapped to nearest biosphere3 equivalent",
+   "source_name": "Zinc oxide",
+   "target_db": "",
+   "target_name": "Zinc",
+   "tier": "CURATED_SYNONYM_FALLBACK",
+   "unit_conversion": 1.0
+  },
+  {
+   "is_unmatchable": true,
+   "notes": "AGB 'Zirconium-95' [soil, Becquerel] \u2014 exists in ecoinvent/biosphere3 only in air compartment (kilo Becquerel). Cross-compartment matching disabled per reviewer policy.",
+   "source_context": [
+    "soil"
+   ],
+   "source_name": "Zirconium-95"
+  },
+  {
+   "notes": "Per ADEME/DdS reviewer (XZ_MC.xlsx, May 2026): AGB Zoxamide (air, kg) has no substance-specific CF. Reclassify as 'Fungicides, unspecified' [air, non-urban air or from high stacks] (EF v3.1).",
+   "source_context": [
+    "air",
+    "non-urban air or from high stacks"
+   ],
+   "source_name": "Zoxamide",
+   "source_unit": "kilogram",
+   "target_code": "866f1cde-9ce4-4697-817d-b37476a3a307",
+   "target_db": "ef",
+   "target_name": "Fungicides, unspecified",
+   "target_unit": "kilogram",
+   "tier": "CURATED_TARGETED",
+   "unit_conversion": 1.0
+  }
+ ],
+ "name": "agribalyse-4.0-curated-biosphere-synonyms",
+ "version": "1.0.0"
+}

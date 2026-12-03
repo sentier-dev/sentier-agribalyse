@@ -34,7 +34,7 @@ class BuildCfComparisonCsvCli(BaseCli):
 
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
-        return argparse.ArgumentParser(prog=cls.PROG, description=cls.DESCRIPTION)
+        return super().parser()
 
     def execute(self, args: argparse.Namespace) -> None:
         paths = self.settings.paths

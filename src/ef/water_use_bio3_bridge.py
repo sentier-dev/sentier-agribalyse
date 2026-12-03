@@ -61,19 +61,22 @@ class WaterUseBio3Bridge:
 
     _table: Mapping[str, float]
     _method_key: tuple[str, ...]
+    bio_database: str = "ecoinvent-3.11-biosphere"
+    """The biosphere database the emitted CF rows target. Must match the
+    database the scoring matrix carries the water codes under — inject
+    ``settings.resolved_biosphere_db_name`` at the construction site."""
 
     SCHEMA_VERSION: ClassVar[int] = 1
-    BIO3_DATABASE: ClassVar[str] = "ecoinvent-3.9.1-biosphere"
 
     @classmethod
-    def empty(cls) -> WaterUseBio3Bridge:
-        return cls(_table=MappingProxyType({}), _method_key=())
+    def empty(cls, bio_database: str = "ecoinvent-3.11-biosphere") -> WaterUseBio3Bridge:
+        return cls(_table=MappingProxyType({}), _method_key=(), bio_database=bio_database)
 
     @classmethod
-    def load(cls, path: Path) -> WaterUseBio3Bridge:
+    def load(cls, path: Path, bio_database: str = "ecoinvent-3.11-biosphere") -> WaterUseBio3Bridge:
         """Load the bridge from JSON; missing file → empty (no-op)."""
         if not path.exists():
-            return cls.empty()
+            return cls.empty(bio_database=bio_database)
         payload: Any = json.loads(path.read_text())
         if not isinstance(payload, dict):
             raise ValueError(
@@ -99,7 +102,9 @@ class WaterUseBio3Bridge:
             if code in table:
                 raise ValueError(f"water-use bio3 bridge at {path}: duplicate code {code}")
             table[code] = cf
-        return cls(_table=MappingProxyType(table), _method_key=method_key)
+        return cls(
+            _table=MappingProxyType(table), _method_key=method_key, bio_database=bio_database
+        )
 
     @staticmethod
     def _read_row(row: Any, path: Path) -> tuple[str, float]:
@@ -133,7 +138,7 @@ class WaterUseBio3Bridge:
         uniformly.
         """
         return [
-            {"database": self.BIO3_DATABASE, "code": code, "amount": cf}
+            {"database": self.bio_database, "code": code, "amount": cf}
             for code, cf in sorted(self._table.items())
         ]
 

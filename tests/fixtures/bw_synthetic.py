@@ -26,7 +26,7 @@ from scoring.scoring_package import ScoringPackage
 PRODUCT_IDS = [101, 102]
 ACTIVITY_IDS = [201, 202]
 BIO_FLOW_ID = 301
-METHOD = ("ecoinvent-3.9.1", "EF v3.1", "demo", "indicator")
+METHOD = ("ecoinvent-3.11", "EF v3.1", "demo", "indicator")
 CORRECTED_SCORE = 20.5
 
 

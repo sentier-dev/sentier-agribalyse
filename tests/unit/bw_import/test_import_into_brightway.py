@@ -199,7 +199,7 @@ def test_build_biosphere_data_splits_categories():
             "name": ["Water", "AWARE correction"],
             "categories": ["natural resource::in water", ""],
             "unit": ["m3", ""],
-            "database": ["biosphere3", "agribalyse-ef31-correction"],
+            "database": ["biosphere3", "agribalyse-4.0-ef31-correction"],
             "code": ["b301", "aware-x"],
         }
     )
@@ -207,7 +207,7 @@ def test_build_biosphere_data_splits_categories():
     water = data[(imp._BIOSPHERE_DB, "biosphere3::b301")]
     assert water["categories"] == ("natural resource", "in water")
     assert water["type"] == "emission"
-    corr = data[(imp._BIOSPHERE_DB, "agribalyse-ef31-correction::aware-x")]
+    corr = data[(imp._BIOSPHERE_DB, "agribalyse-4.0-ef31-correction::aware-x")]
     assert corr["categories"] == ()
 
 
@@ -405,3 +405,119 @@ def test_verify_passes_a_rounding_residue_against_an_exact_zero(monkeypatch, tmp
     imp._verify(_FakeBd(), bundle, activities, n=1)
 
     assert "Parity OK" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- #
+# 4.0 defaults + the bw2data-4-next-to-old-bw2io guard (same logic as
+# sentier-brightway's preflight): bw2data 4 imports bw2io while opening a
+# project, and bw2io < 0.9 dies at import against it. Name the fix instead.
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def export_names(monkeypatch):
+    """Keep the module-level names of one test from leaking into the next."""
+    for name in ("_DEFAULT_PROJECT", "_ACTIVITIES_DB", "_BIOSPHERE_DB"):
+        monkeypatch.setattr(imp, name, getattr(imp, name))
+
+
+def test_export_without_a_stated_name_keeps_the_32_names(tmp_path, export_names):
+    imp._use_export_names(tmp_path)
+
+    assert imp._DEFAULT_PROJECT == "agribalyse-ef31"
+    assert imp._ACTIVITIES_DB == "agribalyse-ef31"
+    assert imp._BIOSPHERE_DB == "agribalyse-ef31-biosphere"
+
+
+def test_project_and_databases_take_the_name_the_export_states(tmp_path, export_names):
+    (tmp_path / "metadata").mkdir()
+    (tmp_path / "metadata" / "manifest.json").write_text(
+        json.dumps({"project_name": "agribalyse-4.0-ef31"})
+    )
+
+    imp._use_export_names(tmp_path)
+
+    assert imp._DEFAULT_PROJECT == "agribalyse-4.0-ef31"
+    assert imp._ACTIVITIES_DB == "agribalyse-4.0-ef31"
+    assert imp._BIOSPHERE_DB == "agribalyse-4.0-ef31-biosphere"
+
+
+def test_module_docstring_names_no_release():
+    assert "3.9.1" not in imp.__doc__
+    assert "3.11" not in imp.__doc__
+
+
+@pytest.mark.parametrize(
+    ("bw2data_version", "bw2io_version"),
+    [
+        ("4.7", "0.9.17"),  # matching modern pair
+        ("4.7", None),  # bw2io not installed at all
+        ("3.6.6", "0.8.12"),  # legacy pair, fine together
+        ((3, 6, 6), "0.8.12"),  # legacy bw2data exposes a tuple __version__
+        ("4.7", "0.9"),  # exactly the floor
+    ],
+)
+def test_bw2io_conflict_is_none_for_compatible_pairs(bw2data_version, bw2io_version):
+    assert imp._bw2io_conflict(bw2data_version, bw2io_version) is None
+
+
+@pytest.mark.parametrize("bw2data_version", ["4.7", "4.0.dev1", (4, 5, 3)])
+def test_bw2io_conflict_names_the_fix_for_bw2data_4_with_old_bw2io(bw2data_version):
+    message = imp._bw2io_conflict(bw2data_version, "0.8.12")
+    assert message is not None
+    assert 'pip install -U "bw2io>=0.9.3"' in message
+    assert "0.8.12" in message
+
+
+def test_run_refuses_incompatible_env_before_opening_the_project(tmp_path, monkeypatch, capsys):
+    """The guard fires after the bundle is read but before projects.set_current."""
+    import types
+
+    opened = []
+    fake_bd = types.SimpleNamespace(
+        __version__="4.7",
+        projects=types.SimpleNamespace(set_current=lambda name: opened.append(name)),
+    )
+    monkeypatch.setitem(sys.modules, "bw2data", fake_bd)
+    monkeypatch.setattr(imp, "_installed_version", lambda name: "0.8.12")
+    _write_minimal_bundle(tmp_path)
+
+    rc = imp.main(["--bundle-dir", str(tmp_path), "--brightway-dir", str(tmp_path / "bw")])
+
+    assert rc == 2
+    assert opened == []
+    err = capsys.readouterr().err
+    assert 'pip install -U "bw2io>=0.9.3"' in err
+    assert "Traceback" not in err
+
+
+def _write_minimal_bundle(root) -> None:
+    """Just enough of an export for _run to reach the bw2data step."""
+    import json
+
+    meta = root / "metadata"
+    meta.mkdir()
+    pd.DataFrame(
+        {
+            "col_id": [201],
+            "name": ["a"],
+            "unit": ["kg"],
+            "location": ["GLO"],
+            "reference_product": ["r"],
+            "database": ["db"],
+            "code": ["c"],
+            "production_product_id": [101],
+        }
+    ).to_parquet(meta / "activities.parquet")
+    pd.DataFrame(
+        {
+            "bioflow_id": [301],
+            "is_synthetic_correction": [False],
+            "name": ["f"],
+            "categories": ["air"],
+            "unit": ["kg"],
+            "database": ["bio"],
+            "code": ["x"],
+        }
+    ).to_parquet(meta / "biosphere.parquet")
+    (meta / "methods.json").write_text(json.dumps({"methods": []}))

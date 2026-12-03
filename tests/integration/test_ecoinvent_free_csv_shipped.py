@@ -1,7 +1,7 @@
 """Audit of the committed ecoinvent-free CSV (spec acceptance A1).
 
 Runs on the real shipped archive: no block carries the ``Copied from
-Ecoinvent`` marker, no process of the manifest or of the deletion list is
+Ecoinvent`` or ``Adapted from Ecoinvent`` marker, no process of the manifest or of the deletion list is
 present, and the archive is the one the manifest describes.
 """
 
@@ -60,7 +60,20 @@ class TestShippedArchive:
             rb"^(?:Products|Waste treatment)\r?\n([^\r\n;]*)", stripped, flags=re.MULTILINE
         )
         assert heads
-        assert [h for h in heads if b"copied from ecoinvent" in h.lower()] == []
+        assert [
+            h
+            for h in heads
+            if b"copied from ecoinvent" in h.lower() or b"adapted from ecoinvent" in h.lower()
+        ] == []
+
+    def test_both_markers_were_stripped(self, manifest):
+        assert manifest["markers"] == ["Copied from Ecoinvent", "Adapted from Ecoinvent"]
+        rules = {row["marker"] for row in manifest["removed"]}
+        assert set(manifest["markers"]) <= rules
+        assert rules <= set(manifest["markers"]) | {"deletion list", "ecoinvent original comment"}
+
+    def test_no_kept_block_is_documented_as_an_ecoinvent_original(self, stripped):
+        assert b"Original name from ecoinvent" not in stripped
 
     def test_no_removed_process_is_present(self, identifiers, manifest):
         removed = {row["identifier"] for row in manifest["removed"]}
@@ -80,9 +93,17 @@ class TestShippedArchive:
 class TestShippedUnitProcessNames:
     def test_one_name_per_removed_unit_process(self, manifest):
         payload = json.loads(PATHS.copied_unit_processes_json.read_text(encoding="utf-8"))
-        removed_units = [r for r in manifest["removed"] if r["type"] == "Unit process"]
+        removed_units = [
+            r
+            for r in manifest["removed"]
+            if r["type"] == "Unit process" and r["marker"] == "Copied from Ecoinvent"
+        ]
 
-        assert len(payload["names"]) == len(removed_units)
+        # AGB 4.0: most stripped copies are emptied shells marked by their
+        # library category only; names are listed for the ones whose own name
+        # carries the marker (ADEME's combustion extracts).
+        assert 0 < len(payload["names"]) <= len(removed_units)
+        assert all("copied from ecoinvent" in name.lower() for name in payload["names"])
         assert all("copied from ecoinvent" in name.lower() for name in payload["names"])
 
     def test_carries_names_only(self):

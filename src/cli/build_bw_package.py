@@ -34,6 +34,7 @@ try:
     from bw_export.catalog_key_resolver import CatalogKeyResolver
     from bw_export.correction_embedder import CorrectionEmbedder
     from bw_export.datapackage_writer import DatapackageWriter
+    from bw_export.export_labels import ExportLabels
     from bw_export.metadata_emitter import MetadataEmitter
     from bw_export.parity_verifier import ParityVerifier
 except ImportError as exc:  # pragma: no cover - environment-dependent
@@ -57,7 +58,7 @@ _VERIFY_TOLERANCE = 1e-6
 class BuildBwPackageCli(BaseCli):
     PROG: ClassVar[str] = "dds-build-bw-package"
     DESCRIPTION: ClassVar[str] = (
-        "Export the linked Agribalyse 3.2 x ecoinvent x EF v3.1 system as "
+        "Export the linked Agribalyse x ecoinvent x EF system as "
         "bw_processing datapackages (runnable directly through bw2calc) plus a "
         "standalone import_into_brightway.py for Brightway / Activity Browser."
     )
@@ -68,8 +69,8 @@ class BuildBwPackageCli(BaseCli):
         p.add_argument(
             "--out",
             type=Path,
-            default=Path("bw_package"),
-            help="Output root (default: bw_package/ — gitignored; the "
+            default=None,
+            help="Output root (default: bw_package/<version>/ — gitignored; the "
             "export contains licensed ecoinvent amounts, never "
             "commit or redistribute it).",
         )
@@ -130,8 +131,16 @@ class BuildBwPackageCli(BaseCli):
         )
 
     def execute(self, args: argparse.Namespace) -> None:
+        if args.out is None:
+            args.out = self.settings.paths.bw_package
         package = ScoringPackageLocator(settings=self.settings).load()
         embedded = CorrectionEmbedder().embed(package)
+        for method in embedded.orphan_corrections:
+            print(
+                f"WARNING: correction for {method} matches no scored method; not embedded "
+                "(the cached scoring package predates a fix, re-run dds-link-all).",
+                file=sys.stderr,
+            )
         written = DatapackageWriter().write(embedded, out_root=args.out)
 
         product_ids = self.sample_product_ids(package, n=args.parity_n, full=args.parity_full)
@@ -173,6 +182,7 @@ class BuildBwPackageCli(BaseCli):
             biosphere_catalog=biosphere_catalog,
             ecoinvent_catalog=ecoinvent_catalog,
             activity_catalog=activity_catalog,
+            project_name=self.settings.release.bw_project_name,
             synthetic_flow_codes={
                 fid: f"aware-{MethodSlug.encode(method)}"
                 for method, fid in embedded.synthetic_flow_ids.items()
@@ -183,9 +193,9 @@ class BuildBwPackageCli(BaseCli):
         # bw2calc. Skipped when parity is skipped (no trusted scores to embed).
         parity_scores = {} if args.skip_parity else self._native_parity_scores(package, product_ids)
 
+        labels = ExportLabels.from_settings(self.settings)
         manifest_extra: dict = {
             "content_hash": package.content_hash,
-            "ecoinvent_version": self.settings.resolved_ecoinvent_version,
             "built_at": datetime.now(UTC).isoformat(),
         }
 
@@ -200,6 +210,7 @@ class BuildBwPackageCli(BaseCli):
             parity_tolerance=_VERIFY_TOLERANCE,
             manifest_extra=manifest_extra,
             parity=parity,
+            labels=labels,
         )
         shutil.copy2(_IMPORTER_SRC, args.out / "import_into_brightway.py")
         self._print_export_summary(args.out, parity)

@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 pytest.importorskip("bw_processing", reason="needs the [bw] extra")
@@ -11,7 +9,7 @@ from tests.fixtures.bw_synthetic import PRODUCT_IDS
 
 def test_parser_defaults():
     args = BuildBwPackageCli.parser().parse_args([])
-    assert args.out == Path("bw_package")
+    assert args.out is None  # resolved to bw_package/<version>/ at run time
     assert args.parity_n == 3
     assert args.parity_full is False
     assert args.skip_parity is False
@@ -75,3 +73,8 @@ class TestSolverHint:
         self._importable(monkeypatch, failure=ImportError)
 
         assert "umfpack extra" in BuildBwPackageCli.solver_hint()
+
+
+def test_description_carries_no_32_version_string():
+    assert "3.2" not in BuildBwPackageCli.DESCRIPTION
+    assert "3.9.1" not in BuildBwPackageCli.DESCRIPTION

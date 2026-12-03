@@ -13,6 +13,5 @@ class TestDashboardPaths:
     def test_cf_comparison_by_code_lives_under_registry(self) -> None:
         paths = Settings().paths
         assert (
-            paths.registry_cf_comparison_by_code
-            == paths.registry / "cf_comparison_by_code.parquet"
+            paths.registry_cf_comparison_by_code == paths.registry / "cf_comparison_by_code.parquet"
         )

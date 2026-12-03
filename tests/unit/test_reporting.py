@@ -277,11 +277,13 @@ class TestNearZeroFloor:
         counts = floor.apply(df, diff_abs, diff_pct)
 
         assert counts["water"] == 1
-        # Row 3 zeroed in all four series.
-        assert df.loc[3, "computed_water"] == 0.0
-        assert df.loc[3, "reference_water"] == 0.0
+        # Row 3: the DIFFS are zeroed (0 = 0 at method scale) ...
         assert diff_abs["water"].iloc[3] == 0.0
         assert diff_pct["water"].iloc[3] == 0.0
+        # ... but the scores themselves are NOT rewritten - the emission
+        # and vs-EVEA views read computed_* and must see the real values.
+        assert df.loc[3, "computed_water"] == 1e-9
+        assert df.loc[3, "reference_water"] == -1e-9
         # Row 4 (asymmetric) untouched.
         assert df.loc[4, "computed_water"] == 50.0
         assert df.loc[4, "reference_water"] == 1e-9
