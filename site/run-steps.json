@@ -1,0 +1,35 @@
+{
+  "about": "What each stage of an import run does, in plain words, for the page 'Import and build' of each release. The words name no release: the run names it, in its own account. The key is the name the run gives the stage (scripts/import_run.py).",
+  "steps": {
+    "ADEME's export": {
+      "short": "ADEME's export",
+      "title": "ADEME's export, as it is shipped",
+      "text": "The repository holds ADEME's export of the release without the ecoinvent datasets it carried. The run unpacks it, compares it with the checksum recorded beside it and counts its processes. Nothing in it is changed."
+    },
+    "Licensed files": {
+      "short": "Licensed files",
+      "title": "Read the licensed inputs",
+      "text": "The run reads the ecoinvent and method snapshots already prepared on the licensed machine, plus the harmonised flow list. It computes a checksum for each."
+    },
+    "Registry": {
+      "short": "Registry",
+      "title": "One registry of every mapping",
+      "text": "Every mapping, flow list and factor table is put into one registry. Every later stage reads the registry."
+    },
+    "Link": {
+      "short": "Link",
+      "title": "Assemble the linked inventory",
+      "text": "The import applies the curated changes, resolves supplier and elementary-flow links and records how many exchanges reach the scoring package."
+    },
+    "Score": {
+      "short": "Score",
+      "title": "Scored and compared with ADEME's results",
+      "text": "Every mapped product is scored with the 19 headline EF 3.1 methods, and each score is compared with ADEME's reference value."
+    },
+    "Export": {
+      "short": "Export",
+      "title": "Export, strip and refill",
+      "text": "The run creates a local Brightway package, strips licensed columns from the scoring package, and checks the refilled matrices and impact scores against the original."
+    }
+  }
+}
