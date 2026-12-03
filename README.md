@@ -10,7 +10,7 @@ This public Sentier project combines the existing AGRIBALYSE adapter with a cent
 
 ## Start with the existing adapter
 
-The adapter imports ADEME's SimaPro CSV, links through a tiered MappingRegistry, registers the 19 headline EF 3.1 methods, backtests against reference results (ADEME's published scores for 3.2, EVEA's SimaPro results for 4.0) and exports a parity-checked Brightway package. Every command takes `--agribalyse-version 3.2` or `4.0`; the two releases never share a run folder. The detailed commands, prerequisites, solver setup, parameter tools and architecture are in [the import and application reference](IMPORT.md); what is specific to one release is in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md) and [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md).
+The adapter imports ADEME's SimaPro CSV, links through a tiered MappingRegistry, registers the 19 headline EF 3.1 methods, backtests against ADEME's published results by food and exports a parity-checked Brightway package. Every command takes `--agribalyse-version 3.2` or `4.0`; the two releases never share a run folder. The detailed commands, prerequisites, solver setup, parameter tools and architecture are in [the import and application reference](IMPORT.md); what is specific to one release is in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md) and [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md).
 
 ```sh
 git clone https://github.com/sentier-dev/sentier-agribalyse.git
