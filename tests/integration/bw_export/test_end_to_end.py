@@ -50,7 +50,7 @@ def test_full_export_chain_passes_parity(tmp_path, synthetic_package):
         ),
         parity_scores={PRODUCT_IDS[0]: {METHOD: result.max_rel_error}},
         parity_tolerance=result.tolerance,
-        manifest_extra={"content_hash": "synthetic", "ecoinvent_version": "3.9.1"},
+        manifest_extra={"content_hash": "synthetic", "ecoinvent_version": "3.11"},
         parity={
             "passed": result.passed,
             "n_checked": result.n_checked,
@@ -100,4 +100,6 @@ def test_the_example_prints_the_name_of_an_ecoinvent_product(tmp_path, synthetic
     out = subprocess.run(
         [sys.executable, "run_example.py"], cwd=tmp_path, capture_output=True, text=True, check=True
     ).stdout
-    assert out.startswith(f"'x {ACTIVITY_IDS[0]}' | "), out
+    # The score is the example's last line: bw2data may log to stdout first
+    # (it does when BRIGHTWAY2_DIR is set, as an earlier test of the importer leaves it).
+    assert out.strip().splitlines()[-1].startswith(f"'x {ACTIVITY_IDS[0]}' | "), out

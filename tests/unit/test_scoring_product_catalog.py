@@ -256,11 +256,16 @@ class TestBuildFromColumns:
             },
         ]
         ei_catalog = pd.DataFrame(
-            [{
-                "database": "ecoinvent-3.9.1-cutoff", "code": "ei1",
-                "name": "market for electricity", "unit": "kilowatt hour",
-                "location": "GLO", "reference_product": "electricity",
-            }]
+            [
+                {
+                    "database": "ecoinvent-3.9.1-cutoff",
+                    "code": "ei1",
+                    "name": "market for electricity",
+                    "unit": "kilowatt hour",
+                    "location": "GLO",
+                    "reference_product": "electricity",
+                }
+            ]
         )
         act_id = self._fid("agribalyse-3.2", "act")
         prod_id = self._fid("agribalyse-3.2", "prod-milk")
@@ -296,7 +301,15 @@ class TestBuildFromColumns:
         assert df.loc[unresolved_id, "name"] == f"activity {unresolved_id}"
 
     def test_keyed_by_activity_id_one_row_per_column(self, tmp_path: Path):
-        sp_data = [{"database": "agribalyse-3.2", "code": "a", "name": "A", "type": "process", "unit": "kg"}]
+        sp_data = [
+            {
+                "database": "agribalyse-3.2",
+                "code": "a",
+                "name": "A",
+                "type": "process",
+                "unit": "kg",
+            }
+        ]
         aid = self._fid("agribalyse-3.2", "a")
         target = tmp_path / "activity_catalog.parquet"
         ProductCatalogBuilder().build_from_columns(

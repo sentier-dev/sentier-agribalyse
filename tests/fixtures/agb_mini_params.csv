@@ -1,7 +1,7 @@
-{SimaPro 9.6.0.1}
+{SimaPro 10.2.0.3}
 {processes}
-{Date: 08/11/2024}
-{Time: 17:56:59}
+{Date: 30/07/2026}
+{Time: 17:04:41}
 {Project: AGRIBALYSE - unit}
 {CSV Format version: 9.0.0}
 {CSV separator: Semicolon}
@@ -11,12 +11,11 @@
 {Export platform IDs: No}
 {Skip empty fields: No}
 {Convert expressions to constants: No}
-{Selection: Selection (21510)}
+{Selection: Selection (23373)}
 {Related objects (system descriptions, substances, units, etc.): Yes}
 {Include sub product stages and processes: No}
-{Skip unused parameters: Yes}
+{Skip unused parameters: No}
 {Open library: 'AGRIBALYSE - unit'}
-
 
 Process
 
@@ -24,13 +23,13 @@ Category type
 material
 
 Process identifier
-EI3CQUNI000025017103472
+EI3CQUNI000089459900200
 
 Type
-
+Unit process
 
 Process name
-
+Mackerel, main product, NEA, Pelagic Trawl, headed and eviscerated, for mackerel
 
 Status
 
@@ -66,7 +65,124 @@ Infrastructure
 No
 
 Date
-10/08/2023
+27/09/2023
+
+Record
+
+
+Generator
+CTCPA
+
+External documents
+
+
+Literature references
+
+
+Collection method
+
+
+Data treatment
+
+
+Verification
+CRITT La Rochelle
+
+Comment
+"Agribalyse v4.0. dataset, 2026. created in the framework of INCYVIE projectReport name : ""Emonet Emeric, Colombin Margaux, Audoye Pauline, Adoir Emilie, Belz Clothilde, Auberger Julie, Bernard Lou, Besnier Antoine, Bosque Fabrice, Brambati Mathilde, Dauguet Sylvie, de Guibert Domitille, Dessienne Coraline, Dubois Elise, Espagnol Sandrine, Fossey Maxime, Girard Pierrick, Grisey Ariane, Holvoet Alice, Lardoux Paul, Le Feon Samuel, Luzi Hugo, Mireur Malou, Morel Lucie, Nitschelm Laure, Rouault Anthony, Sautereau Natacha, Vialatte Cyntia,  2026, PROJET InCyVie : création et mise à jour de données d’inventaires pour Agribalyse, 40 pages.""The inventory includes : (1) mackerel fishing (fresh at landing) (2) the fish losses due to heading and evisceration stepData collection : data have been collected from 2 companies, weighted by tonnage producedThe temporal border of the inventory is 2024-2028Cut off rule, exclusion : energy and water consumption for heading and eviscerating, and intermediate packaging are not includedFunctionnal unit : 1kg of fresh and headed-eviscerated mackerelDQR : Overall data quality : DQR= xxx; Technological representativeness (TeR) = xx; Geographical representativeness (GR) = xx; Time-related representativeness (TiR) = xx; Precision (P) = xxCoproducts : fish by products due to heading and evisceration stepAllocation : an economic allocation has been applied for by products Time period : 2023Generator : CTCPAVerificator : CRITT La RochelleContact: mbrambati@ctcpa.org ; paudoye@ctcpa.org ; mcolombin@ctcpa.orgProperty rights: OpenData, licence ""Etalab""Property: co-owned by ADEME and the institute that carried out this inventory"
+
+Allocation rules
+
+
+System description
+;
+
+Products
+Mackerel, main product, NEA, Pelagic Trawl, headed and eviscerated, for mackerel fillet in mustard sauce {NL};kg;1;99;not defined;Agricultural\Animal production\Fish\Transformation;
+Mackerel residues from cutting, canned mackerel fillet in mustard sauce by-product, at pre-processing step {NL} U;kg;fish_losses_kg;1;not defined;Agricultural\Animal production\Fish\Transformation;
+
+Avoided products
+
+Resources
+
+Materials/fuels
+Atlantic Mackerel, Scomber scombrus, NEA, Pelagic Trawl, refrigeration adapted, average, at landing {NL} U;kg;1*(1/yield_fishpreprocessing_kg);Undefined;0;0;0;Intermediate packaging is not included
+
+Electricity/heat
+
+Emissions to air
+
+Emissions to water
+
+Emissions to soil
+
+Final waste flows
+
+Non material emissions
+
+Social issues
+
+Economic issues
+
+Waste to treatment
+
+Input parameters
+yield_fishpreprocessing_kg;0,65;Undefined;1;0;0;No;35% losses for fish pre-processing (heading, evisceration)
+
+Calculated parameters
+fish_losses_kg;(1/yield_fishpreprocessing_kg)-1;
+
+End
+
+Process
+
+Category type
+material
+
+Process identifier
+TraiEVEA000064241300196
+
+Type
+
+
+Process name
+Mushroom, canned, drained, at supermarket
+
+Status
+
+
+Time period
+Unspecified
+
+Geography
+Unspecified
+
+Technology
+Unspecified
+
+Representativeness
+Unspecified
+
+Multiple output allocation
+Unspecified
+
+Substitution allocation
+Unspecified
+
+Cut off rules
+Unspecified
+
+Capital goods
+Unspecified
+
+Boundary with nature
+Unspecified
+
+Infrastructure
+No
+
+Date
+15/07/2025
 
 Record
 
@@ -90,7 +206,7 @@ Verification
 
 
 Comment
-AGRIBALYSE v3.2 dataset, 2024. 
+"Agribalyse v4.0. dataset, 2026. Created in the framework of INCYVIE project by CTCPA""Emonet Emeric, Colombin Margaux, Audoye Pauline, Adoir Emilie, Belz Clothilde, Auberger Julie, Bernard Lou, Besnier Antoine, Bosque Fabrice, Brambati Mathilde, Dauguet Sylvie, de Guibert Domitille, Dessienne Coraline, Dubois Elise, Espagnol Sandrine, Fossey Maxime, Girard Pierrick, Grisey Ariane, Holvoet Alice, Lardoux Paul, Le Feon Samuel, Luzi Hugo, Mireur Malou, Morel Lucie, Nitschelm Laure, Rouault Anthony, Sautereau Natacha, Vialatte Cyntia,  2026, PROJET InCyVie : création et mise à jour de données d’inventaires pour Agribalyse, 40 pages.""The inventory includes : (1) canned mushroom leaving the logistic platform (2) the transport of canned mushroom from the logistic platform to the supermarket (3) the storage of canned mushroom at the supermarket in France. RER = corresponds to mushroom production in Europe (France, Spain, Neherlands, Belgium, Poland and Germany).Data collection : Data for storage time have been collected from 1 companyThe temporal border of the inventory is 2024-2028Cut off rule, exclusion : /Functional unit : 1kg of canned mushroom at the supermarketDQR : Overall data quality : DQR= xxx; Technological representativeness (TeR) = xx; Geographical representativeness (GR) = xx; Time-related representativeness (TiR) = xx; Precision (P) = xxCoproducts : no co-productsAllocation : no allocation has been performedTime period : 2023/2024Generator : CTCPAVerificator : ANICCContact: Pauline Audoye ; Mathilde Brambati ; Margaux Colombin ; CTCPAProperty rights: OpenData, licence ""Etalab"""
 
 Allocation rules
 
@@ -99,19 +215,16 @@ System description
 AGRIBALYSE;
 
 Products
-Albacore tuna, in oil, canned, at plant {FR} U;kg;1;100;not defined;Agricultural\Food\Transformation;
+Mushroom, canned, drained, first process in RER | Ambient (long) | Pack | at supermarket {FR} U;kg;1;100;not defined;Agricultural\Food\Retail\Fruits, vegetables, legumes and nuts\Vegetables\Vegetables, cooked;
 
 Avoided products
 
 Resources
 
 Materials/fuels
-Albacore tuna, in oil, canned, consumption mix {FR} U;kg;ratio_ingredient1*yield_filling_kg*yield_fishpreparation_kg;Undefined;0;0;0;Tuna - Average recipe data based on 3 company data sets
-Olive oil, at plant {FR} U;kg;ratio_ingredient2*yield_filling_kg;Undefined;0;0;0;Olive oil - Average recipe data based on 3 company data sets
-Transport, freight, lorry 16-32 metric ton, EURO6 {RER}| market for transport, freight, lorry 16-32 metric ton, EURO6 | Cut-off, S - Copied from Ecoinvent U;kgkm;ratio_ingredient2*yield_filling_kg*1133;Undefined;0;0;0;olive oil transport
-Salt, consumption mix {FR} U;kg;ratio_ingredient3*yield_filling_kg;Undefined;0;0;0;Salt - Average recipe data based on 3 company data sets
-Transport, freight, lorry 16-32 metric ton, EURO6 {RER}| market for transport, freight, lorry 16-32 metric ton, EURO6 | Cut-off, S - Copied from Ecoinvent U;kgkm;ratio_ingredient3*yield_filling_kg*800;Undefined;0;0;0;salt transport
-Canning process, industrial, 1kg of canned albacore tuna {FR} U;kg;1;Undefined;0;0;0;
+Mushroom, canned, drained, first process in RER | Ambient (long) | Pack | at distribution {FR} U;kg;quantity_at_retail_kg;Undefined;0;0;0;No losses
+Storage, in ambient supermarket, 1m3 of stored product for 1 day {FR} U;m3;0,000030;Undefined;0;0;0;28 days' storage, volume of a 425mL sales unit
+Transport, freight, lorry, 16-32 metric ton, diesel, EURO 6 {RER}| market for transport, freight, lorry, 16-32 metric ton, diesel, EURO 6 | Cut-off, U;kgkm;Transport_km_retail*(quantity_at_retail_kg+Packaging_Weight);Undefined;0;0;0;
 
 Electricity/heat
 
@@ -130,35 +243,37 @@ Social issues
 Economic issues
 
 Waste to treatment
-[Dummy] Food waste, industrial, for animal feed {FR} U;kg;fish_losses_kg;Undefined;0;0;0;Fish losses from the plant for animal feed - considered to have no impact
-[Dummy] Food waste, industrial, for animal feed {FR} U;kg;ingredients_losses_kg;Undefined;0;0;0;Ingredients losses from the plant for animal feed - considered to have no impact
 
 Input parameters
-DQI_P_Processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Precision (P) of the processing of the food product from good (1) to poor quality (5)
-DQI_TiR_Processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Time-related representativeness (TiR) of the processing of the food product from good (1) to poor quality (5)
-DQI_GR_Processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Geographical representativeness (GR) of the processing of the food product from good (1) to poor quality (5)
-DQI_TeR_Processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Technological representativeness (TeR) of the processing of the food product from good (1) to poor quality (5)
-Factor_Allocation_at_processing;1,0;Undefined;1;0;0;No;Allocation ratio of the multi-output process at the processing of the food product
-DQI_P_Allocation_at_processing;0;Undefined;1;0;0;No;Data Quality Index regarding the Precision (P) of the allocation factor at the processing of the food product from good (1) to poor quality (5)
-DQI_TiR_Allocation_at_processing;0;Undefined;1;0;0;No;Data Quality Index regarding the Time-related representativeness (TiR) of the allocation factor at the processing of the food product from good (1) to poor quality (5)
-DQI_GR_Allocation_at_processing;0;Undefined;1;0;0;No;Data Quality Index regarding the Geographical representativeness (GR) of the allocation factor at the processing of the food product from good (1) to poor quality (5)
-DQI_TeR_Allocation_at_processing;0;Undefined;1;0;0;No;Data Quality Index regarding the Technological representativeness (TeR) of the allocation factor at the processing of the food product from good (1) to poor quality (5)
-Factor_R2C_at_processing;1,0;Undefined;1;0;0;No;Raw to cooked ratio (R2C, cooked mass output/raw mass input ratio) at the processing of the food product
-Factor_Inedible_at_processing;0,35;Undefined;1;0;0;No;Inedible ratio (inedible mass output/raw mass input ratio) at the processing of the food product
-Factor_Yield_at_processing;0,6509569066527796;Undefined;1;0;0;No;Yield ratio (mass output/raw mass input ratio) at the processing of the food product
-DQI_P_R2C_Inedible_at_processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Precision (P) of the R2C, inedible and yield ratio at the processing of the food product from good (1) to poor quality (5)
-DQI_TiR_R2C_Inedible_at_processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Time-related representativeness (TiR) of the R2C, inedible and yield ratio at the processing of the food product from good (1) to poor quality (5)
-DQI_GR_R2C_Inedible_at_processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Geographical representativeness (GR) of the R2C, inedible and yield ratio at the processing of the food product from good (1) to poor quality (5)
-DQI_TeR_R2C_Inedible_at_processing;1;Undefined;1;0;0;No;Data Quality Index regarding the Technological representativeness (TeR) of the R2C, inedible and yield ratio at the processing of the food product from good (1) to poor quality (5)
-DQI_PENALTY_Dummy_process;0;Undefined;1;0;0;No;Penalty given to the data quality rating if the input product at the packaging stage is a proxy: 0 = No dummy process or 1 = Dummy process
-yield_fishpreparation_kg;1,76;Undefined;1;0;0;No;43% losses for fish preparation - Average recipe data based on 3 company data sets
-yield_filling_kg;1,02;Undefined;1;0;0;No;2% losses for filling - hypothesis
-ratio_ingredient1;0,67;Undefined;1;0;0;No;tuna
-ratio_ingredient2;0,32;Undefined;1;0;0;No;olive oil
-ratio_ingredient3;0,01;Undefined;1;0;0;No;salt
+DQI_P_Retail_water_energy_transport;1;Undefined;1;0;0;No;Data Quality Index regarding the Precision (P) of the retail at supermarket of the food product from good (1) to poor quality (5)
+DQI_TiR_Retail_water_energy_transport;1;Undefined;1;0;0;No;Data Quality Index regarding the Time-related representativeness (TiR) of the retail at supermarket of the food product from good (1) to poor quality (5)
+DQI_GR_Retail_water_energy_transport;1;Undefined;1;0;0;No;Data Quality Index regarding the Geographical representativeness (GR) of the retail at supermarket of the food product from good (1) to poor quality (5)
+DQI_TeR_Retail_water_energy_transport;1;Undefined;1;0;0;No;Data Quality Index regarding the Technological representativeness (TeR) of the retail at supermarket of the food product from good (1) to poor quality (5)
+DQI_P_Losses_at_retail;0;Undefined;1;0;0;No;Data Quality Index regarding the Precision (P) of the losses ratio at retail of the food product from good (1) to poor quality (5)
+DQI_TiR_Losses_at_retail;0;Undefined;1;0;0;No;Data Quality Index regarding the Time-related representativeness (TiR) of the losses ratio at retail of the food product from good (1) to poor quality (5)
+DQI_GR_Losses_at_retail;0;Undefined;1;0;0;No;Data Quality Index regarding the Geographical representativeness (GR) of the losses ratio at retail of the food product from good (1) to poor quality (5)
+Factor_Losses_at_retail;0,005;Undefined;1;0;0;No;Losses ratio (lossed mass output/mass input at retail) at retail
+DQI_TeR_Losses_at_retail;0;Undefined;1;0;0;No;Data Quality Index regarding the Technological representativeness (TeR) of the losses ratio at retail of the food product from good (1) to poor quality (5)
+Transport_km_retail;150;Undefined;1;0;0;No;Transport distance by default (PEF/OEFSR Retail, 2018)
+Packaging_Weight;0,138;Undefined;1;0;0;No;Packaging ratio (kg of packaging per kg of product) related with the packaging solution (methodological framework of PACK_AGB project)
 
 Calculated parameters
-fish_losses_kg;(ratio_ingredient1*yield_filling_kg*yield_fishpreparation_kg)-ratio_ingredient1;
-ingredients_losses_kg;((ratio_ingredient2+ratio_ingredient3)*yield_filling_kg)-ratio_ingredient2-ratio_ingredient3;
+quantity_at_retail_kg;1/(1-Factor_Losses_at_retail);
+
+End
+
+Database Input parameters
+
+End
+
+Database Calculated parameters
+
+End
+
+Project Input parameters
+
+End
+
+Project Calculated parameters
 
 End

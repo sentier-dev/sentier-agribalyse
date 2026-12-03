@@ -33,7 +33,7 @@ same way: the activity's elementary exchanges to air, with its largest
 kilogram input as the reference amount.
 
 Only the *names* of the stripped unit processes ship
-(``source/agribalyse-3.2-copied-unit-processes.json``); every amount comes
+(``source/agribalyse-4.0-copied-unit-processes.json``); every amount comes
 from the user's licensed snapshot. ``TechnosphereMatcher`` sends
 references to a stripped unit copy to its rebuilt twin through
 :pyattr:`UnitCopyRebuild.redirects`.
@@ -75,6 +75,10 @@ class UnitCopyRebuilder:
     settings: Settings
     catalog: EcoinventCatalog
     unit_converter: UnitConverter
+    named_targets: dict[str, tuple[str, str, str]] = field(default_factory=dict)
+    """SimaPro name → ecoinvent activity ``(name, reference product, location)``
+    from the registry's targets, for names the catalog no longer carries in
+    that form (ecoinvent 3.11 renamed the transport datasets)."""
 
     ADAPTED_MARKER: ClassVar[str] = "adapted from ecoinvent"
     PROCESS_PREFIX: ClassVar[str] = "ecoinvent-unit-copy-"
@@ -91,6 +95,26 @@ class UnitCopyRebuilder:
     @property
     def _log(self) -> Any:
         return Logging.get(__name__)
+
+    _COPIED_SUFFIX: ClassVar[re.Pattern[str]] = re.compile(
+        r"\s*-\s*Copied from Ecoinvent(?:\s+[SU])?\s*$", re.IGNORECASE
+    )
+
+    def _named_target(self, name: str, ei_db: str) -> EcoinventActivityRef | None:
+        """The activity the registry's targets give for ``name``, with or
+        without its ``Copied from Ecoinvent`` suffix."""
+        for candidate in (name.strip(), self._COPIED_SUFFIX.sub("", name).strip()):
+            identity = self.named_targets.get(candidate)
+            if identity is None:
+                continue
+            hits = [
+                a
+                for a in self.catalog.activities
+                if a.db == ei_db and (a.name, a.reference_product, a.location) == identity
+            ]
+            if len(hits) == 1:
+                return hits[0]
+        return None
 
     # ── public API ───────────────────────────────────────────────────────
 
@@ -114,7 +138,9 @@ class UnitCopyRebuilder:
         for name in names:
             inner = self._EXTRACT.match(name)
             if inner is not None:
-                source = resolver.resolve(inner.group(1))
+                source = resolver.resolve(inner.group(1)) or self._named_target(
+                    inner.group(1), ei_db
+                )
                 if source is not None:
                     extracts[name] = source
                 continue

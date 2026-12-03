@@ -16,6 +16,7 @@ produce an unusable Brightway database rather than a silently degraded one.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +27,8 @@ import pandas as pd
 from bw_export.bw_node_types import ActivityMeta, BioMeta
 from bw_export.correction_embedder import EmbeddedInventory
 from bw_export.datapackage_writer import WriteResult
+from bw_export.export_labels import ExportLabels
+from config import Settings
 from scoring.method_slug import MethodSlug
 
 # Resolver callables: integer id -> resolved metadata. Supplied by the caller
@@ -67,11 +70,14 @@ lca.lcia()
 print(f"{row.get('name')!r} | {method['key']} = {lca.score:.6g}")
 '''
 
-_README = """\
+# Rendered by ``_render``: every ``{{name}}`` token is filled from ExportLabels
+# or counted at emit time. Plain ``str.format`` is unusable here because the
+# embedded Python snippet carries its own braces.
+_README_TEMPLATE = """\
 # Brightway export
 
-The Agribalyse 3.2 x ecoinvent 3.9.1 x EF v3.1 system you built locally with
-sentier-agribalyse (`dds-build-bw-package`), in two ready-to-use shapes:
+The {{system}} system you built locally with
+{{package_name}} (`dds-build-bw-package`), in two ready-to-use shapes:
 
 1. **`bw_processing` datapackages** (`inventory/`, `methods/`) — score directly
    with stock `bw2calc`, no import step, no project.
@@ -125,16 +131,16 @@ without declaring it. A legacy environment therefore needs both pinned:
     pip install "numpy<2" "pyarrow<26"   # legacy bw2data 3.x
     pip install pyarrow                  # bw2data 4.x / bw2.5
 
-This creates a project (default `agribalyse-ef31`) with two databases — the
-activities database and its biosphere — and the 19 EF v3.1 methods, then
+This creates a project (default `{{project_name}}`) with two databases — the
+activities database and its biosphere — and the {{n_methods}} EF v{{ef_version}} {{methods_word}}, then
 re-scores a few products with your own `bw2calc` to confirm parity. Open
-Activity Browser and select the `agribalyse-ef31` project.
+Activity Browser and select the `{{project_name}}` project.
 
 Options:
 
 | Flag | Default | Meaning |
 |------|---------|---------|
-| `--project NAME` | `agribalyse-ef31` (or `$BW_PROJECT`) | Target bw2data project. |
+| `--project NAME` | `{{project_name}}` (or `$BW_PROJECT`) | Target bw2data project. |
 | `--brightway-dir PATH` | bw2data default (or `$BRIGHTWAY2_DIR`) | Where the project is stored. |
 | `--verify N` / `--no-verify` | `--verify 3` | Re-score N products against `metadata/parity_samples.json`. |
 | `--overwrite` | off | Replace the databases if the project already has them. |
@@ -157,11 +163,37 @@ Notes on `--verify`:
 
 ## Licence
 
-This export contains ecoinvent 3.9.1 numerical values, composed locally from
+This export contains ecoinvent {{ecoinvent_version}} numerical values, composed locally from
 data you downloaded under **your own ecoinvent licence**. It is for your use
 under that licence and **must not be redistributed**. See the
-sentier-agribalyse `BOOTSTRAP.md` and the ecoinvent EULA.
+{{package_name}} `BOOTSTRAP.md` and the ecoinvent EULA.
 """
+
+
+def _render(template: str, fields: dict[str, str]) -> str:
+    """Fill ``{{name}}`` tokens; fail loudly on an unknown or leftover token."""
+    out = template
+    for name, value in fields.items():
+        out = out.replace("{{" + name + "}}", value)
+    leftover = re.search(r"\{\{[a-z_]+\}\}", out)
+    if leftover is not None:
+        raise KeyError(f"README template token {leftover.group()} has no value")
+    return out
+
+
+def _render_readme(labels: ExportLabels, n_methods: int) -> str:
+    return _render(
+        _README_TEMPLATE,
+        {
+            "system": labels.system,
+            "package_name": labels.package_name,
+            "project_name": labels.project_name,
+            "ecoinvent_version": labels.ecoinvent_version,
+            "ef_version": labels.ef_version,
+            "n_methods": str(n_methods),
+            "methods_word": "method" if n_methods == 1 else "methods",
+        },
+    )
 
 
 @dataclass(frozen=True)
@@ -179,7 +211,11 @@ class MetadataEmitter:
         parity_tolerance: float,
         manifest_extra: dict[str, Any],
         parity: dict[str, Any],
+        labels: ExportLabels | None = None,
     ) -> None:
+        # The labels name the system in the README and manifest; callers that
+        # do not pass them (tests, ad-hoc exports) get the configured defaults.
+        labels = labels or ExportLabels.from_settings(Settings())
         out_root = Path(out_root)
         meta = out_root / "metadata"
         meta.mkdir(parents=True, exist_ok=True)
@@ -199,6 +235,7 @@ class MetadataEmitter:
         self._emit_parity_samples(meta, production_for_col, parity_scores, parity_tolerance)
 
         manifest = {
+            **labels.manifest_fields(),
             **manifest_extra,
             "counts": {
                 "n_activities": int(embedded.technosphere.shape[1]),
@@ -213,7 +250,7 @@ class MetadataEmitter:
         (meta / "methods.json").write_text(json.dumps(methods_json, indent=2))
 
         (out_root / "run_example.py").write_text(_RUN_EXAMPLE)
-        (out_root / "README.md").write_text(_README)
+        (out_root / "README.md").write_text(_render_readme(labels, len(written.method_paths)))
 
     def _emit_products(
         self,

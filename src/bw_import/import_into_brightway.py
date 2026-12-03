@@ -1,4 +1,4 @@
-"""Import the Agribalyse 3.2 x ecoinvent 3.9.1 x EF v3.1 export into Brightway.
+"""Import an Agribalyse x ecoinvent x EF v3.1 export into Brightway.
 
 Run this **inside the Python environment where Brightway (or Activity Browser)
 is installed** — it writes into *your* Brightway data directory using *your*
@@ -41,15 +41,26 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
+from importlib import metadata as _metadata
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+# Names of an export whose manifest carries no ``project_name`` (Agribalyse 3.2
+# exports made before the releases shared one codebase). ``_use_export_names``
+# replaces them with the names the export states.
 _DEFAULT_PROJECT = "agribalyse-ef31"
 _ACTIVITIES_DB = "agribalyse-ef31"
 _BIOSPHERE_DB = "agribalyse-ef31-biosphere"
+# bw2data 4.x runs project updates on open, one of which imports bw2io;
+# bw2io < 0.9 was written for legacy bw2data and fails at import against
+# bw2data 4 (TypeError: '<' not supported between 'str' and 'tuple'). The mix
+# shows up in Activity Browser environments where bw2data was upgraded alone.
+_MIN_BW2IO_FOR_BW2DATA_4 = (0, 9)
+_BW2IO_FIX = 'pip install -U "bw2io>=0.9.3"'
 _DEFAULT_TOLERANCE = 1e-6
 
 _REQUIRED_ACTIVITY_COLUMNS = {
@@ -102,7 +113,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument(
         "--project",
         default=None,
-        help=f"Target bw2data project (default: $BW_PROJECT or '{_DEFAULT_PROJECT}').",
+        help="Target bw2data project (default: $BW_PROJECT, else the name the export states).",
     )
     p.add_argument(
         "--brightway-dir",
@@ -439,9 +450,78 @@ def _ensure_parquet_engine() -> None:
     )
 
 
+def _parse_version(version: object) -> tuple[int, ...]:
+    """Leading integer components of ``"4.7"``, ``"0.9.17"``, ``"4.0.dev1"`` or ``(4, 7)``."""
+    if isinstance(version, tuple):
+        parts: list[int] = []
+        for part in version:
+            if not isinstance(part, int):
+                break
+            parts.append(part)
+        return tuple(parts)
+    parts = []
+    for piece in str(version).split("."):
+        match = re.match(r"\d+", piece)
+        if match is None:
+            break
+        parts.append(int(match.group()))
+    return tuple(parts)
+
+
+def _installed_version(name: str) -> str | None:
+    """Version of an installed distribution WITHOUT importing it; None if absent."""
+    try:
+        return _metadata.version(name)
+    except _metadata.PackageNotFoundError:
+        return None
+
+
+def _bw2io_conflict(bw2data_version: object, bw2io_version: str | None) -> str | None:
+    """Message naming the fix when bw2data >= 4 sits next to bw2io < 0.9, else None."""
+    if bw2io_version is None:
+        return None
+    if _parse_version(bw2data_version)[:1] < (4,):
+        return None
+    if _parse_version(bw2io_version) >= _MIN_BW2IO_FOR_BW2DATA_4:
+        return None
+    bd_label = (
+        bw2data_version
+        if isinstance(bw2data_version, str)
+        else ".".join(str(p) for p in bw2data_version)
+    )
+    return (
+        f"bw2io {bw2io_version} cannot run next to bw2data {bd_label}: bw2data 4 imports "
+        "bw2io while opening a project, and bw2io < 0.9 fails at import against bw2data 4 "
+        "(TypeError: '<' not supported between instances of 'str' and 'tuple'). Upgrade it "
+        f"in this Python environment first:\n    {_BW2IO_FIX}"
+    )
+
+
+def _check_environment(bd) -> None:
+    """Raise a user-actionable error before ``bd.projects.set_current`` can crash."""
+    message = _bw2io_conflict(getattr(bd, "__version__", "0"), _installed_version("bw2io"))
+    if message is not None:
+        raise ImportError_(message)
+
+
+def _use_export_names(bundle_dir: Path) -> None:
+    """Name the project and its two databases after the export being imported."""
+    global _DEFAULT_PROJECT, _ACTIVITIES_DB, _BIOSPHERE_DB
+    manifest_path = bundle_dir / "metadata" / "manifest.json"
+    if not manifest_path.exists():
+        return
+    name = str(json.loads(manifest_path.read_text()).get("project_name") or "").strip()
+    if not name:
+        return
+    _DEFAULT_PROJECT = name
+    _ACTIVITIES_DB = name
+    _BIOSPHERE_DB = f"{name}-biosphere"
+
+
 def _run(args: argparse.Namespace) -> None:
     _ensure_parquet_engine()
     bundle_dir = _resolve_bundle_dir(args)
+    _use_export_names(bundle_dir)
     activities = _load_activities(bundle_dir)
     biosphere = _load_biosphere(bundle_dir)
     methods_index = _load_methods_index(bundle_dir)
@@ -470,6 +550,7 @@ def _run(args: argparse.Namespace) -> None:
             f"(underlying error: {exc})."
         ) from exc
 
+    _check_environment(bd)
     bd.projects.set_current(project)
     # bw2data 4.x exposes projects.dir as a Path; 3.x as a str. Show the parent
     # (the Brightway data root) when we can, else just the project dir.

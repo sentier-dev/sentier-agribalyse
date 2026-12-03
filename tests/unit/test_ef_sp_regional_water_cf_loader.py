@@ -124,12 +124,12 @@ class TestSpRegionalWaterCfLoader:
             is None
         )
 
-    def test_non_iso_regions_keep_full_base_name(self, tmp_path: Path):
-        """SimaPro carries grid-region rows like ``BR-Mid-western grid``
-        and ``Canada without Quebec`` whose trailing tokens aren't
-        recognised ISO/aggregate codes. The loader keeps the full name
-        as the base and emits ``region = ""`` so the row is usable as a
-        non-regional CF fallback but never as a regional override."""
+    def test_ecoinvent_grid_regions_parse_as_regions(self, tmp_path: Path):
+        """Grid-region rows like ``BR-Mid-western grid`` parse into
+        (base, region) since the AGB 4.0 grid-region parser extension —
+        the row becomes a proper regional override for that grid. Names
+        whose trailing token is still unrecognised (``Canada without
+        Quebec``: no ISO2-hyphen prefix) keep the full name as base."""
         cache = _write_fixture(
             tmp_path / "sp.parquet",
             [
@@ -140,8 +140,8 @@ class TestSpRegionalWaterCfLoader:
         df = loader.df
         assert len(df) == 1
         row = df.iloc[0]
-        assert row["base_name"] == "Water, lake, BR-Mid-western grid"
-        assert row["region"] == ""
+        assert row["base_name"] == "Water, lake"
+        assert row["region"] == "BR-Mid-western grid"
 
     def test_empty_method_returns_empty_frame(self, tmp_path: Path):
         cache = _write_fixture(

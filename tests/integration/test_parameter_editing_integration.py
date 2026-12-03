@@ -1,16 +1,22 @@
-"""Integration tests: parameter editing against a real AGB-derived CSV.
+"""Integration tests: parameter editing against a real AGB 4.0-derived CSV.
 
-``tests/fixtures/agb_mini_params.csv`` is the authentic AGB 3.2 export
-header plus one real process (canned tuna, ``EI3CQUNI000025017103472``)
-carrying 22 input parameters and 2 calculated parameters — extracted
-verbatim from ``source/AGB32_final.CSV``. Parsing it through the real
-``bw_simapro_csv`` pins:
+``tests/fixtures/agb_mini_params.csv`` is the authentic AGB 4.0 export
+header (SimaPro 10.2, CSV format 9.0.0) plus two real processes extracted
+verbatim from ``source/AGB40_WO_EI.CSV`` (Etalab-licensed ADEME data):
 
-1. extraction lifts the process-local definitions the brightway dicts drop;
-2. re-evaluation with no overrides reproduces the baked amounts (the
-   engine is the same machinery that baked them);
-3. an override propagates through the calculated-parameter cascade into
-   the exchange amounts with hand-computed expected values.
+* ``TraiEVEA000064241300196`` — "Mushroom, canned, drained, at supermarket",
+  single product; inputs ``Packaging_Weight`` (0.138), ``Transport_km_retail``
+  (150), ``Factor_Losses_at_retail`` (0.005) and eight ``DQI_*``; calculated
+  ``quantity_at_retail_kg = 1/(1-Factor_Losses_at_retail)``; the lorry
+  transport amount is ``Transport_km_retail*(quantity_at_retail_kg+Packaging_Weight)``.
+* ``EI3CQUNI000089459900200`` — mackerel pre-processing, TWO products
+  (multifunctional): input ``yield_fishpreprocessing_kg`` (0.65), calculated
+  ``fish_losses_kg = (1/yield_fishpreprocessing_kg)-1``.
+
+Parsing through the real ``bw_simapro_csv`` pins: extraction lifts the
+process-local definitions and mirrors them onto multifunctional children;
+re-evaluation with no overrides reproduces the baked amounts; an override
+cascades through the calculated parameter into the exchange amounts.
 """
 
 from __future__ import annotations
@@ -22,10 +28,16 @@ import pytest
 
 from transforms.parameter_extraction import ProcessParameterExtractor
 from transforms.parameter_overrides import ParameterOverride
-from transforms.parameter_reevaluator import ParameterReevaluator
+from transforms.parameter_reevaluator import (
+    CalculatedParameterOverrideError,
+    ParameterReevaluator,
+)
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "agb_mini_params.csv"
-PROCESS_CODE = "EI3CQUNI000025017103472"
+MUSHROOM = "TraiEVEA000064241300196"
+MACKEREL = "EI3CQUNI000089459900200"
+Q_RETAIL = 1 / (1 - 0.005)  # quantity_at_retail_kg baseline
+TRANSPORT_BASELINE = 150 * (Q_RETAIL + 0.138)
 
 
 @pytest.fixture(scope="module")
@@ -68,28 +80,58 @@ def parsed(real_bw_simapro_csv):
         write_logs=False,
     )
     bw = spcsv.to_brightway(separate_products=True, shorten_names=True)
-    data = list(bw["processes"]) + list(bw["products"])
-    parameters = ProcessParameterExtractor().extract(spcsv)
+    processes = list(bw["processes"])
+    data = processes + list(bw["products"])
+    parameters = ProcessParameterExtractor().extract(spcsv, bw_processes=processes)
     return data, parameters
+
+
+def _process(data: list[dict], code: str) -> dict:
+    return next(ds for ds in data if ds.get("code") == code)
 
 
 @pytest.mark.integration
 class TestExtraction:
     def test_extracts_input_and_calculated_definitions(self, parsed):
         _, parameters = parsed
-        kinds = {row["kind"] for row in parameters}
-        assert kinds == {"input", "calculated"}
-        assert all(row["process_code"] == PROCESS_CODE for row in parameters)
-        by_original = {row["original_name"]: row for row in parameters}
-        assert by_original["ratio_ingredient1"]["amount"] == pytest.approx(0.67)
-        assert by_original["ratio_ingredient1"]["name"] == "SP_RATIO_INGREDIENT1"
-        assert "SP_RATIO_INGREDIENT1" in by_original["fish_losses_kg"]["formula"]
+        mushroom = [row for row in parameters if row["process_code"] == MUSHROOM]
+        assert {row["kind"] for row in mushroom} == {"input", "calculated"}
+        by_original = {row["original_name"]: row for row in mushroom}
+        assert by_original["Packaging_Weight"]["amount"] == pytest.approx(0.138)
+        assert by_original["Transport_km_retail"]["amount"] == pytest.approx(150)
+        assert by_original["Factor_Losses_at_retail"]["amount"] == pytest.approx(0.005)
+        assert by_original["quantity_at_retail_kg"]["kind"] == "calculated"
+        assert (
+            by_original["Factor_Losses_at_retail"]["name"]
+            in by_original["quantity_at_retail_kg"]["formula"]
+        )
+
+    def test_parent_codes_join_on_identifier(self, parsed):
+        """Every 4.0 process carries a Process identifier, so parents are
+        keyed by it (no uuid4 fallback for these two blocks)."""
+        _, parameters = parsed
+        parents = {row["process_code"] for row in parameters if not row.get("mf_parent_code")}
+        assert {MUSHROOM, MACKEREL} <= parents
+
+    def test_multifunctional_children_get_mirrored_rows(self, parsed):
+        data, parameters = parsed
+        children = [
+            ds
+            for ds in data
+            if ds.get("mf_parent_key") is not None and str(ds["mf_parent_key"][1]) == MACKEREL
+        ]
+        assert children, "the 2-product mackerel block should yield readonly_process children"
+        child_codes = {ds["code"] for ds in children}
+        mirrored = {
+            row["process_code"] for row in parameters if row.get("mf_parent_code") == MACKEREL
+        }
+        assert child_codes <= mirrored
 
     def test_exchange_formulas_survive_the_parse(self, parsed):
         data, _ = parsed
-        process = next(ds for ds in data if ds.get("code") == PROCESS_CODE)
-        with_formula = [e for e in process["exchanges"] if e.get("formula")]
-        assert len(with_formula) == 7
+        with_formula = [e for e in _process(data, MUSHROOM)["exchanges"] if e.get("formula")]
+        # mushroom input (quantity_at_retail_kg) + lorry transport
+        assert len(with_formula) == 2
 
 
 @pytest.mark.integration
@@ -104,36 +146,50 @@ class TestReevaluationEquivalence:
         engine is bit-equivalent to the machinery that baked the amounts."""
         data, parameters = parsed
         result = ParameterReevaluator(parameters=parameters).reevaluate(
-            data, [ParameterOverride("ratio_ingredient1", "*", 0.67)]
+            data, [ParameterOverride("Packaging_Weight", "*", 0.138)]
         )
         assert result.changes == ()
 
 
 @pytest.mark.integration
 class TestOverrideEffect:
-    def test_override_cascades_into_exchanges(self, parsed):
+    def test_packaging_weight_override_reaches_transport(self, parsed):
         data, parameters = parsed
         result = ParameterReevaluator(parameters=parameters).reevaluate(
-            data, [ParameterOverride("ratio_ingredient1", "*", 0.5)]
+            data, [ParameterOverride("Packaging_Weight", MUSHROOM, 0.03)]
         )
         by_name = {c.exchange_name: c for c in result.changes}
-        # tuna input = ratio * yield_filling(1.02) * yield_fishpreparation(1.76)
-        tuna = next(v for k, v in by_name.items() if "tuna" in k.lower())
-        assert tuna.new_amount == pytest.approx(0.5 * 1.02 * 1.76)
-        # fish_losses_kg = ratio*1.02*1.76 - ratio  (calculated parameter)
-        losses = next(v for k, v in by_name.items() if "Food waste" in k)
-        assert losses.new_amount == pytest.approx(0.5 * 1.02 * 1.76 - 0.5)
-        # Baseline untouched.
-        process = next(ds for ds in data if ds.get("code") == PROCESS_CODE)
-        tuna_baseline = next(
-            e for e in process["exchanges"] if "tuna" in str(e.get("name", "")).lower()
+        transport = next(v for k, v in by_name.items() if "lorry" in k.lower())
+        assert transport.new_amount == pytest.approx(150 * (Q_RETAIL + 0.03))
+        baseline = next(
+            e
+            for e in _process(data, MUSHROOM)["exchanges"]
+            if "lorry" in str(e.get("name", "")).lower()
         )
-        assert tuna_baseline["amount"] == pytest.approx(1.202784)
+        assert baseline["amount"] == pytest.approx(TRANSPORT_BASELINE)
+
+    def test_losses_override_cascades_through_calculated_parameter(self, parsed):
+        data, parameters = parsed
+        result = ParameterReevaluator(parameters=parameters).reevaluate(
+            data, [ParameterOverride("Factor_Losses_at_retail", "*", 0.1)]
+        )
+        by_name = {c.exchange_name: c for c in result.changes}
+        mushroom_in = next(v for k, v in by_name.items() if "at distribution" in k)
+        assert mushroom_in.new_amount == pytest.approx(1 / 0.9)
+        transport = next(v for k, v in by_name.items() if "lorry" in k.lower())
+        assert transport.new_amount == pytest.approx(150 * (1 / 0.9 + 0.138))
 
     def test_dqi_override_warns_and_changes_nothing(self, parsed):
         data, parameters = parsed
         result = ParameterReevaluator(parameters=parameters).reevaluate(
-            data, [ParameterOverride("DQI_P_Processing", "*", 5.0)]
+            data, [ParameterOverride("DQI_P_Retail_water_energy_transport", "*", 5.0)]
         )
         assert result.changes == ()
         assert any("no score effect" in w for w in result.warnings)
+
+    def test_calculated_parameter_is_refused(self, parsed):
+        data, parameters = parsed
+        with pytest.raises(CalculatedParameterOverrideError):
+            ParameterReevaluator(parameters=parameters).reevaluate(
+                data, [ParameterOverride("quantity_at_retail_kg", "*", 2.0)]
+            )
