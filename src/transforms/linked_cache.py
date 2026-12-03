@@ -50,11 +50,14 @@ class LinkedSpCache:
 
     # Bump when the pickled payload's expected shape changes so old caches
     # fail loudly instead of mis-replaying.
-    # 2: a biosphere target named without a code is linked in the
+    # Each change in flight takes its own number (2: stable codes, 3: biosphere
+    # sub-compartment, 4: rebuilt-recipe source), so two of them merged one
+    # after the other conflict on this line instead of sharing a version.
+    # 3: a biosphere target named without a code is linked in the
     # exchange's own sub-compartment (``pick_for_sub_compartment``). A
     # version-1 cache holds the links of the old resolution; replayed, the
     # fast path would score them.
-    SCHEMA_VERSION: ClassVar[int] = 2
+    SCHEMA_VERSION: ClassVar[int] = 3
 
     @property
     def _log(self) -> Any:
