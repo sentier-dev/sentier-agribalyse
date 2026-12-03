@@ -1191,20 +1191,25 @@ class TestSimaProImporter:
         SimaProImporter(settings=settings).load()
         assert len(_PARSE_CALLS) == 1
 
+    @pytest.mark.parametrize("version", ["3.2", "4.0"])
     @pytest.mark.parametrize("scheme", [None, StableCodeAssigner.SCHEME + 1])
-    def test_cache_of_another_code_scheme_is_stale(self, settings, monkeypatch, scheme):
+    def test_cache_of_another_code_scheme_is_stale(self, settings, monkeypatch, scheme, version):
         """A pickle parsed before the codes were derived from content (no
         ``code_scheme``), or under another derivation, holds codes no fresh
-        parse gives: it is re-parsed, never mixed with the stable ones."""
+        parse gives: it is re-parsed, never mixed with the stable ones. The
+        pickle carries the stamp of the current CSV, so only the scheme can
+        make it stale."""
         import pickle
 
-        from transforms import sp_csv_parser
+        from transforms import AgribalyseCsvSource, sp_csv_parser
 
+        settings = settings.with_agribalyse(version)
         path = settings.paths.agribalyse_csv
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"fake csv contents")
 
         old = _RandomCodesRecordedParse(data=[{"name": "OLD", "code": "0" * 32}])
+        old.csv_stamp = AgribalyseCsvSource(settings=settings).stamp()
         if scheme is not None:
             old.code_scheme = scheme
         cache = settings.paths.importer_cache_pkl
