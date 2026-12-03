@@ -2075,3 +2075,116 @@ class TestStatsCarryTierBuckets:
         ]
         stats = m.match(sp_data)
         assert stats.by_tier[Tier.CURATED_TARGETED] == 1
+
+
+class TestBiosphere3Canonicalisation:
+    """A switch of the release: on for Agribalyse 4.0, off for 3.2."""
+
+    @pytest.fixture
+    def settings(self, settings):
+        return settings.with_agribalyse("4.0")
+
+    def test_biosphere3_target_is_rewritten_to_the_configured_db_when_the_code_exists_there(
+        self, settings, tmp_path
+    ):
+        """Method CFs are keyed on the configured ecoinvent biosphere DB.
+        A curated/LLM/name-resolved target that lands on ``biosphere3`` with
+        a UUID the configured DB also carries must link to the configured
+        DB, otherwise the flow sits in the matrix uncharacterised (2026-09-09:
+        the R-404a refrigerant emissions of every chilled/frozen product,
+        crude oil and brown coal resources — 123 dead rows, 97 with a 3.11
+        twin)."""
+        code = "5253e322-7de5-42aa-9167-daf22ff44031"
+        df = make_mappings_biosphere_df(
+            [
+                {
+                    "source_name": "Ethane, 1,1,1-trifluoro-, HFC-143a",
+                    "source_top_bucket": Bucket.AIR,
+                    "target_db": "biosphere3",
+                    "target_code": code,
+                    "target_unit": "kg",
+                    "priority_tier": Tier.CURATED_TARGETED,
+                }
+            ]
+        )
+        catalog = make_bio_catalog(
+            [
+                BioFlowRef(
+                    db="biosphere3",
+                    code=code,
+                    name="Ethane, 1,1,1-trifluoro-, HFC-143a",
+                    unit="kg",
+                    bucket=Bucket.AIR,
+                ),
+                BioFlowRef(
+                    db=settings.resolved_biosphere_db_name,
+                    code=code,
+                    name="1,1,1-Trifluoroethane",
+                    unit="kg",
+                    bucket=Bucket.AIR,
+                ),
+            ]
+        )
+        m = _matcher(
+            settings,
+            tmp_path,
+            registry=make_registry(settings, mappings_biosphere=df),
+            catalog=catalog,
+        )
+        sp_data = [
+            make_dataset(
+                "P",
+                exchanges=[
+                    make_exchange(
+                        type="biosphere",
+                        name="Ethane, 1,1,1-trifluoro-, HFC-143a",
+                        unit="kg",
+                        categories=("air",),
+                    )
+                ],
+            )
+        ]
+        m.match(sp_data)
+        assert sp_data[0]["exchanges"][0]["input"] == (settings.resolved_biosphere_db_name, code)
+
+    def test_biosphere3_target_stays_when_the_configured_db_lacks_the_code(
+        self, settings, tmp_path
+    ):
+        code = "only-in-bio3"
+        df = make_mappings_biosphere_df(
+            [
+                {
+                    "source_name": "Legacy flow",
+                    "source_top_bucket": Bucket.AIR,
+                    "target_db": "biosphere3",
+                    "target_code": code,
+                    "target_unit": "kg",
+                    "priority_tier": Tier.CURATED_TARGETED,
+                }
+            ]
+        )
+        catalog = make_bio_catalog(
+            [
+                BioFlowRef(
+                    db="biosphere3", code=code, name="Legacy flow", unit="kg", bucket=Bucket.AIR
+                )
+            ]
+        )
+        m = _matcher(
+            settings,
+            tmp_path,
+            registry=make_registry(settings, mappings_biosphere=df),
+            catalog=catalog,
+        )
+        sp_data = [
+            make_dataset(
+                "P",
+                exchanges=[
+                    make_exchange(
+                        type="biosphere", name="Legacy flow", unit="kg", categories=("air",)
+                    )
+                ],
+            )
+        ]
+        m.match(sp_data)
+        assert sp_data[0]["exchanges"][0]["input"] == ("biosphere3", code)

@@ -6,9 +6,10 @@ well below the method's natural scale (default: 1 % of the median
 up to four-digit values that reflect numerical noise rather than
 calibration error — e.g. ``Tap water cc_luc = +5631 %`` after the
 multi-output waste-treatment fix. This class detects those cells and
-zeros all four entries (``computed_*``, ``reference_*``, ``diff_abs``,
-``diff_pct``) so the backtest dashboard surfaces only meaningful
-discrepancies.
+zeros the ``diff_abs`` / ``diff_pct`` cells (0 = 0 at method scale) so
+the backtest dashboard surfaces only meaningful discrepancies. The
+scores themselves are left untouched so downstream views (absolute
+emissions, vs-EVEA) keep the real values.
 """
 
 from __future__ import annotations
@@ -55,7 +56,10 @@ class NearZeroFloor:
         diff_abs: MutableMapping[str, pd.Series],
         diff_pct: MutableMapping[str, pd.Series],
     ) -> dict[str, int]:
-        """Mutate ``scores_df`` and the diff maps in place; return zeroed counts."""
+        """Zero the near-zero cells of the diff maps in place; return zeroed counts.
+
+        ``scores_df`` is read, never written.
+        """
         counts: dict[str, int] = {}
         for short, thr in self.thresholds.items():
             counts[short] = 0
@@ -73,8 +77,9 @@ class NearZeroFloor:
             counts[short] = n
             if n == 0:
                 continue
-            scores_df.loc[mask, ccol] = 0.0
-            scores_df.loc[mask, rcol] = 0.0
+            # Only the DIFFS are floored (0 = 0 at method scale). The scores
+            # themselves stay intact: the emission and vs-EVEA views read
+            # ``computed_*`` and must see the real (tiny) values.
             if short in diff_abs:
                 diff_abs[short] = diff_abs[short].mask(mask, 0.0)
             if short in diff_pct:

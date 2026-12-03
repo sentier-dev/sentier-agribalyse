@@ -191,6 +191,39 @@ class TestNativeLciaScorerEndToEnd:
         assert results[("agb", "wheat")].scores == {("ef", "climate"): pytest.approx(2.0)}
         assert results[("agb", "wheat")].skip_reason is None
 
+    def test_pardiso_requested_but_missing_warns_and_falls_back(self, monkeypatch):
+        sp_data = [
+            _activity(
+                "agb",
+                "wheat",
+                "wheat",
+                exchanges=[
+                    {
+                        "type": "production",
+                        "input": ("agb", "wheat-product"),
+                        "amount": 1.0,
+                    },
+                    {
+                        "type": "biosphere",
+                        "input": ("bio3", "co2"),
+                        "amount": 2.0,
+                    },
+                ],
+            )
+        ]
+        frame = ExchangeFrameBuilder().from_sp_data(sp_data)
+        co2_id = ExchangeFrameBuilder.flow_id_for(("bio3", "co2"))
+        cfs = {("ef", "climate"): pd.DataFrame({"flow_id": [co2_id], "cf": [1.0]})}
+        package = ScoringPackageBuilder().build(frame, cfs)
+        monkeypatch.setattr("scoring.native_scorer._pypardiso_spsolve", None)
+
+        scorer = NativeLciaScorer(package=package, use_pardiso=True)
+        product_id = ExchangeFrameBuilder.flow_id_for(("agb", "wheat-product"))
+        with pytest.warns(RuntimeWarning, match="pypardiso"):
+            results = scorer.score([(("agb", "wheat"), product_id)], [("ef", "climate")])
+
+        assert results[("agb", "wheat")].scores == {("ef", "climate"): pytest.approx(2.0)}
+
     def test_unknown_method_raises_early(self):
         sp_data = [
             _activity(

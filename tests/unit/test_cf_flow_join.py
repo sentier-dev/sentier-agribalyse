@@ -257,9 +257,7 @@ class TestSimaProCfIndex:
         assert match.compartment == "Air"
         assert match.sub_compartment == "(unspecified)"
 
-    def test_synonym_match_reports_canonical_simapro_name(
-        self, sp_index: SimaProCfIndex
-    ) -> None:
+    def test_synonym_match_reports_canonical_simapro_name(self, sp_index: SimaProCfIndex) -> None:
         # Matched via synonym "Bromomethane" → identity is the SP canonical
         # name, not the synonym used to find it.
         match = sp_index.lookup(

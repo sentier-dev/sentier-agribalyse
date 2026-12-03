@@ -133,6 +133,18 @@ class TestScoreDecomposer:
         assert result.score == pytest.approx(4.5)
         assert result.flow_contributions["contribution"].sum() == pytest.approx(4.5)
 
+    def test_pardiso_requested_but_missing_warns_and_falls_back(self, monkeypatch):
+        package, pc, bio, method = self._wheat_steel_package()
+        monkeypatch.setattr("scoring.decomposer._PyPardisoSolver", None)
+        d = ScoreDecomposer(
+            package=package, product_catalog=pc, biosphere_catalog=bio, use_pardiso=True
+        )
+
+        with pytest.warns(RuntimeWarning, match="pypardiso"):
+            result = d.decompose(("agb", "wheat"), method)
+
+        assert result.score == pytest.approx(4.5)
+
     def test_score_equals_sum_of_activity_contributions(self):
         package, pc, bio, method = self._wheat_steel_package()
         d = ScoreDecomposer(

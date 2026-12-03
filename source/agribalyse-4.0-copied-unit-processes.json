@@ -1,0 +1,8 @@
+{
+ "name": "agribalyse-4.0-copied-unit-processes",
+ "description": "SimaPro names of the 'Copied from Ecoinvent' blocks of type 'Unit process' removed from the ADEME export. Names only, no exchange and no amount. Inside the Agribalyse library these unit processes draw ADEME's 'Adapted from Ecoinvent' datasets; the pipeline rebuilds them from the user's own ecoinvent snapshot so the adaptations stay connected.",
+ "names": [
+  "Combustion diesel (from data :Transport, freight, inland waterways, barge {RER}| processing | Cut-off, U - Copied from Ecoinvent) U",
+  "Combustion essence (From data : Transport, passenger car, large size, petrol, EURO 4 {RER}| transport, passenger car, large size, petrol, EURO 4 | Cut-off, U - Copied from Ecoinvent) U"
+ ]
+}

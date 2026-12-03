@@ -28,7 +28,7 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-ARCHIVE = "source/AGB32_ecoinvent_free.CSV.xz"
+ARCHIVE = "source/AGB40_ecoinvent_free.CSV.xz"
 
 
 def _archive(product: str, *, section: str = "Products", inputs: str = "") -> bytes:
@@ -55,7 +55,7 @@ def _stage(repo: Path, relative: str, *, force: bool = False, content: bytes = b
 
 
 class TestGuard:
-    @pytest.mark.parametrize("name", ["AGB32_final.CSV", "another_export.CSV", "export.csv"])
+    @pytest.mark.parametrize("name", ["AGB40_WO_EI.CSV", "another_export.CSV", "export.csv"])
     def test_blocks_a_force_staged_simapro_export(self, repo, name):
         _stage(repo, f"source/{name}", force=True)
 
@@ -66,7 +66,7 @@ class TestGuard:
 
     def test_allows_the_stripped_archive_and_its_manifest(self, repo):
         _stage(repo, ARCHIVE, content=_archive("Wheat flour {FR}| production | Cut-off, U"))
-        _stage(repo, "source/agribalyse-3.2-stripped-ecoinvent-processes.json")
+        _stage(repo, "source/agribalyse-4.0-stripped-ecoinvent-processes.json")
 
         assert _guard(repo).returncode == 0
 
@@ -86,7 +86,7 @@ class TestGuard:
         result = _guard(repo)
 
         assert result.returncode == 1
-        assert "AGB32_ecoinvent_free.CSV.xz" in result.stderr
+        assert "AGB40_ecoinvent_free.CSV.xz" in result.stderr
 
     def test_an_input_line_naming_an_ecoinvent_dataset_is_not_a_block(self, repo):
         content = _archive(
@@ -105,7 +105,13 @@ class TestGuard:
 
 class TestGitignore:
     @pytest.mark.parametrize(
-        "name", ["AGB32_final.CSV", "another_export.CSV", "harmonised-flows-simple.json.gz"]
+        "name",
+        [
+            "AGB40_WO_EI.CSV",
+            "AGB32_final.CSV",
+            "another_export.CSV",
+            "harmonised-flows-simple.json.gz",
+        ],
     )
     def test_local_only_inputs_are_ignored(self, repo, name):
         result = subprocess.run(["git", "check-ignore", "-q", f"source/{name}"], cwd=repo)
@@ -115,20 +121,25 @@ class TestGitignore:
     @pytest.mark.parametrize(
         "path",
         [
-            "dashboard/backtest_pass1.csv",
-            "dashboard/run_report.json",
-            "dashboard/cf_comparison.csv",
-            "registry/registry.meta.json",
-            "registry/mappings_biosphere.parquet",
-            "to_review/mappings_comparison.xlsx",
-            "unlinked/biosphere_unlinked.xlsx",
-            "unlinked/technosphere_unlinked.json",
-            "cache/bootstrap-brightway/projects.db",
-            "source/ecoinvent-3.9.1-cutoff-exchanges.parquet",
-            "source/ecoinvent-3.9.1-cutoff-activities.json",
-            "source/ecoinvent-3.9.1-biosphere-flows.json",
+            "dashboard/3.2/backtest_pass1.csv",
+            "dashboard/4.0/run_report.json",
+            "dashboard/3.2/cf_comparison.csv",
+            "registry/4.0/registry.meta.json",
+            "registry/3.2/mappings_biosphere.parquet",
+            "registry/4.0/method_cfs/_index.json",
+            "dashboard/4.0/emissions.csv",
+            "dashboard/4.0/backtest/scores.parquet",
+            "to_review/4.0/mappings_comparison.xlsx",
+            "unlinked/3.2/biosphere_unlinked.xlsx",
+            "unlinked/4.0/technosphere_unlinked.json",
+            "cache/3.2/bootstrap-brightway/projects.db",
+            "source/ecoinvent-3.11-cutoff-exchanges.parquet",
+            "source/ecoinvent-3.11-cutoff-activities.json",
+            "source/ecoinvent-3.11-biosphere-flows.json",
             "source/ef-v31-methods.json",
-            "bw_package/README.md",
+            "source/ecoinvent-3.11-ef-v31-methods.json",
+            "source/agribalyse-4.0-parameter-overrides.csv",
+            "bw_package/4.0/README.md",
         ],
     )
     def test_everything_a_run_writes_is_ignored(self, repo, path):
@@ -139,9 +150,10 @@ class TestGitignore:
     @pytest.mark.parametrize(
         "path",
         [
-            "dashboard/backtest_dashboard.html",
-            "dashboard/outlier_reasons.json",
-            "dashboard/.gitkeep",
+            "dashboard/3.2/backtest_dashboard.html",
+            "dashboard/4.0/backtest_dashboard.html",
+            "dashboard/3.2/outlier_reasons.json",
+            "dashboard/react.min.js",
             "to_review/.gitkeep",
             "unlinked/.gitkeep",
         ],
@@ -153,7 +165,12 @@ class TestGitignore:
 
     @pytest.mark.parametrize(
         "name",
-        ["AGB32_ecoinvent_free.CSV.xz", "agribalyse-3.2-stripped-ecoinvent-processes.json"],
+        [
+            "AGB40_ecoinvent_free.CSV.xz",
+            "AGB32_ecoinvent_free.CSV.xz",
+            "agribalyse-4.0-stripped-ecoinvent-processes.json",
+            "agribalyse-3.2-stripped-ecoinvent-processes.json",
+        ],
     )
     def test_shipped_files_are_not_ignored(self, repo, name):
         result = subprocess.run(["git", "check-ignore", "-q", f"source/{name}"], cwd=repo)
