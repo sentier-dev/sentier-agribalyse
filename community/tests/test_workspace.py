@@ -489,7 +489,10 @@ class Site(unittest.TestCase):
         self.assertIn("210 processes", html)
         run = json.loads((self.out / "api/v1/last-run.json").read_text())
         water = next(step for step in run["diagnostics"]["steps"] if step["id"] == "water")
-        self.assertTrue(water["link"].endswith("/before-after.html#water-use-gap"))
+        # The study on the site's own address: a copy of the site elsewhere is not its home,
+        # and a new address in site/config.json fails here until the record follows it.
+        site_url = json.loads((ROOT / "site/config.json").read_text())["site_url"]
+        self.assertEqual(water["link"], site_url.rstrip("/") + "/before-after.html#water-use-gap")
 
     def test_published_reference_covers_the_catalogue_and_uses_the_step_indicator_ids(self):
         ref = json.loads((self.out / "assets/ademe-reference.json").read_text())

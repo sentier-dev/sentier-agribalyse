@@ -257,7 +257,7 @@
     "public_scores": {
       "file": "food-scores.json",
       "sha256": "36790bbadc25b30838158dc1284a9464915151ffc9e5caf1d5dc14b470ac1b9b",
-      "chain_sha256": "e5cf5c98887cb39b99de09093643c28b12868f273affea8adeb61ab4ebdde161",
+      "chain_sha256": "ebb46e9c682dcf3ef0f22e4acf05cd9750183e1d7ee329a5fc08cb1f4d52a29c",
       "note": "site/water-use.md"
     },
     "scores_download_url": "https://github.com/mklarmann/sentier-agribalyse/releases/download/agribalyse-3.2-review-2026-11-19/food-comparison.csv"

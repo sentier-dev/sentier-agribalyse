@@ -992,7 +992,7 @@
     "about": "Score water withdrawals and returns using regional and compartment-specific EF 3.1 factors.",
     "kind": "build change",
     "explained": true,
-    "link": "https://mklarmann.github.io/sentier-agribalyse/before-after.html#water-use-gap",
+    "link": "https://sentier-dev.github.io/sentier-agribalyse/before-after.html#water-use-gap",
     "claim": null,
     "tolerance": {
      "value": 1e-06,

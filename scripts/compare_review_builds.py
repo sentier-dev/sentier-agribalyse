@@ -11,6 +11,7 @@ import json
 import math
 import subprocess
 from pathlib import Path
+from urllib.parse import urljoin
 
 import pandas as pd
 from sentier_diagnostics import chain, page, rule
@@ -39,6 +40,13 @@ STATES = [
         "Apply the remaining import, coverage, reconstruction and export changes together.",
     ),
 ]
+
+# A step link must be an https address (sentier-diagnostics draws no other), so the water
+# step leads to the study on the site's own address, never to a copy elsewhere.
+WATER_STUDY = urljoin(
+    json.loads((Path(__file__).resolve().parents[1] / "site/config.json").read_text(encoding="utf-8"))["site_url"],
+    "before-after.html#water-use-gap",
+)
 
 
 def load(tree):
@@ -183,7 +191,7 @@ def main():
                 kind="reproduction" if reproduction else "build change",
                 about=about,
                 explained=not reproduction and key != "integrated",
-                link="https://mklarmann.github.io/sentier-agribalyse/before-after.html#water-use-gap" if key == "water" else None,
+                link=WATER_STUDY if key == "water" else None,
                 tolerance=chain.tolerance(
                     0.05 if reproduction else 1e-6,
                     basis="declared",
