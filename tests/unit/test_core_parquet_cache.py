@@ -24,7 +24,7 @@ class TestParquetPathDerivation:
         assert target == tmp_path / "wb.parquet"
 
     def test_explicit_cache_dir_redirects_output(self, tmp_path: Path):
-        cache_dir = tmp_path / "cache"
+        cache_dir = tmp_path / "cache" / "3.2"
         cache = ParquetCache(cache_dir=cache_dir)
         target = cache.parquet_path_for(tmp_path / "wb.xlsx")
         assert target == cache_dir / "wb.parquet"
@@ -50,7 +50,7 @@ class TestReadExcelHitMissBehavior:
         return path
 
     def test_first_read_writes_parquet_cache(self, workbook: Path, tmp_path: Path):
-        cache_dir = tmp_path / "cache"
+        cache_dir = tmp_path / "cache" / "3.2"
         cache = ParquetCache(cache_dir=cache_dir)
         df = cache.read_excel(workbook)
         assert list(df.columns) == ["a", "b"]
@@ -59,7 +59,7 @@ class TestReadExcelHitMissBehavior:
     def test_second_read_serves_from_cache_when_xlsx_unchanged(
         self, workbook: Path, tmp_path: Path, monkeypatch
     ):
-        cache_dir = tmp_path / "cache"
+        cache_dir = tmp_path / "cache" / "3.2"
         cache = ParquetCache(cache_dir=cache_dir)
         cache.read_excel(workbook)
         # Tamper with the parquet so we can detect a re-parse vs. a reuse.
@@ -73,7 +73,7 @@ class TestReadExcelHitMissBehavior:
         assert df["b"].tolist() == ["sentinel"]  # served from parquet, not xlsx
 
     def test_cache_invalidates_when_xlsx_is_newer(self, workbook: Path, tmp_path: Path):
-        cache_dir = tmp_path / "cache"
+        cache_dir = tmp_path / "cache" / "3.2"
         cache = ParquetCache(cache_dir=cache_dir)
         cache.read_excel(workbook)
 
@@ -88,7 +88,7 @@ class TestReadExcelHitMissBehavior:
         assert df["a"].tolist() == [1, 2, 3]
 
     def test_force_rebuild_bypasses_cache_even_if_fresh(self, workbook: Path, tmp_path: Path):
-        cache_dir = tmp_path / "cache"
+        cache_dir = tmp_path / "cache" / "3.2"
         cache = ParquetCache(cache_dir=cache_dir)
         cache.read_excel(workbook)
         parquet = cache_dir / "wb.parquet"
@@ -108,13 +108,13 @@ class TestReadExcelHitMissBehavior:
             pd.DataFrame({"a": [1]}).to_excel(w, sheet_name="One", index=False)
             pd.DataFrame({"b": [2]}).to_excel(w, sheet_name="Two", index=False)
 
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         df_one = cache.read_excel(path, sheet_name="One")
         df_two = cache.read_excel(path, sheet_name="Two")
         assert list(df_one.columns) == ["a"]
         assert list(df_two.columns) == ["b"]
-        assert (tmp_path / "cache" / "wb__One.parquet").exists()
-        assert (tmp_path / "cache" / "wb__Two.parquet").exists()
+        assert (tmp_path / "cache" / "3.2" / "wb__One.parquet").exists()
+        assert (tmp_path / "cache" / "3.2" / "wb__Two.parquet").exists()
 
     def test_read_excel_creates_cache_parent_dir(self, workbook: Path, tmp_path: Path):
         cache_dir = tmp_path / "deep" / "nested" / "cache"
@@ -123,7 +123,7 @@ class TestReadExcelHitMissBehavior:
         assert (cache_dir / "wb.parquet").exists()
 
     def test_missing_xlsx_raises_filesystem_error(self, tmp_path: Path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         with pytest.raises(FileNotFoundError):
             cache.read_excel(tmp_path / "ghost.xlsx")
 

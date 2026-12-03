@@ -37,7 +37,7 @@ class BuildSkeletonCli(BaseCli):
 
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
-        p = argparse.ArgumentParser(prog=cls.PROG, description=cls.DESCRIPTION)
+        p = super().parser()
         p.add_argument(
             "--content-hash",
             required=True,

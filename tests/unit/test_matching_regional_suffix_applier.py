@@ -26,6 +26,30 @@ class TestRegionalSuffixApplier:
         )
         assert stats.n_rewritten == 1
 
+    def test_rewrites_ecoinvent_3_11_biosphere_flow(self):
+        """The db allowlist is ecoinvent-version-agnostic: the 4.0 pipeline
+        links water flows against ecoinvent-3.11-biosphere and they must
+        get the synthetic region code (regression: hardcoded 3.9.1 list
+        left n_rewritten=0 in the first 4.0 link runs)."""
+        sp_data = [
+            {
+                "name": "P",
+                "exchanges": [
+                    {
+                        "type": "biosphere",
+                        "name": "Water, well, GP",
+                        "input": ("ecoinvent-3.11-biosphere", "water-well-uuid"),
+                    }
+                ],
+            }
+        ]
+        stats = RegionalSuffixApplier().apply(sp_data)
+        assert sp_data[0]["exchanges"][0]["input"] == (
+            "ecoinvent-3.11-biosphere",
+            "water-well-uuid@GP",
+        )
+        assert stats.n_rewritten == 1
+
     def test_pre_flowmap_snapshot_preferred_when_present(self):
         """The flowmap rewrites ``exc.name`` to the canonical bio3
         spelling. The snapshot field carries the original regional

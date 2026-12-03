@@ -122,7 +122,7 @@ class EcoinventMetadataSnapshotter:
                 "cas": node.get("CAS number"),
                 "synonyms": list(node.get("synonyms") or ()),
             }
-            for node in self.bd.Database(self.settings.biosphere_db_name)
+            for node in self.bd.Database(self.settings.resolved_biosphere_db_name)
         ]
         return sorted(rows, key=lambda r: r["code"])
 

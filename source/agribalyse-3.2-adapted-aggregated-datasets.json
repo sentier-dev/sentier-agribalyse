@@ -1,0 +1,435 @@
+{
+ "name": "agribalyse-3.2-adapted-aggregated-datasets",
+ "description": "The 22 'Adapted from Ecoinvent' datasets that Agribalyse 3.2 holds as aggregated inventories (Type: System). An aggregated block has no inputs to compare with ecoinvent, so each entry states ADEME's adaptation, as ADEME describes it in the export, in terms of the inputs of the ecoinvent activity it starts from: 'source' is that activity, 'repoint' draws every input of a reference product from another ecoinvent activity, 'remove' drops the inputs of a reference product, 'remove_flows' drops an elementary flow, 'set' gives an input ADEME's amount. No ecoinvent amount is written here. dds-derive-adaptations expands the entries against the ecoinvent snapshot into source/agribalyse-3.2-adapted-processes.json. 'note' is ADEME's statement and, where it applies, what the rebuilt dataset does not reproduce.",
+ "entries": [
+  {
+   "identifier": "EI3CQUNI000025017101852",
+   "name": "Blow moulding {FR}| blow moulding | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "blow moulding",
+    "location": "RER"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market for electricity, medium voltage",
+      "location": "FR"
+     }
+    },
+    {
+     "reference_product": "waste plastic, mixture",
+     "to": {
+      "name": "market for waste plastic, mixture",
+      "location": "FR"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): electricity, medium voltage {FR}; water cooling and water emissions {FR}; waste plastic, mixture {FR}. The regional water flows are not reproduced: the rebuilt dataset keeps ecoinvent's water flows."
+  },
+  {
+   "identifier": "EI3CQUNI000025017101853",
+   "name": "Calendering, rigid sheets {FR}| calendering, rigid sheets | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "calendering, rigid sheets",
+    "location": "RER"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market for electricity, medium voltage",
+      "location": "FR"
+     }
+    },
+    {
+     "reference_product": "waste polyvinylchloride",
+     "to": {
+      "name": "market for waste polyvinylchloride",
+      "location": "FR"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): electricity, medium voltage {FR}; water cooling and water emissions {FR}; waste polyvinylchloride {FR}. The regional water flows are not reproduced: the rebuilt dataset keeps ecoinvent's water flows."
+  },
+  {
+   "identifier": "EI3CQUNI000025017101873",
+   "name": "Extrusion, plastic film {FR}| extrusion, plastic film | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "extrusion, plastic film",
+    "location": "RER"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market for electricity, medium voltage",
+      "location": "FR"
+     }
+    },
+    {
+     "reference_product": "waste plastic, mixture",
+     "to": {
+      "name": "market for waste plastic, mixture",
+      "location": "FR"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): electricity, medium voltage {FR}; water cooling and water emissions {FR}; waste plastic, mixture {FR}. The regional water flows are not reproduced: the rebuilt dataset keeps ecoinvent's water flows."
+  },
+  {
+   "identifier": "EI3CQUNI000025017101877",
+   "name": "Injection moulding {FR}| injection moulding | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "injection moulding",
+    "location": "RER"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market for electricity, medium voltage",
+      "location": "FR"
+     }
+    },
+    {
+     "reference_product": "waste plastic, mixture",
+     "to": {
+      "name": "market for waste plastic, mixture",
+      "location": "FR"
+     }
+    },
+    {
+     "reference_product": "municipal solid waste",
+     "to": {
+      "name": "market for municipal solid waste",
+      "location": "FR"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): electricity, medium voltage {FR}; water cooling and water emissions {FR}; waste plastic mixture and municipal solid waste {FR}. The regional water flows are not reproduced: the rebuilt dataset keeps ecoinvent's water flows."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103295",
+   "name": "Polymer foaming {FR} | polymer foaming | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "polymer foaming",
+    "location": "RER"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market for electricity, medium voltage",
+      "location": "FR"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): electricity, medium voltage {FR}; water cooling and water emissions {FR}. The regional water flows are not reproduced."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103314",
+   "name": "Stretch blow moulding {FR}| stretch blow moulding | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "stretch blow moulding",
+    "location": "RER"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market for electricity, medium voltage",
+      "location": "FR"
+     }
+    },
+    {
+     "reference_product": "waste plastic, mixture",
+     "to": {
+      "name": "market for waste plastic, mixture",
+      "location": "FR"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): electricity, medium voltage {FR}; water cooling and water emissions {FR}; waste plastic, mixture {FR}. The regional water flows are not reproduced: the rebuilt dataset keeps ecoinvent's water flows."
+  },
+  {
+   "identifier": "EI3CQUNI000025017101872",
+   "name": "Extrusion, co-extrusion {RER}| extrusion, co-extrusion of plastic sheets | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "extrusion, co-extrusion of plastic sheets",
+    "location": "FR"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market group for electricity, medium voltage",
+      "location": "RER"
+     }
+    },
+    {
+     "reference_product": "waste plastic, mixture",
+     "to": {
+      "name": "market group for waste plastic, mixture",
+      "location": "RER"
+     },
+     "markets_only": true
+    }
+   ],
+   "note": "PACK AGB project (2023): made from the {FR} dataset with electricity, medium voltage {RER} and waste plastic mixture {RER}."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103318",
+   "name": "Thermoforming of plastic sheets {RER}| thermoforming of plastic sheets | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "thermoforming of plastic sheets",
+    "location": "FR"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market group for electricity, medium voltage",
+      "location": "RER"
+     }
+    },
+    {
+     "reference_product": "waste plastic, mixture",
+     "to": {
+      "name": "market group for waste plastic, mixture",
+      "location": "RER"
+     },
+     "markets_only": true
+    },
+    {
+     "reference_product": "waste graphical paper",
+     "to": {
+      "name": "market group for waste graphical paper",
+      "location": "RER"
+     }
+    },
+    {
+     "reference_product": "waste polypropylene",
+     "to": {
+      "name": "market group for waste polypropylene",
+      "location": "RER"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): made from the {FR} dataset with electricity, medium voltage {RER}; waste plastic mixture, waste graphical paper and waste polypropylene {RER}."
+  },
+  {
+   "identifier": "EI3CQUNI000025017101855",
+   "name": "Carton board box production, with gravure printing {CH}| carton board box production service, with gravure printing | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "carton board box production service, with gravure printing",
+    "location": "CH"
+   },
+   "remove": [
+    {
+     "reference_product": "printing ink, offset, without solvent, in 47.5% solution state"
+    },
+    {
+     "reference_product": "solvent, organic"
+    }
+   ],
+   "note": "PACK AGB project (2023): inputs relative to printing have been removed."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103302",
+   "name": "Printed paper {Europe without Switzerland}| operation, printer, laser, colour, per kg printed paper | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "operation, printer, laser, colour, per kg printed paper",
+    "location": "Europe without Switzerland"
+   },
+   "remove": [
+    {
+     "reference_product": "paper, woodcontaining, lightweight coated"
+    }
+   ],
+   "note": "PACK AGB project (2023): inputs relative to paper have been removed."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103310",
+   "name": "Sheet rolling, aluminium {RER}| sheet rolling, aluminium | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "sheet rolling, aluminium",
+    "location": "RER"
+   },
+   "remove": [
+    {
+     "reference_product": "aluminium, wrought alloy"
+    },
+    {
+     "reference_product": "scrap aluminium"
+    }
+   ],
+   "note": "PACK AGB project (2023): elimination of aluminium material inputs and of scrap aluminium (losses are counted where the packaging calls up the aluminium)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103311",
+   "name": "Sheet rolling, steel {RER}| sheet rolling, steel | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "sheet rolling, steel",
+    "location": "RER"
+   },
+   "remove": [
+    {
+     "reference_product": "steel, unalloyed"
+    }
+   ],
+   "note": "PACK AGB project (2023): elimination of steel material inputs and of scrap steel (losses are counted where the packaging calls up the steel)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103313",
+   "name": "Steel, low-alloyed {Europe without Switzerland and Austria}| steel production, electric, low-alloyed | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "steel production, electric, low-alloyed",
+    "location": "Europe without Switzerland and Austria"
+   },
+   "remove": [
+    {
+     "reference_product": "iron scrap, sorted, pressed"
+    }
+   ],
+   "note": "PACK AGB project (2023): incoming stream \"iron scrap\" removed."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103294",
+   "name": "Polylactide, granulate {GLO}| polylactide production, granulate | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "polylactide production, granulate",
+    "location": "GLO"
+   },
+   "note": "PACK AGB project (2023): CO2 uptake set to zero (net balance method for biogenic carbon, ADEME 2022). The ecoinvent 3.9.1 cut-off activity holds no CO2 uptake exchange, so nothing is changed."
+  },
+  {
+   "identifier": "EI3CQUNI000025017101850",
+   "name": "Aluminium, wrought alloy {RER}| treatment of aluminium scrap, post-consumer, prepared for recycling, at remelter | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "treatment of aluminium scrap, post-consumer, prepared for recycling, at remelter",
+    "location": "RER"
+   },
+   "note": "PACK AGB project (2023): a preparation step with its energy consumption was added (RDC Environnement, 2022). Its amounts are not public: the rebuilt dataset is the ecoinvent activity as it is (climate change 1.3% below ADEME's block)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103309",
+   "name": "Scrap steel {FR}| treatment of scrap steel, inert material landfill | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "treatment of scrap steel, inert material landfill",
+    "location": "Europe without Switzerland"
+   },
+   "note": "Adapted: Europe without Switzerland to FR. Rebuilt as the Europe without Switzerland activity (climate change within 0.2% of ADEME's block)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103335",
+   "name": "Waste polyethylene terephthalate {CH}| treatment of waste polyethylene terephthalate, municipal incineration | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration",
+    "location": "CH"
+   },
+   "remove_flows": [
+    {
+     "name": "Carbon dioxide, fossil"
+    }
+   ],
+   "note": "PACK AGB project (2023): proxy for waste polylactic acid (PLA); CO2 emissions are zero (net balance method for biogenic carbon, ADEME 2022)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103337",
+   "name": "Waste polyethylene terephthalate {CH}| treatment of waste polyethylene terephthalate, sanitary landfill | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "treatment of waste polyethylene terephthalate, sanitary landfill",
+    "location": "CH"
+   },
+   "remove_flows": [
+    {
+     "name": "Carbon dioxide, fossil"
+    },
+    {
+     "name": "Methane, fossil"
+    }
+   ],
+   "note": "PACK AGB project (2023): proxy for waste polylactic acid (PLA); CO2 and CH4 emissions are zero (net balance method for biogenic carbon, ADEME 2022)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103349",
+   "name": "Wood chips, from post-consumer wood, measured as dry mass {RER}| treatment of waste wood, post-consumer, sorting and shredding | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "treatment of waste wood, post-consumer, sorting and shredding",
+    "location": "CH"
+   },
+   "remove": [
+    {
+     "reference_product": "waste wood, post-consumer"
+    }
+   ],
+   "repoint": [
+    {
+     "reference_product": "sawmill",
+     "to": {
+      "name": "sawmill construction",
+      "location": "Europe without Switzerland"
+     }
+    },
+    {
+     "reference_product": "tap water",
+     "to": {
+      "name": "market for tap water",
+      "location": "Europe without Switzerland"
+     }
+    }
+   ],
+   "note": "PACK AGB project (2023): sawmill construction {Europe without Switzerland}, tap water {Europe without Switzerland}; waste wood enters without burden."
+  },
+  {
+   "identifier": "AGRIBALU000000003109322",
+   "name": "Metal working, average for chromium steel product manufacturing {CA-QC}| processing | Cut-off, S - Adapted from Ecoinvent for maple syrup U",
+   "source": {
+    "name": "metal working, average for chromium steel product manufacturing",
+    "location": "RER"
+   },
+   "note": "The RER dataset adapted for Canada, used only in the maple syrup dataset. ADEME does not say which inputs were changed: the rebuilt dataset is the RER activity as it is (climate change 40% above ADEME's block)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103287",
+   "name": "Paper, woodfree, uncoated {RER}| paper production, woodfree, uncoated, 100% recycled content, at non-integrated mill | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "paper production, woodfree, uncoated, 100% recycled content, at non-integrated mill",
+    "location": "CA-QC"
+   },
+   "repoint": [
+    {
+     "reference_product": "electricity, medium voltage",
+     "to": {
+      "name": "market group for electricity, medium voltage",
+      "location": "RER"
+     }
+    },
+    {
+     "reference_product": "heat, district or industrial, natural gas",
+     "to": {
+      "name": "market group for heat, district or industrial, natural gas",
+      "location": "RER"
+     }
+    }
+   ],
+   "note": "The CA-QC dataset with electricity, medium voltage and heat, district or industrial, natural gas changed to the RER market groups, and \"Water, CA-QC\" to European water flows (the regional water flows are not reproduced)."
+  },
+  {
+   "identifier": "EI3CQUNI000025017103306",
+   "name": "Sawnwood, board, softwood, raw, dried (u=20%) {Europe without Switzerland}| board, softwood, raw, air drying to u=20% | Cut-off, S - Adapted from Ecoinvent U",
+   "source": {
+    "name": "board, softwood, raw, air drying to u=20%",
+    "location": "Europe without Switzerland"
+   },
+   "set": [
+    {
+     "reference_product": "sawnwood, softwood, raw",
+     "amount": 1.0
+    }
+   ],
+   "note": "PACK AGB project (2023): losses have been removed (they are counted at the packaging step): one cubic metre of sawn board per cubic metre of dried board."
+  }
+ ]
+}

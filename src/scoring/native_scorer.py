@@ -23,6 +23,7 @@ to produce the input frame, but neither runs at scoring time."""
 from __future__ import annotations
 
 import time
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -33,6 +34,13 @@ from scipy import sparse as sp
 from scipy.sparse.linalg import factorized as _scipy_factorized
 
 from core.logging import Logging
+
+#: Emitted once per scorer when pardiso was requested but pypardiso is absent.
+PARDISO_MISSING_MSG = (
+    "--solver pardiso requested but pypardiso is not installed; falling back to "
+    "scipy SuperLU, which takes close to an hour on the full matrix. Install the "
+    "pardiso extra: uv sync --extra pardiso"
+)
 from scoring.scorer import ScoringResult
 from scoring.scoring_package import ScoringPackage, ScoringPackageStore
 
@@ -137,6 +145,8 @@ class NativeLciaScorer:
         if self.use_pardiso and _pypardiso_spsolve is not None:
             return _pypardiso_spsolve(a_csc, demand)
         if self._solver is None:
+            if self.use_pardiso:
+                warnings.warn(PARDISO_MISSING_MSG, RuntimeWarning, stacklevel=2)
             self._solver = _scipy_factorized(a_csc)
         return self._solver(demand)
 

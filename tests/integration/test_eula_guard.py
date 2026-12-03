@@ -2,12 +2,14 @@
 
 Each test builds a throwaway git repository, stages paths, runs the hook and
 checks that it refuses or allows the commit. Covers every path class the hook
-names, the paths it must leave alone (the tracked elementary-flow list, the
-stripped Agribalyse archive, code whose file name contains ``bw_package``),
-renames, non-ASCII names, deletions and the first commit of a repository,
-and the content check of the stripped archive: no ``Copied from`` or
-``Adapted from Ecoinvent`` process block may be left inside it.
-The last class checks ``.gitignore`` around the two Agribalyse CSV variants.
+names, for both Agribalyse releases and with or without a release folder
+(``registry/4.0/...``), the paths it must leave alone (the tracked
+elementary-flow list, the stripped Agribalyse archives, code whose file name
+contains ``bw_package``), renames, non-ASCII names, deletions and the first
+commit of a repository, and the content check of the stripped archives: no
+``Copied from`` or ``Adapted from Ecoinvent`` process block may be left inside
+one. The last class checks ``.gitignore`` around the Agribalyse CSV variants
+and the run folders of both releases.
 """
 
 from __future__ import annotations
@@ -56,6 +58,14 @@ REFUSED = [
     # The regenerated elementary-flow snapshot: refused until the ODbL reading
     # is confirmed.
     "source/ecoinvent-3.9.1-biosphere-flows.json",
+    # The same snapshots of the ecoinvent version Agribalyse 4.0 uses, and the
+    # EF methods file under its versioned name.
+    "source/ecoinvent-3.11-cutoff-exchanges.parquet",
+    "source/ecoinvent-3.11-cutoff-exchanges.parquet.bak",
+    "source/ecoinvent-3.11-cutoff-activities.json",
+    "source/ecoinvent-3.11-biosphere-flows.json",
+    "source/ecoinvent-3.11-ef-v31-methods.json",
+    "source/ecoinvent-3.9.1-ef-v31-methods.json.orig",
     # A SimaPro export: ADEME's full one embeds ecoinvent inventories. Refused
     # under source/ at any depth, compressed or suffixed, and by its own name
     # anywhere.
@@ -73,26 +83,50 @@ REFUSED = [
     "AGB32_final.CSV",
     "notes/AGB32_final.CSV.xz",
     "notes/agb32_final.zip",
-    # The stripped archive is excepted by its exact path only.
+    # ADEME's 4.0 exports: AGB40_WO_EI embeds ecoinvent inventories,
+    # AGB40_W_EI the whole ecoinvent background.
+    "source/AGB40_WO_EI.CSV",
+    "source/AGB40_W_EI.CSV",
+    "source/AGB40_W_EI.CSV.xz",
+    "AGB40_WO_EI.CSV",
+    "notes/agb40_w_ei.zip",
+    # The stripped archives are excepted by their exact paths only.
     "source/AGB32_ecoinvent_free.CSV.xz.bak",
     "source/sub/AGB32_ecoinvent_free.CSV.xz",
+    "source/AGB40_ecoinvent_free.CSV.xz.bak",
+    "source/sub/AGB40_ecoinvent_free.CSV.xz",
     # Registry outputs with CFs or the dataset list.
     "registry/method_cfs/ecoinvent-3.9.1__EF%20v3.1__acidification__x/cfs.parquet",
     "registry/method_cfs/another-slug/regional_cfs.parquet",
     "registry/cf_comparison_join.parquet",
     "registry/ecoinvent_catalog.parquet",
     "registry/activity_catalog.parquet",
+    # The same in the run folder of each release, which is where a run
+    # writes them, and the 4.0 technosphere targets.
+    "registry/4.0/method_cfs/ecoinvent-3.11__EF%20v3.1__acidification__x/cfs.parquet",
+    "registry/3.2/method_cfs/another-slug/regional_cfs.parquet",
+    "registry/4.0/cf_comparison_join.parquet",
+    "registry/3.2/ecoinvent_catalog.parquet",
+    "registry/4.0/activity_catalog.parquet",
+    "registry/4.0/ademe_technosphere_targets.parquet",
     # Caches.
     "cache/scoring_packages/abc123/technosphere.csr.npz",
     "cache/linked_cache.pkl",
     "cache/importer_cache.pkl",
+    "cache/4.0/scoring_packages/abc123/biosphere.csr.npz",
+    "cache/3.2/linked_cache.pkl",
     # Dashboard and review outputs with registry CFs.
     "dashboard/cf_comparison.csv",
     "dashboard/decomp/1000.json",
     "dashboard/product_reasons.json",
     "to_review/cf_comparison/acidification.parquet",
+    "dashboard/4.0/cf_comparison.csv",
+    "dashboard/3.2/decomp/1000.json",
+    "dashboard/4.0/product_reasons.json",
+    "to_review/4.0/cf_comparison/acidification.parquet",
     # Brightway export and scoring-package matrices, wherever they land.
     "bw_package/inventory/datapackage.json",
+    "bw_package/4.0/inventory/datapackage.json",
     "export/bw_package/inventory/datapackage.json",
     "bw_package.zip",
     "out/bw_package.tar.gz",
@@ -112,16 +146,24 @@ ALLOWED = [
     # The Agribalyse export that ships: the stripped archive and its manifest.
     "source/AGB32_ecoinvent_free.CSV.xz",
     "source/agribalyse-3.2-stripped-ecoinvent-processes.json",
+    "source/AGB40_ecoinvent_free.CSV.xz",
+    "source/agribalyse-4.0-stripped-ecoinvent-processes.json",
     # Registry files without ecoinvent amounts or ecoinvent-LCIA CFs.
     "registry/method_cfs/_index.json",
     "registry/cf_comparison_by_code.parquet",
     "registry/mappings_biosphere.parquet",
     "registry/registry.meta.json",
+    "registry/4.0/method_cfs/_index.json",
+    "registry/3.2/cf_comparison_by_code.parquet",
     # Tracked dashboard files and product-level backtest results.
     "dashboard/backtest_pass1.csv",
     "dashboard/backtest_dashboard.html",
     "dashboard/outlier_reasons.json",
     "dashboard/backtest/scores.parquet",
+    "dashboard/3.2/backtest_dashboard.html",
+    "dashboard/4.0/backtest_dashboard.html",
+    "dashboard/3.2/outlier_reasons.json",
+    "dashboard/4.0/backtest/scores.parquet",
     # Code and prose whose name contains bw_package, or is bw_package.
     "src/cli/build_bw_package.py",
     "tests/unit/bw_export/test_build_bw_package_cli.py",
@@ -140,7 +182,8 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-ARCHIVE = "source/AGB32_ecoinvent_free.CSV.xz"
+#: The stripped archives that ship, one per Agribalyse release.
+ARCHIVES = ["source/AGB32_ecoinvent_free.CSV.xz", "source/AGB40_ecoinvent_free.CSV.xz"]
 
 
 def _archive(product: str, *, section: str = "Products", inputs: str = "") -> bytes:
@@ -159,9 +202,9 @@ CLEAN_ARCHIVE = _archive("Wheat flour {FR}| production | Cut-off, U")
 
 
 def _placeholder(rel: str) -> bytes:
-    """What a staged path holds: a clean archive for the stripped archive,
-    because the guard opens that one, and a line of text for every other."""
-    return CLEAN_ARCHIVE if rel == ARCHIVE else f"placeholder for {rel}\n".encode()
+    """What a staged path holds: a clean archive for a stripped archive,
+    because the guard opens those, and a line of text for every other."""
+    return CLEAN_ARCHIVE if rel in ARCHIVES else f"placeholder for {rel}\n".encode()
 
 
 def _stage(repo: Path, rel: str, *, force: bool = True, content: bytes | None = None) -> None:
@@ -304,6 +347,7 @@ def test_refuses_no_file_that_is_in_git(repo: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.parametrize("archive", ARCHIVES)
 @pytest.mark.parametrize(
     ("section", "name"),
     [
@@ -313,26 +357,28 @@ def test_refuses_no_file_that_is_in_git(repo: Path) -> None:
     ],
 )
 def test_refuses_an_archive_that_still_holds_an_embedded_ecoinvent_block(
-    repo: Path, section: str, name: str
+    repo: Path, archive: str, section: str, name: str
 ) -> None:
-    _stage(repo, ARCHIVE, content=_archive(name, section=section))
+    _stage(repo, archive, content=_archive(name, section=section))
     result = _run_hook(repo)
     assert result.returncode == 1, result.stderr
-    assert "AGB32_ecoinvent_free.CSV.xz" in result.stderr
+    assert archive in result.stderr
 
 
-def test_an_input_line_naming_an_ecoinvent_dataset_is_not_a_block(repo: Path) -> None:
+@pytest.mark.parametrize("archive", ARCHIVES)
+def test_an_input_line_naming_an_ecoinvent_dataset_is_not_a_block(repo: Path, archive: str) -> None:
     content = _archive(
         "Bread {FR}| baking | Cut-off, U",
         inputs="Wheat {FR}| market | Cut-off, U - Adapted from Ecoinvent U;kg;0,7;Undefined",
     )
-    _stage(repo, ARCHIVE, content=content)
+    _stage(repo, archive, content=content)
     result = _run_hook(repo)
     assert result.returncode == 0, result.stderr
 
 
-def test_refuses_an_archive_that_is_not_xz(repo: Path) -> None:
-    _stage(repo, ARCHIVE, content=b"x")
+@pytest.mark.parametrize("archive", ARCHIVES)
+def test_refuses_an_archive_that_is_not_xz(repo: Path, archive: str) -> None:
+    _stage(repo, archive, content=b"x")
     assert _run_hook(repo).returncode != 0
 
 
@@ -356,17 +402,18 @@ def test_refuses_on_the_first_commit(tmp_path: Path) -> None:
     assert result.returncode == 1, result.stderr
 
 
-def test_the_stripped_archive_does_not_end_the_check(repo: Path) -> None:
+@pytest.mark.parametrize("archive", ARCHIVES)
+def test_the_stripped_archive_does_not_end_the_check(repo: Path, archive: str) -> None:
     # Paths are checked in git's order: the archive sorts before the two
     # refused paths below, and the check must go on after it.
-    _stage(repo, "source/AGB32_ecoinvent_free.CSV.xz")
+    _stage(repo, archive)
     _stage(repo, "source/ef-v31-methods.json")
     _stage(repo, "tests/x.csr.npz")
     result = _run_hook(repo)
     assert result.returncode == 1, result.stderr
     assert "source/ef-v31-methods.json" in result.stderr
     assert "tests/x.csr.npz" in result.stderr
-    assert "AGB32_ecoinvent_free" not in result.stderr
+    assert "ecoinvent_free" not in result.stderr
 
 
 def test_lists_only_the_licensed_paths(repo: Path) -> None:
@@ -392,9 +439,24 @@ def test_git_commit_runs_the_guard(repo: Path) -> None:
     assert "ecoinvent EULA guard" in result.stderr
 
 
-def test_the_stripped_archive_and_its_manifest_need_no_force(ignoring_repo: Path) -> None:
-    _stage(ignoring_repo, "source/AGB32_ecoinvent_free.CSV.xz", force=False)
-    _stage(ignoring_repo, "source/agribalyse-3.2-stripped-ecoinvent-processes.json", force=False)
+@pytest.mark.parametrize(
+    ("archive", "manifest"),
+    [
+        (
+            "source/AGB32_ecoinvent_free.CSV.xz",
+            "source/agribalyse-3.2-stripped-ecoinvent-processes.json",
+        ),
+        (
+            "source/AGB40_ecoinvent_free.CSV.xz",
+            "source/agribalyse-4.0-stripped-ecoinvent-processes.json",
+        ),
+    ],
+)
+def test_the_stripped_archive_and_its_manifest_need_no_force(
+    ignoring_repo: Path, archive: str, manifest: str
+) -> None:
+    _stage(ignoring_repo, archive, force=False)
+    _stage(ignoring_repo, manifest, force=False)
     result = _run_hook(ignoring_repo)
     assert result.returncode == 0, result.stderr
 
@@ -410,15 +472,20 @@ class TestGitignore:
             "source/AGB32_final.zip",
             "AGB32_final.CSV",
             "notes/agb32_final.zip",
+            "source/AGB40_W_EI.CSV.xz",
+            "notes/AGB40_WO_EI.zip",
             "source/ecoinvent-3.9.1-cutoff-exchanges.parquet",
             "source/ecoinvent-3.9.1-cutoff-activities.json",
             "source/ef-v31-methods.json",
-            "registry/method_cfs/any-slug/cfs.parquet",
-            "registry/activity_catalog.parquet",
-            "cache/linked_cache.pkl",
-            "dashboard/cf_comparison.csv",
-            "to_review/cf_comparison/acidification.parquet",
-            "bw_package/inventory/datapackage.json",
+            "source/ecoinvent-3.11-ef-v31-methods.json",
+            "registry/4.0/method_cfs/any-slug/cfs.parquet",
+            "registry/3.2/activity_catalog.parquet",
+            "registry/4.0/ademe_technosphere_targets.parquet",
+            "cache/4.0/linked_cache.pkl",
+            "dashboard/3.2/cf_comparison.csv",
+            "dashboard/4.0/decomp/1000.json",
+            "to_review/4.0/cf_comparison/acidification.parquet",
+            "bw_package/4.0/inventory/datapackage.json",
         ],
     )
     def test_licensed_outputs_are_ignored(self, ignoring_repo: Path, path: str) -> None:
@@ -427,7 +494,14 @@ class TestGitignore:
         assert result.returncode == 0
 
     @pytest.mark.parametrize(
-        "name", ["AGB32_final.CSV", "another_export.CSV", "harmonised-flows-simple.json.gz"]
+        "name",
+        [
+            "AGB40_WO_EI.CSV",
+            "AGB40_W_EI.CSV",
+            "AGB32_final.CSV",
+            "another_export.CSV",
+            "harmonised-flows-simple.json.gz",
+        ],
     )
     def test_local_only_inputs_are_ignored(self, ignoring_repo: Path, name: str) -> None:
         result = subprocess.run(
@@ -439,20 +513,25 @@ class TestGitignore:
     @pytest.mark.parametrize(
         "path",
         [
-            "dashboard/backtest_pass1.csv",
-            "dashboard/run_report.json",
-            "dashboard/cf_comparison.csv",
-            "registry/registry.meta.json",
-            "registry/mappings_biosphere.parquet",
-            "to_review/mappings_comparison.xlsx",
-            "unlinked/biosphere_unlinked.xlsx",
-            "unlinked/technosphere_unlinked.json",
-            "cache/bootstrap-brightway/projects.db",
-            "source/ecoinvent-3.9.1-cutoff-exchanges.parquet",
-            "source/ecoinvent-3.9.1-cutoff-activities.json",
-            "source/ecoinvent-3.9.1-biosphere-flows.json",
+            "dashboard/3.2/backtest_pass1.csv",
+            "dashboard/4.0/run_report.json",
+            "dashboard/3.2/cf_comparison.csv",
+            "registry/4.0/registry.meta.json",
+            "registry/3.2/mappings_biosphere.parquet",
+            "registry/4.0/method_cfs/_index.json",
+            "dashboard/4.0/emissions.csv",
+            "dashboard/4.0/backtest/scores.parquet",
+            "to_review/4.0/mappings_comparison.xlsx",
+            "unlinked/3.2/biosphere_unlinked.xlsx",
+            "unlinked/4.0/technosphere_unlinked.json",
+            "cache/3.2/bootstrap-brightway/projects.db",
+            "source/ecoinvent-3.11-cutoff-exchanges.parquet",
+            "source/ecoinvent-3.11-cutoff-activities.json",
+            "source/ecoinvent-3.11-biosphere-flows.json",
             "source/ef-v31-methods.json",
-            "bw_package/README.md",
+            "source/ecoinvent-3.11-ef-v31-methods.json",
+            "source/agribalyse-4.0-parameter-overrides.csv",
+            "bw_package/4.0/README.md",
         ],
     )
     def test_everything_a_run_writes_is_ignored(self, ignoring_repo: Path, path: str) -> None:
@@ -463,8 +542,10 @@ class TestGitignore:
     @pytest.mark.parametrize(
         "path",
         [
-            "dashboard/backtest_dashboard.html",
-            "dashboard/outlier_reasons.json",
+            "dashboard/3.2/backtest_dashboard.html",
+            "dashboard/4.0/backtest_dashboard.html",
+            "dashboard/3.2/outlier_reasons.json",
+            "dashboard/react.min.js",
             "dashboard/.gitkeep",
             "to_review/.gitkeep",
             "unlinked/.gitkeep",
@@ -477,7 +558,12 @@ class TestGitignore:
 
     @pytest.mark.parametrize(
         "name",
-        ["AGB32_ecoinvent_free.CSV.xz", "agribalyse-3.2-stripped-ecoinvent-processes.json"],
+        [
+            "AGB40_ecoinvent_free.CSV.xz",
+            "AGB32_ecoinvent_free.CSV.xz",
+            "agribalyse-4.0-stripped-ecoinvent-processes.json",
+            "agribalyse-3.2-stripped-ecoinvent-processes.json",
+        ],
     )
     def test_shipped_files_are_not_ignored(self, ignoring_repo: Path, name: str) -> None:
         result = subprocess.run(

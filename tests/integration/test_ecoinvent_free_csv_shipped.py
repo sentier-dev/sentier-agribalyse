@@ -68,7 +68,12 @@ class TestShippedArchive:
 
     def test_both_markers_were_stripped(self, manifest):
         assert manifest["markers"] == ["Copied from Ecoinvent", "Adapted from Ecoinvent"]
-        assert {row["marker"] for row in manifest["removed"]} == set(manifest["markers"])
+        rules = {row["marker"] for row in manifest["removed"]}
+        assert set(manifest["markers"]) <= rules
+        assert rules <= set(manifest["markers"]) | {"deletion list", "ecoinvent original comment"}
+
+    def test_no_kept_block_is_documented_as_an_ecoinvent_original(self, stripped):
+        assert b"Original name from ecoinvent" not in stripped
 
     def test_no_removed_process_is_present(self, identifiers, manifest):
         removed = {row["identifier"] for row in manifest["removed"]}
@@ -94,7 +99,11 @@ class TestShippedUnitProcessNames:
             if r["type"] == "Unit process" and r["marker"] == "Copied from Ecoinvent"
         ]
 
-        assert len(payload["names"]) == len(removed_units)
+        # AGB 4.0: most stripped copies are emptied shells marked by their
+        # library category only; names are listed for the ones whose own name
+        # carries the marker (ADEME's combustion extracts).
+        assert 0 < len(payload["names"]) <= len(removed_units)
+        assert all("copied from ecoinvent" in name.lower() for name in payload["names"])
         assert all("copied from ecoinvent" in name.lower() for name in payload["names"])
 
     def test_carries_names_only(self):

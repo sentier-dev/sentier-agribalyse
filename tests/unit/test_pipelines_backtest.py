@@ -26,7 +26,7 @@ from scoring.scoring_package import ScoringPackageBuilder, ScoringPackageStore
 
 def _make_catalog(tmp_path: Path, entries: list[dict]) -> Path:
     """Write a product catalog parquet under tmp_path/registry/ and return its path."""
-    reg = tmp_path / "registry"
+    reg = tmp_path / "registry" / "3.2"
     reg.mkdir(exist_ok=True)
     target = reg / "product_catalog.parquet"
     df = pd.DataFrame(
@@ -48,7 +48,7 @@ def _make_catalog(tmp_path: Path, entries: list[dict]) -> Path:
 
 def _make_run_report(tmp_path: Path, content_hash: str) -> Path:
     """Write dashboard/run_report.json with a valid scoring_package entry."""
-    dash = tmp_path / "dashboard"
+    dash = tmp_path / "dashboard" / "3.2"
     dash.mkdir(exist_ok=True)
     report = {"stages": {"scoring_package": {"content_hash": content_hash}}}
     path = dash / "run_report.json"
@@ -141,8 +141,43 @@ class TestRegisteredMethods:
             "global warming potential (GWP100)",
         )
         assert climate_key in methods
-        # All returned methods are a subset of METHOD_TO_ADEME.
-        assert all(m in BacktestPipeline.METHOD_TO_ADEME for m in methods)
+        # Every returned method suffix-matches a METHOD_TO_ADEME key
+        # (namespace element excluded — it tracks the ecoinvent release).
+        table_suffixes = {k[1:] for k in BacktestPipeline.METHOD_TO_ADEME}
+        assert all(m[1:] in table_suffixes for m in methods)
+
+    def test_matches_methods_across_ecoinvent_namespaces(self, settings):
+        """The 4.0 package namespaces methods 'ecoinvent-3.11'; the ADEME
+        column table was written against 3.9.1. Matching is by
+        (family, category, indicator) suffix so the table survives
+        ecoinvent version bumps."""
+        store_root = settings.paths.scoring_packages_root
+        store_root.mkdir(parents=True, exist_ok=True)
+        sp_data = [
+            {
+                "database": "agb",
+                "code": "x",
+                "name": "x",
+                "type": "product",
+                "unit": "kg",
+                "exchanges": [
+                    {"type": "production", "input": ("agb", "x-product"), "amount": 1.0},
+                ],
+            }
+        ]
+        frame = ExchangeFrameBuilder().from_sp_data(sp_data)
+        key_311 = (
+            "ecoinvent-3.11",
+            "EF v3.1",
+            "climate change",
+            "global warming potential (GWP100)",
+        )
+        pkg = ScoringPackageBuilder().build(
+            frame, {key_311: pd.DataFrame({"flow_id": [], "cf": []})}
+        )
+        ScoringPackageStore(root=store_root).write(pkg)
+        pipeline = BacktestPipeline(settings)
+        assert pipeline._registered_methods(pkg) == [key_311]
 
     def test_returns_empty_when_package_has_no_matching_methods(self, settings):
         store_root = settings.paths.scoring_packages_root
@@ -630,6 +665,7 @@ def test_map_products_substring_fallback(tmp_path):
     settings = make_settings(tmp_path)
     for d in ("source", "cache", "registry", "dashboard", "to_review", "unlinked"):
         (tmp_path / d).mkdir(exist_ok=True)
+        (tmp_path / d / "3.2").mkdir(exist_ok=True)
     (tmp_path / "source" / "randonneur_packages").mkdir(exist_ok=True)
 
     cat_path = _make_catalog(
@@ -703,6 +739,7 @@ def test_load_ademe_reference_drops_emballage_corrige_twins(tmp_path):
     settings = make_settings(tmp_path)
     for d in ("source", "cache", "registry", "dashboard", "to_review", "unlinked"):
         (tmp_path / d).mkdir(exist_ok=True)
+        (tmp_path / d / "3.2").mkdir(exist_ok=True)
     (tmp_path / "source" / "randonneur_packages").mkdir(exist_ok=True)
 
     _make_synthese_parquet(
@@ -755,6 +792,7 @@ def test_map_products_pass2_product_only_tiebreak(tmp_path):
     settings = make_settings(tmp_path)
     for d in ("source", "cache", "registry", "dashboard", "to_review", "unlinked"):
         (tmp_path / d).mkdir(exist_ok=True)
+        (tmp_path / d / "3.2").mkdir(exist_ok=True)
     (tmp_path / "source" / "randonneur_packages").mkdir(exist_ok=True)
 
     lci_name = "beef, slaughtered"
