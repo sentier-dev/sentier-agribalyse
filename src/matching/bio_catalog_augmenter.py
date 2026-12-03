@@ -40,6 +40,7 @@ import pandas as pd
 
 from core.logging import Logging
 from core.parquet_io import ParquetAtomicWriter
+from matching.regional_dbs import RegionalBiosphereDbs
 
 
 @dataclass(frozen=True)
@@ -53,13 +54,9 @@ class BiosphereCatalogAugmenter:
 
     catalog_path: Path
 
-    # Databases whose codes are allowed to carry a synthetic
-    # ``@<region>`` suffix. Mirrors
-    # ``BiosphereMatcher.REGIONAL_DB_ALLOWLIST``.
-    REGIONAL_DB_ALLOWLIST: ClassVar[frozenset[str]] = frozenset(
-        {"ecoinvent-3.9.1-biosphere", "biosphere3"}
-    )
-
+    # Databases whose codes are allowed to carry a synthetic ``@<region>``
+    # suffix — biosphere3 + any-version ecoinvent biosphere, mirroring the
+    # matcher (see ``RegionalBiosphereDbs``).
     SEPARATOR: ClassVar[str] = "@"
 
     @property
@@ -112,7 +109,7 @@ class BiosphereCatalogAugmenter:
         for db, base_code, region in used:
             if not region:
                 continue
-            if db not in self.REGIONAL_DB_ALLOWLIST:
+            if not RegionalBiosphereDbs.contains(db):
                 continue
             synth_code = f"{base_code}{self.SEPARATOR}{region}"
             key = (db, synth_code)

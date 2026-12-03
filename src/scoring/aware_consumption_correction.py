@@ -76,6 +76,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse as sp
 
+from matching.regional_dbs import RegionalBiosphereDbs
 from scoring.matrix_builder import BuiltMatrix
 
 
@@ -225,8 +226,9 @@ class AwareConsumptionCorrectionBuilder:
         if biosphere_catalog.empty:
             return []
         bc = biosphere_catalog
-        # We scope to the two databases the matrix actually carries.
-        bc = bc[bc["database"].isin(("ecoinvent-3.9.1-biosphere", "biosphere3"))].copy()
+        # We scope to the biosphere databases the matrix actually carries
+        # (biosphere3 + any-version ecoinvent biosphere).
+        bc = bc[bc["database"].map(RegionalBiosphereDbs.contains).astype(bool)].copy()
         if bc.empty:
             return []
         bc["_name_l"] = bc["name"].astype(str).str.lower().str.strip()

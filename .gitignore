@@ -30,18 +30,35 @@ venv/
 # Licensed local working copies only. Regenerate from your own ecoinvent
 # credentials per BOOTSTRAP.md. See
 # docs/superpowers/specs/2026-06-03-ecoinvent-eula-clean-repo-design.md.
-source/ecoinvent-3.9.1-cutoff-exchanges.parquet
-source/ecoinvent-3.9.1-cutoff-activities.json
-source/ecoinvent-3.9.1-biosphere-flows.json
-source/ef-v31-methods.json
-# Entire per-method CF tree is ecoinvent-3.9.1-keyed + rebuilt by
+source/ecoinvent-*-cutoff-exchanges.parquet
+source/ecoinvent-*-cutoff-activities.json
+source/ecoinvent-*-biosphere-flows.json
+source/ef-v*-methods.json
+source/ecoinvent-*-ef-v*-methods.json
+# Entire per-method CF tree is ecoinvent-keyed + rebuilt by
 # `dds-build-registry` (subdirs hold CF rows keyed by ecoinvent biosphere
 # UUID; _index.json is their manifest). None of it ships.
-registry/method_cfs/
+registry/*/method_cfs/
 
-# ADEME's full SimaPro export embeds ecoinvent inventories — NEVER COMMIT
-# (also blocked by the pre-commit guard). The export that ships is
-# source/AGB32_ecoinvent_free.CSV.xz, written by `dds-strip-ecoinvent`.
+# Source-of-truth data — large files tracked locally only.
+# AGB40_WO_EI.CSV: ADEME's AGB 4.0 export without ecoinvent background.
+# Never committed as is: it still holds ecoinvent-derived blocks. The export
+# that ships is source/AGB40_ecoinvent_free.CSV.xz (dds-strip-ecoinvent).
+source/AGB40_WO_EI.CSV
+# AGB40_W_EI.CSV: ADEME's AGB 4.0 export WITH the ecoinvent background —
+# embeds full ecoinvent unit-process LCI amounts (Licensed Data). Local
+# reference for mapping verification only; NEVER commit or distribute.
+source/AGB40_W_EI.CSV
+# EVEA's pre-publication 4.0 impact results (private shares 2026-08-12 and
+# 2026-10-21), EVEA's side files (method CSV, 3.2->4.0 map, import report)
+# and the archived 2026-07-30 pair kept for diffing.
+source/202607_Impacts result Ciqual.xlsx
+source/Impacts AGB40 final.xlsx
+source/evea-20261020-extras/
+source/archive-*/
+# Learned from a local W/EI + WO pair by scripts/derive_40_wo_from_w_ei.py
+# (ecoinvent library names; Licensed Data) — regenerate locally.
+source/agribalyse-4.0-evea-copied-to-library-names.json
 source/AGB32_final.CSV
 source/*.CSV
 source/*.csv
@@ -51,34 +68,24 @@ source/*.csv
 source/harmonised-flows-simple.json.gz
 
 # Local what-if parameter overrides (dds-set-parameter); cleared by dds-reset.
-source/parameter_overrides.csv
+source/agribalyse-*-parameter-overrides.csv
 
 # Built registry — regeneratable from source/ via `dds-build-registry`.
-# Bit-identical re-builds, so we keep it out of git (parquets and the
-# registry.meta.json that records their source hashes).
-registry/*.parquet
-registry/registry.meta.json
+# Bit-identical re-builds, so we keep parquets out of git.
+registry/*/
 
 # Run-time artifacts under dashboard/, to_review/, unlinked/.
 # Directory tracked via .gitkeep; contents ignored unless explicitly checked in.
-#
-# Everything a run writes stays out of git, so a clone is still clean after
-# the pipeline has run: backtest_pass1.csv (written by `dds-backtest`), the
-# registry, to_review/ and unlinked/.
 #
 # The dashboard's generated data (cf_comparison.csv, product_reasons.json) is
 # NOT shipped: those files embed ecoinvent elementary-flow nomenclature
 # (name/compartment of registry flows) and are regenerated locally by a
 # licensed user via `dds-compare-cfs` / `dds-build-cf-comparison-csv` /
 # `dds-build-product-reasons`. Only the static UI shell + vendored JS ship.
-dashboard/*
-!dashboard/.gitkeep
-!dashboard/backtest_dashboard.html
-!dashboard/outlier_reasons.json
-!dashboard/dds-logo.svg
-!dashboard/react.min.js
-!dashboard/react-dom.min.js
-!dashboard/babel.min.js
+# Run directories are per Agribalyse version (dashboard/3.2/, dashboard/4.0/, ...).
+dashboard/*/*
+!dashboard/*/backtest_dashboard.html
+!dashboard/3.2/outlier_reasons.json
 to_review/*
 !to_review/.gitkeep
 unlinked/*
@@ -106,3 +113,5 @@ CLAUDE.md
 MEMORY.md
 docs/
 .gstack/
+# Materialised from the W/EI-derived datapackage by dds-build-registry
+# (ecoinvent nomenclature; Licensed Data) — regenerate locally.

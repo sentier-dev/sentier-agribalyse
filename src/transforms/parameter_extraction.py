@@ -1,8 +1,8 @@
 """``ProcessParameterExtractor`` — lift process-local parameter definitions.
 
 ``bw_simapro_csv``'s ``lci_to_brightway`` exports only the database/project
-parameter blocks — which are **empty** in the AGB 3.2 export. Every real
-parameter is process-local (13 725 processes with input parameters, 1 422
+parameter blocks — which are **empty** in the AGB 4.0 export (as in 3.2). Every real
+parameter is process-local (15 092 processes with input parameters, 1 589
 with calculated parameters), living on ``Process.blocks["Input parameters"]``
 / ``["Calculated parameters"]`` and dropped from the brightway dicts.
 

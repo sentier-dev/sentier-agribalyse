@@ -17,7 +17,12 @@ class BacktestCli(BaseCli):
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
         p = super().parser()
-        p.add_argument("--solver", choices=("scipy", "pardiso"), default="scipy")
+        p.add_argument(
+            "--solver",
+            choices=("scipy", "pardiso"),
+            default="pardiso",
+            help="Sparse solver (default: pardiso; falls back to scipy when pypardiso is missing).",
+        )
         p.add_argument(
             "--workers",
             type=int,

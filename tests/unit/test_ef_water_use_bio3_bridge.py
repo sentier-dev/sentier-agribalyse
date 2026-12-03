@@ -54,14 +54,26 @@ class TestWaterUseBio3BridgeLoad:
                 ],
             },
         )
-        result = WaterUseBio3Bridge.load(path)
+        result = WaterUseBio3Bridge.load(path, bio_database="ecoinvent-3.9.1-biosphere")
         assert len(result) == 2
         rows = result.cf_rows()
-        # cf_rows yields rows sorted by code, all with the bio3 database.
+        # cf_rows yields rows sorted by code, all with the injected database.
         assert rows == [
             {"database": "ecoinvent-3.9.1-biosphere", "code": "release", "amount": -42.95},
             {"database": "ecoinvent-3.9.1-biosphere", "code": "river", "amount": 42.95},
         ]
+
+    def test_bio_database_defaults_to_3_11(self, tmp_path: Path) -> None:
+        path = _write(
+            tmp_path / "bridge.json",
+            {
+                "version": 1,
+                "method_key": ["ns", "EF v3.1", "water use", "udp"],
+                "mappings": [{"code": "river", "cf": 42.95, "name": "Water, river"}],
+            },
+        )
+        rows = WaterUseBio3Bridge.load(path).cf_rows()
+        assert rows[0]["database"] == "ecoinvent-3.11-biosphere"
 
     def test_unsupported_version_raises(self, tmp_path: Path) -> None:
         path = _write(

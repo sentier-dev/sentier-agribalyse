@@ -216,7 +216,7 @@ class TestLinkAllCli:
 
 
 class TestRunEndToEndCli:
-    def test_default_solver_is_scipy(self, settings, monkeypatch):
+    def test_default_solver_is_pardiso(self, settings, monkeypatch):
         captured = {}
 
         class _FakePipeline:
@@ -228,7 +228,7 @@ class TestRunEndToEndCli:
 
         monkeypatch.setattr("cli.run_end_to_end.EndToEndPipeline", _FakePipeline)
         RunEndToEndCli(settings=settings).run([])
-        assert captured["options"].solver == "scipy"
+        assert captured["options"].solver == "pardiso"
         assert captured["options"].n_sample_products == 5
 
     def test_pardiso_and_n_products_override(self, settings, monkeypatch):
@@ -257,7 +257,7 @@ class TestRunEndToEndCli:
 
 
 class TestBacktestCli:
-    def test_default_solver_is_scipy(self, settings, monkeypatch):
+    def test_default_solver_is_pardiso(self, settings, monkeypatch):
         captured = {}
 
         class _FakePipeline:
@@ -269,7 +269,7 @@ class TestBacktestCli:
 
         monkeypatch.setattr("cli.backtest.BacktestPipeline", _FakePipeline)
         BacktestCli(settings=settings).run([])
-        assert captured["options"].solver == "scipy"
+        assert captured["options"].solver == "pardiso"
         assert captured["options"].n_workers == 1
 
     def test_workers_flag_threads_through_to_options(self, settings, monkeypatch):
@@ -513,7 +513,7 @@ class TestStripEcoinventCli:
         assert names["names"] == []  # the only removed block is a System process
         assert "Removed 1 of 2 process blocks" in capsys.readouterr().out
 
-    def test_fails_when_a_listed_process_survives(self, settings):
+    def test_strips_a_listed_process_that_carries_no_marker(self, settings, capsys):
         import json
 
         from cli.strip_ecoinvent import StripEcoinventCli
@@ -526,8 +526,33 @@ class TestStripEcoinventCli:
             json.dumps({"delete": [{"source": {"identifier": "A1", "name": "wheat"}}]})
         )
 
-        assert StripEcoinventCli(settings=settings).run([]) == 1
-        assert not settings.paths.agribalyse_csv_ecoinvent_free_xz.exists()
+        assert StripEcoinventCli(settings=settings).run([]) == 0
+        manifest = json.loads(settings.paths.stripped_processes_json.read_text())
+        assert [(r["identifier"], r["marker"]) for r in manifest["removed"]] == [
+            ("A1", "deletion list")
+        ]
+        assert "deletion list" in capsys.readouterr().out
+
+
+class TestStripEcoinventCliAdditional:
+    def test_strips_the_curated_additional_identifiers(self, settings):
+        import json
+
+        from cli.strip_ecoinvent import StripEcoinventCli
+
+        block = (
+            "Process\r\n\r\nProcess identifier\r\n{}\r\n\r\nProducts\r\n{};kg\r\n\r\nEnd\r\n\r\n"
+        )
+        raw = block.format("A1", "Wheat") + block.format("A2", "Thermoforming")
+        settings.paths.agribalyse_csv.write_bytes(raw.encode("latin-1"))
+        settings.paths.delete_aggregated_processes_json.write_text(json.dumps({"delete": []}))
+        settings.paths.strip_additional_processes_json.write_text(
+            json.dumps({"strip": [{"identifier": "A2", "reason": "aggregated"}]})
+        )
+
+        assert StripEcoinventCli(settings=settings).run([]) == 0
+        manifest = json.loads(settings.paths.stripped_processes_json.read_text())
+        assert [r["identifier"] for r in manifest["removed"]] == ["A2"]
 
 
 class TestFetchHarmonisedFlowsCli:
@@ -545,92 +570,3 @@ class TestFetchHarmonisedFlowsCli:
         assert module.FetchHarmonisedFlowsCli(settings=settings).run(["--force"]) == 0
         assert calls == [True]
         assert "Brightway Flows 1.1.0 (downloaded)" in capsys.readouterr().out
-
-
-# ============================================================================
-# One-command ecoinvent bootstrap
-
-
-class TestBootstrapEcoinventCli:
-    def _cli(self, settings, monkeypatch, report=None):
-        from cli import bootstrap_ecoinvent as module
-
-        seen = {}
-
-        class FakeBootstrapper:
-            def __init__(self, *, settings, bd, bi):
-                seen["modules"] = (bd, bi)
-
-            def run(self, username, password):
-                seen["credentials"] = (username, password)
-                seen["brightway_dir"] = __import__("os").environ.get("BRIGHTWAY2_DIR")
-                return report or {
-                    "imported": True,
-                    "exchanges": 3,
-                    "activities": 2,
-                    "biosphere_flows": 2,
-                    "methods": 1,
-                    "method_cfs": 2,
-                }
-
-        monkeypatch.setattr(module, "EcoinventBootstrapper", FakeBootstrapper)
-        monkeypatch.setattr(
-            module.BootstrapEcoinventCli, "_brightway", staticmethod(lambda: ("bd", "bi"))
-        )
-        monkeypatch.setenv("ECOINVENT_USERNAME", "user")
-        monkeypatch.setenv("ECOINVENT_PASSWORD", "secret")
-        monkeypatch.delenv("BRIGHTWAY2_DIR", raising=False)
-        return module.BootstrapEcoinventCli(settings=settings), seen
-
-    def test_points_brightway_at_a_private_directory_and_passes_credentials(
-        self, settings, monkeypatch, capsys
-    ):
-        cli, seen = self._cli(settings, monkeypatch)
-
-        assert cli.run([]) == 0
-
-        assert seen["brightway_dir"] == str(settings.paths.bootstrap_brightway_dir)
-        assert seen["credentials"] == ("user", "secret")
-        out = capsys.readouterr().out
-        assert "downloaded and imported" in out
-        assert "3 exchanges, 2 activities" in out
-        assert "secret" not in out
-
-    def test_keeps_the_project_by_default_and_discards_it_on_request(self, settings, monkeypatch):
-        cli, _ = self._cli(settings, monkeypatch)
-        cli.run([])
-        assert settings.paths.bootstrap_brightway_dir.exists()
-
-        cli.run(["--discard-project"])
-        assert not settings.paths.bootstrap_brightway_dir.exists()
-
-    def test_fresh_empties_the_private_project_before_starting(self, settings, monkeypatch):
-        cli, _ = self._cli(settings, monkeypatch)
-        leftover = settings.paths.bootstrap_brightway_dir / "half-imported.db"
-        leftover.parent.mkdir(parents=True)
-        leftover.write_bytes(b"x")
-
-        assert cli.run(["--fresh"]) == 0
-
-        assert not leftover.exists()
-        assert settings.paths.bootstrap_brightway_dir.exists()
-
-    def test_rerun_without_fresh_keeps_the_project(self, settings, monkeypatch):
-        cli, _ = self._cli(settings, monkeypatch)
-        kept = settings.paths.bootstrap_brightway_dir / "projects.db"
-        kept.parent.mkdir(parents=True)
-        kept.write_bytes(b"x")
-
-        cli.run([])
-
-        assert kept.exists()
-
-    def test_missing_bootstrap_extra_gives_the_install_command(self, settings, monkeypatch, capsys):
-        from cli import bootstrap_ecoinvent as module
-
-        def boom(name):
-            raise ImportError(name)
-
-        monkeypatch.setattr(module.importlib, "import_module", boom)
-
-        assert module.BootstrapEcoinventCli(settings=settings).run([]) == 1

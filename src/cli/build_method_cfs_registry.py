@@ -109,7 +109,10 @@ class BuildMethodCfsRegistryCli(BaseCli):
         # ADEME's SimaPro reference. Pairs with disabling the per-activity
         # AwareConsumptionCorrectionBuilder, which becomes a double-count
         # once the base CFs are complete on the Q row.
-        water_use_bio3_bridge = WaterUseBio3Bridge.load(s.paths.water_use_bio3_bridge_json)
+        water_use_bio3_bridge = WaterUseBio3Bridge.load(
+            s.paths.water_use_bio3_bridge_json,
+            bio_database=s.resolved_biosphere_db_name,
+        )
 
         # ``SpRegionalWaterCfLoader`` wiring is DISABLED — neither
         # variant survives the inventory mismatch:

@@ -79,7 +79,7 @@ def _build_export(synthetic_package, export: Path) -> None:
         ),
         parity_scores={PRODUCT_IDS[0]: {METHOD: CORRECTED_SCORE}},
         parity_tolerance=1e-6,
-        manifest_extra={"content_hash": "synthetic", "ecoinvent_version": "3.9.1"},
+        manifest_extra={"content_hash": "synthetic", "ecoinvent_version": "3.11"},
         parity={"passed": True, "n_checked": 1, "max_rel_error": 0.0, "tolerance": 1e-6},
     )
     shutil.copy2(_IMPORTER, export / "import_into_brightway.py")

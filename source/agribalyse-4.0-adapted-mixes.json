@@ -1,0 +1,43 @@
+{
+ "name": "agribalyse-4.0-adapted-mixes",
+ "description": "Adapted datasets that are ADEME's own mix of other adapted datasets, written in the export as several ecoinvent originals with location changes spelled out line by line. Each entry gives the same dataset as inputs of the adapted datasets it combines, with ADEME's shares and ADEME's own additional lines. No ecoinvent amount. Checked against the export by the maintainer: the lines of the block equal the weighted lines of the datasets it combines plus the lines listed here.",
+ "entries": [
+  {
+   "identifier": "AGRIBALU000009084600170",
+   "name": "Tap water {FR}| market for tap water | Cut-off, U - Adapted from Ecoinvent U",
+   "note": "French supply mix: 34% surface water, 66% groundwater; 20% network losses; network length from the cited study.",
+   "lines": {
+    "Materials/fuels": [
+     [
+      "Tap water {FR}| tap water production, conventional treatment | Cut-off, U - Adapted from Ecoinvent U",
+      "kg",
+      "0,34"
+     ],
+     [
+      "Tap water {FR}| tap water production, underground water with disinfection | Cut-off, U - Adapted from Ecoinvent U",
+      "kg",
+      "0,66"
+     ],
+     [
+      "Tap water {FR}| market for tap water | Cut-off, U - Adapted from Ecoinvent U",
+      "kg",
+      "0,2"
+     ],
+     [
+      "Water supply network {CH}| water supply network construction | Cut-off, U",
+      "km",
+      "4,06E-9"
+     ]
+    ],
+    "Emissions to water": [
+     [
+      "Water, FR",
+      "groundwater",
+      "m3",
+      "0,0002"
+     ]
+    ]
+   }
+  }
+ ]
+}

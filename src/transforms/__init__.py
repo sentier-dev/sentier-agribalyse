@@ -1,5 +1,17 @@
 """SimaPro CSV transformations and graph clean-up steps."""
 
+from transforms.adaptation_deriver import AdaptationDeriver
+from transforms.adapted_rebuilder import AdaptedRebuilder, AdaptedRecipeError
+from transforms.adapted_recipes import (
+    ActivityIdentity,
+    AdaptedBlockRenderer,
+    AdaptedRecipe,
+    AdaptedRecipes,
+    NotRebuilt,
+    Repoint,
+    SourceRow,
+    Substitute,
+)
 from transforms.agribalyse_csv_source import AgribalyseCsvMissingError, AgribalyseCsvSource
 from transforms.biosphere_flowmap import BiosphereFlowmapApplier
 from transforms.deletions import AggregateDeleter
@@ -10,6 +22,7 @@ from transforms.ecoinvent_stripper import (
     StripResult,
 )
 from transforms.edge_labels import EdgeLabelCorrector
+from transforms.forced_targets import ForcedTargetsTransform
 from transforms.importer import SimaProImporter
 from transforms.normalisers import (
     BiosphereLabelNormaliser,
@@ -29,6 +42,7 @@ from transforms.parameter_overrides import (
 from transforms.parameter_reevaluator import GLOBAL_SCOPE, ParameterReevaluator
 from transforms.production_reclassifier import ProductionReclassifier
 from transforms.regional_source_name_snapshotter import RegionalSourceNameSnapshotter
+from transforms.simapro_blocks import SimaproBlock, SimaproBlockReader
 from transforms.sp_csv_parser import ParsedSimaProCsv, SimaProCsvParser
 from transforms.stable_codes import StableCodeAssigner
 from transforms.unit_copy_rebuilder import UnitCopyRebuild, UnitCopyRebuilder
@@ -37,6 +51,13 @@ from transforms.waste_treatment_functional_promoter import WasteTreatmentFunctio
 
 __all__ = [
     "GLOBAL_SCOPE",
+    "ActivityIdentity",
+    "AdaptationDeriver",
+    "AdaptedBlockRenderer",
+    "AdaptedRebuilder",
+    "AdaptedRecipe",
+    "AdaptedRecipeError",
+    "AdaptedRecipes",
     "AggregateDeleter",
     "AgribalyseCsvMissingError",
     "AgribalyseCsvSource",
@@ -46,7 +67,9 @@ __all__ = [
     "EcoinventLeftoverError",
     "EcoinventStripper",
     "EdgeLabelCorrector",
+    "ForcedTargetsTransform",
     "InternalAgbLinker",
+    "NotRebuilt",
     "OrphanActivityPurger",
     "OrphanProductRelinker",
     "ParameterOverride",
@@ -57,13 +80,18 @@ __all__ = [
     "ProcessParameterExtractor",
     "ProductionReclassifier",
     "RegionalSourceNameSnapshotter",
+    "Repoint",
     "RestoreSimaproNamesTransform",
     "SimaProCsvParser",
     "SimaProImporter",
+    "SimaproBlock",
+    "SimaproBlockReader",
+    "SourceRow",
     "StableCodeAssigner",
     "StandardLabelNormaliser",
     "StripResult",
     "StrippedProcess",
+    "Substitute",
     "UnitCopyRebuild",
     "UnitCopyRebuilder",
     "WasteTreatmentDummyFixer",

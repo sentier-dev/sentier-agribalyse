@@ -1,7 +1,7 @@
 """``dds-list-parameters`` — browse SimaPro parameters and active overrides.
 
 Aggregates the process-local parameter definitions by SimaPro-facing name
-(577 distinct in AGB 3.2). Reads ``registry/parameters.parquet`` when
+(904 distinct in AGB 4.0). Reads ``registry/parameters.parquet`` when
 ``dds-build-parameters`` has materialized it, otherwise falls back to the
 importer cache (which re-parses the CSV when absent).
 """

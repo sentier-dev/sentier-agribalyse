@@ -252,6 +252,36 @@ class TestCombustionExtract:
         assert process["unit"] == "kilogram"
 
 
+class TestCombustionExtractRenamedDataset:
+    """ecoinvent 3.11 renamed the transport datasets: the name inside the
+    extract resolves through the registry's targets."""
+
+    RENAMED: str = (
+        "Combustion diesel (from data :Transport, old barge name {RER}| processing | Cut-off, U "
+        "- Copied from Ecoinvent) U"
+    )
+
+    def test_the_targets_name_the_dataset_the_catalog_does_not_know(self, rebuilder, settings):
+        from dataclasses import replace
+
+        barge = next(a for a in CATALOG.activities if a.code == "barge")
+        settings.paths.copied_unit_processes_json.write_text(json.dumps({"names": [self.RENAMED]}))
+        with_targets = replace(
+            rebuilder,
+            named_targets={
+                "Transport, old barge name {RER}| processing | Cut-off, U": (
+                    barge.name,
+                    barge.reference_product,
+                    barge.location,
+                )
+            },
+        )
+
+        sp = FakeSimaProImporter(data=[])
+        assert self.RENAMED not in rebuilder.apply(FakeSimaProImporter(data=[])).by_name
+        assert self.RENAMED in with_targets.apply(sp).by_name
+
+
 class TestNoOp:
     def test_without_the_name_list_nothing_is_rebuilt(self, rebuilder, settings):
         settings.paths.copied_unit_processes_json.unlink()

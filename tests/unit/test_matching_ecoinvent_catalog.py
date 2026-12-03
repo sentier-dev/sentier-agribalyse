@@ -21,7 +21,7 @@ from matching.ecoinvent_catalog import (
 
 
 def _write_snapshot(settings, activities: list[dict]) -> Path:
-    path = settings.paths.source / "ecoinvent-3.9.1-cutoff-activities.json"
+    path = settings.paths.ecoinvent_activities_json
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"db_name": settings.ecoinvent_db_name, "activities": activities}
     path.write_text(json.dumps(payload))
