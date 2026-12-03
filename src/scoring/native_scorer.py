@@ -38,8 +38,10 @@ from core.logging import Logging
 #: Emitted once per scorer when pardiso was requested but pypardiso is absent.
 PARDISO_MISSING_MSG = (
     "--solver pardiso requested but pypardiso is not installed; falling back to "
-    "scipy SuperLU, which takes close to an hour on the full matrix. Install the "
-    "pardiso extra: uv sync --extra pardiso"
+    "scipy. Without scikit-umfpack, scipy's SuperLU takes close to an hour on the "
+    "full matrix. Install the pardiso extra (uv sync --extra pardiso), or on Apple "
+    "Silicon, where pypardiso does not install, the umfpack extra "
+    "(uv sync --extra umfpack)."
 )
 from scoring.scorer import ScoringResult
 from scoring.scoring_package import ScoringPackage, ScoringPackageStore
