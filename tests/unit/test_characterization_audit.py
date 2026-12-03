@@ -442,7 +442,7 @@ class TestRealRegistry:
         # no factors in this registry; a core gas linked there fails the audit by design.)
         settings = Settings()
         emitted = catalog[
-            catalog["database"].isin([settings.biosphere_db_name, settings.ef_db_name])
+            catalog["database"].isin([settings.resolved_biosphere_db_name, settings.ef_db_name])
         ]
         ids = [
             ExchangeFrameBuilder.flow_id_for((database, code))

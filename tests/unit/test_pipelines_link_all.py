@@ -29,7 +29,7 @@ from scoring.activity_location_overrides import ActivityLocationOverrides
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
 from scoring.method_slug import MethodSlug
 from scoring.scoring_package_locator import ScoringPackageLocator
-from tests.fixtures.builders import FakeSimaProImporter
+from tests.fixtures.builders import FakeSimaProImporter, make_settings
 from transforms.linked_cache import LinkedSpCache
 from transforms.sp_csv_parser import ParsedSimaProCsv
 
@@ -237,6 +237,41 @@ class TestEmitScoringPackage:
         assert len(receipt["candidate_content_hash"]) == 64
         assert not settings.paths.dashboard_run_report.exists()
         assert not list(settings.paths.scoring_packages_root.glob("*/technosphere.csr.npz"))
+
+    @pytest.mark.parametrize(
+        ("version", "ecoinvent"), [("3.2", "3.9.1"), ("4.0", "3.11")], ids=["3.2", "4.0"]
+    )
+    def test_each_release_audits_its_candidate_in_its_own_run_folder(
+        self, project_root, version, ecoinvent
+    ):
+        settings = make_settings(
+            project_root,
+            agribalyse_version=version,
+            ecoinvent_version=ecoinvent,
+            biosphere_db_name=f"ecoinvent-{ecoinvent}-biosphere",
+        )
+        receipt_path = project_root / "dashboard" / version / "characterization_audit.json"
+        assert settings.paths.dashboard_characterization_audit == receipt_path
+
+        self._seed(settings, self.CO2_FACTOR)
+        payload = LinkAllPipeline._emit_scoring_package(
+            FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+        )
+        receipt = json.loads(receipt_path.read_text())
+        assert receipt["status"] == "passed"
+        assert receipt["candidate_content_hash"] == payload["content_hash"]
+        assert receipt["methods"][0]["core_gas_flows_checked"] == 1
+
+        self._seed(settings, self.NO_CO2_FACTOR)
+        with pytest.raises(ValueError, match="Characterization audit failed"):
+            LinkAllPipeline._emit_scoring_package(
+                FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+            )
+        assert json.loads(receipt_path.read_text())["status"] == "failed"
+        packages = list(settings.paths.scoring_packages_root.glob("*/technosphere.csr.npz"))
+        assert [p.parent.name for p in packages] == [payload["content_hash"]]
+        other = "4.0" if version == "3.2" else "3.2"
+        assert not (project_root / "dashboard" / other / receipt_path.name).exists()
 
     def test_failed_audit_keeps_the_pointer_to_the_last_emitted_package(self, settings):
         # A full link run passes and records its package, as LinkAllPipeline.run() does.
