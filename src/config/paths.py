@@ -2,12 +2,17 @@
 
 Layout::
 
-    source/      authoritative inputs + the randonneur packages we publish
-    cache/       derived parquet/pickle caches (gitignored)
-    registry/    built MappingRegistry parquets (one per concern)
-    dashboard/   run reports, audit logs, dashboards
-    to_review/   human-review artifacts
-    unlinked/    residual unlinked exports
+    source/                authoritative inputs + the randonneur packages we publish
+    cache/<version>/       derived parquet/pickle caches (gitignored)
+    registry/<version>/    built MappingRegistry parquets (one per concern)
+    dashboard/<version>/   run reports, audit logs, the dashboard and its data
+    to_review/<version>/   human-review artifacts
+    unlinked/<version>/    residual unlinked exports
+    bw_package/<version>/  Brightway export (``dds-build-bw-package``)
+
+``<version>`` is the Agribalyse release (``3.2``, ``4.0``): the runs of two
+releases never share a directory, so one checkout holds both. ``source/``
+is shared; release-specific files carry the version in their name.
 
 REFACTOR_FINAL F6 removed ``.bw_projects/`` — the runtime is bw2data-free
 and never bootstraps a Brightway project. There is no legacy ``inputs/``
@@ -19,6 +24,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from config.releases import AgribalyseRelease
+
 # src/config/paths.py → src/config → src → repo root
 _REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
@@ -28,6 +35,26 @@ class Paths:
     """All filesystem locations the pipeline reads or writes."""
 
     package_root: Path = field(default_factory=lambda: _REPO_ROOT)
+
+    agribalyse_version: str = field(default_factory=AgribalyseRelease.default_version)
+    """Selects the release-specific source files and the run directories.
+    ``Settings`` keeps it equal to its own ``agribalyse_version``."""
+
+    ecoinvent_version: str | None = None
+    """Names the gitignored ecoinvent snapshot files under ``source/``.
+    ``None``: the ecoinvent version the Agribalyse release was built on."""
+
+    @property
+    def release(self) -> AgribalyseRelease:
+        return AgribalyseRelease.of(self.agribalyse_version)
+
+    @property
+    def resolved_ecoinvent_version(self) -> str:
+        return self.ecoinvent_version or self.release.ecoinvent_version
+
+    def _release_file(self, suffix: str) -> str:
+        """``agribalyse-<version>-<suffix>``: a source file kept per release."""
+        return f"agribalyse-{self.agribalyse_version}-{suffix}"
 
     # --- Top-level directories --------------------------------------------
 
@@ -46,54 +73,100 @@ class Paths:
 
     @property
     def cache(self) -> Path:
-        return self.package_root / "cache"
+        return self.package_root / "cache" / self.agribalyse_version
 
     @property
     def registry(self) -> Path:
-        return self.package_root / "registry"
+        return self.package_root / "registry" / self.agribalyse_version
 
     @property
     def dashboard(self) -> Path:
-        return self.package_root / "dashboard"
+        return self.package_root / "dashboard" / self.agribalyse_version
 
     @property
     def to_review(self) -> Path:
-        return self.package_root / "to_review"
+        return self.package_root / "to_review" / self.agribalyse_version
 
     @property
     def unlinked(self) -> Path:
-        return self.package_root / "unlinked"
+        return self.package_root / "unlinked" / self.agribalyse_version
+
+    @property
+    def bw_package(self) -> Path:
+        """Default output root of ``dds-build-bw-package`` (gitignored)."""
+        return self.package_root / "bw_package" / self.agribalyse_version
+
+    @property
+    def bootstrap_brightway_dir(self) -> Path:
+        """Private Brightway data directory used by ``dds-bootstrap-ecoinvent``.
+        Lives under ``cache/`` so it never touches the user's own projects."""
+        return self.cache / "bootstrap-brightway"
 
     # --- Source files -----------------------------------------------------
 
     @property
     def agribalyse_csv(self) -> Path:
-        return self.source / "AGB32_final.CSV"
+        """ADEME's full SimaPro export of the release (local only, never
+        committed). 3.2: ``AGB32_final.CSV``. 4.0: ``AGB40_WO_EI.CSV``, derived
+        from the W/EI export by ``scripts/derive_40_wo_from_w_ei.py``."""
+        return self.source / self.release.full_csv_name
 
     @property
     def agribalyse_csv_ecoinvent_free_xz(self) -> Path:
         """The committed export without the ``Copied from Ecoinvent`` and
         ``Adapted from Ecoinvent`` blocks.
         Written by ``dds-strip-ecoinvent``; read when the full CSV is absent."""
-        return self.source / "AGB32_ecoinvent_free.CSV.xz"
+        return self.source / f"{self.release.csv_stem}_ecoinvent_free.CSV.xz"
 
     @property
     def agribalyse_csv_ecoinvent_free_cache(self) -> Path:
         """Decompressed copy of :pyattr:`agribalyse_csv_ecoinvent_free_xz`."""
-        return self.cache / "AGB32_ecoinvent_free.CSV"
+        return self.cache / f"{self.release.csv_stem}_ecoinvent_free.CSV"
 
     @property
     def stripped_processes_json(self) -> Path:
         """Manifest of the blocks ``dds-strip-ecoinvent`` removed: process
         identifier, type and block sha256. No names, no amounts."""
-        return self.source / "agribalyse-3.2-stripped-ecoinvent-processes.json"
+        return self.source / self._release_file("stripped-ecoinvent-processes.json")
+
+    @property
+    def strip_additional_processes_json(self) -> Path:
+        """Curated identifiers ``dds-strip-ecoinvent`` removes on top of the
+        markers and the deletion list (identifier and reason, no names)."""
+        return self.source / self._release_file("strip-additional-processes.json")
 
     @property
     def copied_unit_processes_json(self) -> Path:
         """SimaPro names of the stripped ``Copied from Ecoinvent`` **unit**
         processes. Names only. ``UnitCopyRebuilder`` rebuilds them from the
         user's ecoinvent snapshot."""
-        return self.source / "agribalyse-3.2-copied-unit-processes.json"
+        return self.source / self._release_file("copied-unit-processes.json")
+
+    @property
+    def adapted_processes_json(self) -> Path:
+        """ADEME's changes to the stripped ``Adapted from Ecoinvent`` datasets
+        (source activity, removals, repoints, ADEME's own lines). No ecoinvent
+        amount. ``AdaptedRebuilder`` applies them to the user's snapshot."""
+        return self.source / self._release_file("adapted-processes.json")
+
+    @property
+    def adapted_aggregated_json(self) -> Path:
+        """ADEME's stated adaptations of the aggregated (``Type: System``)
+        adapted datasets, in terms of the source activity's inputs.
+        Maintainer-curated; ``dds-derive-adaptations`` expands it."""
+        return self.source / self._release_file("adapted-aggregated-datasets.json")
+
+    @property
+    def adapted_mixes_json(self) -> Path:
+        """Adapted datasets that are ADEME's mix of other adapted datasets,
+        restated as such (shares and ADEME's own lines). Maintainer-curated."""
+        return self.source / self._release_file("adapted-mixes.json")
+
+    @property
+    def adapted_own_values_json(self) -> Path:
+        """Adapted datasets documented as ADEME's own values; exempt from the
+        deriver's explicit-share rule. Maintainer-curated, with the reason."""
+        return self.source / self._release_file("adapted-own-values.json")
 
     @property
     def placeholder_xlsx(self) -> Path:
@@ -118,6 +191,12 @@ class Paths:
     def simapro_ef31_cache(self) -> Path:
         return self.cache / "simapro-EF31-adapted-cfs.parquet"
 
+    # The correction artifacts below are re-derived per Agribalyse release
+    # (spec §4): the 4.0 files start absent — every ingester treats a
+    # missing file as an empty tier — and are repopulated from the 4.0
+    # link-audit. The committed agribalyse-3.2-* originals stay in source/
+    # for reference only; nothing reads them any more.
+
     @property
     def simapro_cf_synonyms_json(self) -> Path:
         """Curated elementary-flow name pairs (ecoinvent → SimaPro) consumed by
@@ -126,31 +205,31 @@ class Paths:
 
     @property
     def biosphere_flowmap_json(self) -> Path:
-        return self.source / "agribalyse-3.2-ecoinvent-3.10-biosphere.json"
+        return self.source / self.release.biosphere_flowmap_name
 
     @property
     def edge_label_corrections_json(self) -> Path:
-        return self.source / "agribalyse-3.2-correct-ecoinvent-edge-labels.json"
+        return self.source / self._release_file("correct-ecoinvent-edge-labels.json")
 
     @property
     def delete_aggregated_processes_json(self) -> Path:
-        return self.source / "agribalyse-3.2-delete-aggregated-ecoinvent-processes.json"
+        return self.source / self._release_file("delete-aggregated-ecoinvent-processes.json")
 
     @property
     def delete_aggregated_products_json(self) -> Path:
-        return self.source / "agribalyse-3.2-delete-aggregated-ecoinvent-products.json"
+        return self.source / self._release_file("delete-aggregated-ecoinvent-products.json")
 
     @property
     def llm_reviewed_xlsx(self) -> Path:
-        return self.source / "agribalyse-3.2-biosphere-residuals-llm-reviewed.xlsx"
+        return self.source / self._release_file("biosphere-residuals-llm-reviewed.xlsx")
 
     @property
     def curated_overrides_json(self) -> Path:
-        return self.source / "curated_overrides.json"
+        return self.source / self.release.curated_overrides_name
 
     @property
     def extra_unit_conversions_json(self) -> Path:
-        return self.source / "agribalyse-3.2-extra-unit-conversions.json"
+        return self.source / self._release_file("extra-unit-conversions.json")
 
     @property
     def activity_location_overrides_json(self) -> Path:
@@ -158,7 +237,7 @@ class Paths:
         aggregate location (GLO / RoW / RER) hides ADEME's intended
         regional context. Consumed by ``ActivityLocationOverrides`` →
         ``_col_id_to_location`` in the link pipeline."""
-        return self.source / "agribalyse-3.2-activity-location-overrides.json"
+        return self.source / self._release_file("activity-location-overrides.json")
 
     @property
     def water_use_bio3_bridge_json(self) -> Path:
@@ -173,8 +252,36 @@ class Paths:
         return self.source / "AGRIBALYSE3.2_reference_synthese_raw.parquet"
 
     @property
+    def agb32_pipeline_scores_parquet(self) -> Path:
+        """AGB 3.2 pipeline-consistent scores — the View 2 baseline (spec §5).
+        Exported from the 3.2 repo's ``dashboard/backtest/scores.parquet``."""
+        return self.source / "agribalyse-3.2-pipeline-scores.parquet"
+
+    @property
     def custom_technosphere_fixes_json(self) -> Path:
         return self.randonneur_packages / "agribalyse-3.2-custom-technosphere-fixes.json"
+
+    @property
+    def legacy_waste_successors_json(self) -> Path:
+        """Curated ecoinvent 3.11 successors for retired ecoinvent-2-era
+        waste-treatment datasets AGB 4.0 still references (committed —
+        small curated nomenclature, same class as the custom fixes)."""
+        return self.randonneur_packages / self._release_file("legacy-waste-successors.json")
+
+    @property
+    def ademe_technosphere_targets_json(self) -> Path:
+        """ADEME's exact ecoinvent 3.11 targets for AGB 4.0 background
+        references, derived from the licensed W/EI export by
+        ``scripts/derive_40_ademe_targets.py``. Licensed-local (gitignored):
+        the matcher applies it only when present."""
+        return self.randonneur_packages / self._release_file("ademe-technosphere-targets.json")
+
+    @property
+    def agb40_w_ei_csv(self) -> Path:
+        """ADEME's AGB 4.0 export WITH the ecoinvent background (Licensed
+        Data — gitignored, never committed). Source for the ADEME-targets
+        derivation only; the pipeline itself imports ``agribalyse_csv``."""
+        return self.source / "AGB40_W_EI.CSV"
 
     @property
     def biosphere3_flows_json(self) -> Path:
@@ -182,25 +289,28 @@ class Paths:
         return self.source / "biosphere3-flows.json"
 
     @property
-    def ecoinvent_activities_json(self) -> Path:
-        """Snapshot of ecoinvent activity labels (``dds-bootstrap-ecoinvent``)."""
-        return self.source / "ecoinvent-3.9.1-cutoff-activities.json"
-
-    @property
-    def bootstrap_brightway_dir(self) -> Path:
-        """Private Brightway data directory used by ``dds-bootstrap-ecoinvent``.
-        Lives under ``cache/`` so it never touches the user's own projects."""
-        return self.cache / "bootstrap-brightway"
-
-    @property
     def ecoinvent_biosphere_flows_json(self) -> Path:
         """One-time snapshot of the ecoinvent biosphere database (F6)."""
-        return self.source / "ecoinvent-3.9.1-biosphere-flows.json"
+        return self.source / f"ecoinvent-{self.resolved_ecoinvent_version}-biosphere-flows.json"
+
+    @property
+    def ecoinvent_activities_json(self) -> Path:
+        """One-time snapshot of the ecoinvent activity nomenclature (F6)."""
+        return self.source / f"ecoinvent-{self.resolved_ecoinvent_version}-cutoff-activities.json"
 
     @property
     def ef_methods_snapshot_json(self) -> Path:
-        """One-time snapshot of EF v3.1 method tuples and their inherited CFs (F6)."""
-        return self.source / "ef-v31-methods.json"
+        """EF method factors as ecoinvent publishes them against its own flows
+        (licensed, gitignored). One file per ecoinvent version, so the
+        snapshots of two releases sit side by side. A 3.2 clone bootstrapped
+        before the file carried the version keeps working: its
+        ``ef-v31-methods.json`` is read when the versioned file is absent."""
+        ef_tag = "ef-v31-methods.json"
+        versioned = self.source / f"ecoinvent-{self.resolved_ecoinvent_version}-{ef_tag}"
+        legacy = self.source / ef_tag
+        if not versioned.exists() and legacy.exists() and self.agribalyse_version == "3.2":
+            return legacy
+        return versioned
 
     @property
     def ecoinvent_exchanges_parquet(self) -> Path:
@@ -211,7 +321,7 @@ class Paths:
         exchanges have to live in the ``source/`` snapshot just like the
         biosphere/EF flow snapshots.
         """
-        return self.source / "ecoinvent-3.9.1-cutoff-exchanges.parquet"
+        return self.source / f"ecoinvent-{self.resolved_ecoinvent_version}-cutoff-exchanges.parquet"
 
     @property
     def importer_cache_pkl(self) -> Path:
@@ -225,7 +335,7 @@ class Paths:
     @property
     def parameter_overrides_csv(self) -> Path:
         """Local what-if parameter overrides (gitignored; cleared by ``dds-reset``)."""
-        return self.source / "parameter_overrides.csv"
+        return self.source / self._release_file("parameter-overrides.csv")
 
     # --- Registry parquets ------------------------------------------------
 
@@ -278,6 +388,20 @@ class Paths:
     @property
     def registry_target_index_ef(self) -> Path:
         return self.registry / "target_index_ef.parquet"
+
+    @property
+    def evea_wrong_geography_xlsx(self) -> Path:
+        """EVEA's list of 2026-11-26 (sheet ``Wrong geo``): copies whose
+        content is another geography than their name says. Licensed-local
+        (the workbook also lists ecoinvent names and UUIDs): gitignored with
+        the other EVEA side files. Read by ``derive_40_ademe_targets.py``."""
+        return self.source / "evea-20261020-extras" / "evea-wrong-geography-20261126.xlsx"
+
+    @property
+    def registry_ademe_technosphere_targets(self) -> Path:
+        """Materialised ADEME W/EI technosphere targets (licensed-local:
+        gitignored, present only when the source datapackage was derived)."""
+        return self.registry / "ademe_technosphere_targets.parquet"
 
     @property
     def registry_biosphere_catalog(self) -> Path:
@@ -402,6 +526,40 @@ class Paths:
         """Per-impact-category outlier explanations (the column-header / cell
         notes). Hand-curated; consumed by the dashboard's backtest tab."""
         return self.dashboard / "outlier_reasons.json"
+
+    @property
+    def dashboard_emissions_csv(self) -> Path:
+        """View 1 — absolute per-product × per-method scores (M4)."""
+        return self.dashboard / "emissions.csv"
+
+    @property
+    def dashboard_cross_version_csv(self) -> Path:
+        """View 2 — AGB 4.0 vs 3.2 %Δ joined on CIQUAL (M4)."""
+        return self.dashboard / "cross_version.csv"
+
+    @property
+    def dashboard_cross_version_meta(self) -> Path:
+        """View 2 manifest — added/dropped products between versions."""
+        return self.dashboard / "cross_version_meta.json"
+
+    @property
+    def dashboard_vs_evea_csv(self) -> Path:
+        """View 3 — our 4.0 scores vs EVEA's official results, %Δ joined
+        on CIQUAL. Emitted only when the licensed EVEA xlsx is present."""
+        return self.dashboard / "vs_evea.csv"
+
+    @property
+    def dashboard_vs_evea_meta(self) -> Path:
+        """View 3 manifest — products present in only one of the sets."""
+        return self.dashboard / "vs_evea_meta.json"
+
+    @property
+    def evea_40_synthese_xlsx(self) -> Path:
+        """EVEA's official per-product AGB 4.0 impact results (licensed-local
+        pre-publication share 2026-10-21, export 2026-10-20 — gitignored,
+        never committed). The 2026-08-12 sheet is archived under
+        ``source/archive-20260730/``."""
+        return self.source / "Impacts AGB40 final.xlsx"
 
     @property
     def dashboard_product_reasons(self) -> Path:

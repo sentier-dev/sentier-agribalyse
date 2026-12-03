@@ -8,6 +8,11 @@ biosphere flow whose B-row equals the correction vector and whose CF is
 ``1.0`` in only that method's characterization. Then stock bw2calc
 reproduces ``correction @ supply`` exactly.
 
+A correction keyed by a method the package does not score is an orphan (the
+4.0 cache carried a stale ``ecoinvent-3.9.1`` water-use row next to the
+``ecoinvent-3.11`` methods): it is skipped and reported, never embedded, because
+embedding it would fabricate a method that holds nothing but the synthetic CF.
+
 Synthetic flow ids are allocated as small positive integers with an
 explicit collision check against every existing id (real ids are 63-bit
 SHA-256 hashes, so a small integer collision is astronomically unlikely
@@ -40,6 +45,7 @@ class EmbeddedInventory:
     biosphere_row_id_to_idx: dict[int, int]
     method_cfs: dict[tuple[str, ...], dict[int, float]]
     synthetic_flow_ids: dict[tuple[str, ...], int] = field(default_factory=dict)
+    orphan_corrections: tuple[tuple[str, ...], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -67,9 +73,13 @@ class CorrectionEmbedder:
             | set(package.technosphere.col_id_to_idx)
         )
         synthetic_flow_ids: dict[tuple[str, ...], int] = {}
+        orphans: list[tuple[str, ...]] = []
         new_rows: list[np.ndarray] = []
         next_id = 1
         for method in sorted(package.corrections, key=lambda m: "\x1e".join(m)):
+            if method not in package.methods:
+                orphans.append(method)
+                continue
             correction = package.corrections[method].tocsr()
             if correction.nnz == 0:
                 continue
@@ -81,7 +91,7 @@ class CorrectionEmbedder:
             synthetic_flow_ids[method] = syn_id
             bio_row_map[syn_id] = b.shape[0] + len(new_rows)
             new_rows.append(correction.toarray().reshape(1, n_cols))
-            method_cfs.setdefault(method, {})[syn_id] = 1.0
+            method_cfs[method][syn_id] = 1.0
 
         if new_rows:
             b = sp.vstack([b, sp.csr_matrix(np.vstack(new_rows))]).tocsr()
@@ -94,4 +104,5 @@ class CorrectionEmbedder:
             biosphere_row_id_to_idx=bio_row_map,
             method_cfs=method_cfs,
             synthetic_flow_ids=synthetic_flow_ids,
+            orphan_corrections=tuple(orphans),
         )

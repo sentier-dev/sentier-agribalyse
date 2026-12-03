@@ -1,13 +1,13 @@
 [project]
 name = "sentier_agribalyse"
-version = "0.4.2"
-description = "Sentier-native adapter bringing Agribalyse 3.2 into Brightway 2.5 via a unified MappingRegistry and the EF v3.1 consensus-flow architecture."
+version = "0.6.0"
+description = "Sentier-native adapter bringing Agribalyse 3.2 and 4.0 into Brightway 2.5 via a unified MappingRegistry and the EF v3.1 consensus-flow architecture."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
     { name = "Laurenz Bougan" },
 ]
-keywords = ["lca", "agribalyse", "ecoinvent", "brightway", "ef-3.1", "sentier"]
+keywords = ["lca", "agribalyse", "agribalyse-3.2", "agribalyse-4.0", "ecoinvent", "brightway", "ef-3.1", "sentier"]
 
 dependencies = [
     # Data
@@ -34,6 +34,7 @@ dependencies = [
 
 [project.scripts]
 dds-strip-ecoinvent     = "cli.strip_ecoinvent:main"
+dds-derive-adaptations  = "cli.derive_adaptations:main"
 dds-fetch-harmonised-flows = "cli.fetch_harmonised_flows:main"
 dds-build-registry      = "cli.build_registry:main"
 dds-build-ef-flows-registry = "cli.build_ef_flows_registry:main"
@@ -42,6 +43,7 @@ dds-build-biosphere-catalog = "cli.build_biosphere_catalog:main"
 dds-build-ecoinvent-catalog = "cli.build_ecoinvent_catalog:main"
 dds-bootstrap-ecoinvent = "cli.bootstrap_ecoinvent:main"
 dds-snapshot-ecoinvent-exchanges = "cli.snapshot_ecoinvent_exchanges:main"
+dds-snapshot-ecoinvent-catalogs = "cli.snapshot_ecoinvent_catalogs:main"
 dds-link-all            = "cli.link_all:main"
 dds-run-end-to-end      = "cli.run_end_to_end:main"
 dds-backtest            = "cli.backtest:main"
@@ -50,6 +52,7 @@ dds-build-flow-decomp   = "cli.build_flow_decomp:main"
 dds-build-product-reasons = "cli.build_product_reasons:main"
 dds-compare-cfs         = "cli.compare_cfs:main"
 dds-build-cf-comparison-csv = "cli.build_cf_comparison_csv:main"
+dds-build-score-views   = "cli.build_score_views:main"
 dds-build-packages      = "cli.build_packages:main"
 dds-mappings-comparison = "cli.mappings_comparison:main"
 dds-llm-suggest-mappings = "cli.llm_suggest:main"
@@ -60,6 +63,7 @@ dds-set-parameter       = "cli.set_parameter:main"
 dds-list-parameters     = "cli.list_parameters:main"
 dds-clear-parameters    = "cli.clear_parameters:main"
 dds-build-parameters    = "cli.build_parameters:main"
+dds-audit-evea-collisions = "cli.audit_evea_collisions:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -130,6 +134,8 @@ addopts = [
     "--strict-markers",
     "-ra",
     "--tb=short",
+    "-m",
+    "not slow",
 ]
 markers = [
     "unit: fast unit tests with mocked boundaries (default)",

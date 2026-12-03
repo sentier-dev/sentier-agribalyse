@@ -100,6 +100,31 @@ class TestDanglingEdgePruner:
         _out, stats = DanglingEdgePruner().prune(frame)
         assert stats["dropped"] == 1
 
+    def test_loss_fraction_self_loop_is_kept(self):
+        """Ecoinvent markets consume a fraction of their own output to
+        model transmission/distribution losses (853 such edges in 3.11;
+        FR low-voltage electricity loses ~4%, tap water markets up to
+        59%). The matrix build nets them on the diagonal
+        (A[i,i] = 1 - loss), exactly like bw_processing did. Dropping
+        them undercounted every market's losses - the uniform ~-5.5%
+        vs EVEA on electricity-driven methods (climate, cc_fos,
+        radiation). Only DEGENERATE self-loops (amount >= production,
+        which would zero the diagonal) may be dropped."""
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, 10, 0.00434, "technosphere", False),  # market loss
+                (2, 20, 1.0, "production", False),
+                (1, 20, 0.5, "technosphere", False),
+            ]
+        )
+        out, stats = DanglingEdgePruner().prune(frame)
+        assert stats["self_loops"] == 0
+        kept = out.df
+        loss = kept[(kept["edge_type"] == "technosphere") & (kept["input_id"] == 10)]
+        assert len(loss) == 1
+        assert float(loss.iloc[0]["amount"]) == 0.00434
+
     def test_self_loop_technosphere_is_dropped(self):
         # Activity 1 produces product 10 (amount 1) AND consumes its own
         # output 10 (amount 1, technosphere). Naive matrix build sums to
@@ -117,56 +142,6 @@ class TestDanglingEdgePruner:
         # Production row survives, technosphere self-loop is gone.
         assert (out.df["edge_type"] == "production").sum() == 1
         assert (out.df["edge_type"] == "technosphere").sum() == 0
-
-    def test_partial_self_consumption_is_kept(self):
-        # ecoinvent models own use and losses this way: "market for
-        # electricity" produces 1 kWh and consumes 0.035 kWh of itself.
-        # The matrix nets it to 0.965 on the diagonal; dropping the row
-        # would under-score the whole chain by that share.
-        frame = _frame(
-            [
-                (1, 10, 1.0, "production", False),
-                (1, 10, 0.035, "technosphere", False),
-            ]
-        )
-        out, stats = DanglingEdgePruner().prune(frame)
-        assert out is frame
-        assert stats["self_loops"] == 0
-
-    def test_self_consumption_above_production_is_dropped(self):
-        frame = _frame(
-            [
-                (1, 10, 1.0, "production", False),
-                (1, 10, 1.2, "technosphere", False),
-            ]
-        )
-        _out, stats = DanglingEdgePruner().prune(frame)
-        assert stats["self_loops"] == 1
-
-    def test_self_substitution_is_dropped_whatever_its_amount(self):
-        frame = _frame(
-            [
-                (1, 10, 1.0, "production", False),
-                (1, 10, 0.2, "substitution", False),
-            ]
-        )
-        out, stats = DanglingEdgePruner().prune(frame)
-        assert stats["self_loops"] == 1
-        assert (out.df["edge_type"] == "substitution").sum() == 0
-
-    def test_partial_and_cancelling_self_loops_are_told_apart(self):
-        frame = _frame(
-            [
-                (1, 10, 1.0, "production", False),
-                (1, 10, 0.1, "technosphere", False),
-                (2, 20, 2.0, "production", False),
-                (2, 20, 2.0, "technosphere", False),
-            ]
-        )
-        out, stats = DanglingEdgePruner().prune(frame)
-        assert stats["self_loops"] == 1
-        kept = out.df[out.df["edge_type"] == "technosphere"]
-        assert kept[["output_id", "input_id", "amount"]].values.tolist() == [[1, 10, 0.1]]
 
     def test_zero_amount_producer_treated_as_no_producer(self):
         # Activity 99 'produces' product 999 with amount=0 — pypardiso
@@ -190,3 +165,75 @@ class TestDanglingEdgePruner:
         assert (out.df["edge_type"] == "production").sum() == 1
         assert stats["zero_amount_producers"] >= 2
         assert stats["dropped"] >= 3
+
+
+class TestSelfLoopsPerRow:
+    """Agribalyse 3.2 (``self_loop_rule = per_row``)."""
+
+    def test_self_loop_technosphere_is_dropped(self):
+        # Activity 1 produces product 10 (amount 1) AND consumes its own
+        # output 10 (amount 1, technosphere). Naive matrix build sums to
+        # zero on the diagonal — pypardiso pivots through and amplifies.
+        # The pruner drops the consumption row, keeping the production
+        # diagonal intact.
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, 10, 1.0, "technosphere", False),
+            ]
+        )
+        out, stats = DanglingEdgePruner(self_loop_rule="per_row").prune(frame)
+        assert stats["self_loops"] == 1
+        # Production row survives, technosphere self-loop is gone.
+        assert (out.df["edge_type"] == "production").sum() == 1
+        assert (out.df["edge_type"] == "technosphere").sum() == 0
+
+    def test_partial_self_consumption_is_kept(self):
+        # ecoinvent models own use and losses this way: "market for
+        # electricity" produces 1 kWh and consumes 0.035 kWh of itself.
+        # The matrix nets it to 0.965 on the diagonal; dropping the row
+        # would under-score the whole chain by that share.
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, 10, 0.035, "technosphere", False),
+            ]
+        )
+        out, stats = DanglingEdgePruner(self_loop_rule="per_row").prune(frame)
+        assert out is frame
+        assert stats["self_loops"] == 0
+
+    def test_self_consumption_above_production_is_dropped(self):
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, 10, 1.2, "technosphere", False),
+            ]
+        )
+        _out, stats = DanglingEdgePruner(self_loop_rule="per_row").prune(frame)
+        assert stats["self_loops"] == 1
+
+    def test_self_substitution_is_dropped_whatever_its_amount(self):
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, 10, 0.2, "substitution", False),
+            ]
+        )
+        out, stats = DanglingEdgePruner(self_loop_rule="per_row").prune(frame)
+        assert stats["self_loops"] == 1
+        assert (out.df["edge_type"] == "substitution").sum() == 0
+
+    def test_partial_and_cancelling_self_loops_are_told_apart(self):
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, 10, 0.1, "technosphere", False),
+                (2, 20, 2.0, "production", False),
+                (2, 20, 2.0, "technosphere", False),
+            ]
+        )
+        out, stats = DanglingEdgePruner(self_loop_rule="per_row").prune(frame)
+        assert stats["self_loops"] == 1
+        kept = out.df[out.df["edge_type"] == "technosphere"]
+        assert kept[["output_id", "input_id", "amount"]].values.tolist() == [[1, 10, 0.1]]

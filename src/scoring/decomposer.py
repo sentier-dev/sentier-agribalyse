@@ -42,6 +42,7 @@ itself stays a pure (matrix → frame) function.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -50,6 +51,7 @@ import pandas as pd
 from scipy import sparse as sp
 
 from core.logging import Logging
+from scoring.native_scorer import PARDISO_MISSING_MSG
 from scoring.product_catalog import ProductCatalog
 from scoring.scoring_package import ScoringPackage
 
@@ -313,6 +315,8 @@ class ScoreDecomposer:
                 solver.factorize(a_csc)
                 self._solver_cache.append(lambda b, _s=solver, _a=a_csc: _s.solve(_a, b))
             else:
+                if self.use_pardiso:
+                    warnings.warn(PARDISO_MISSING_MSG, RuntimeWarning, stacklevel=2)
                 self._solver_cache.append(_scipy_factorized(a_csc))
         return self._solver_cache[0](demand)
 

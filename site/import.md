@@ -1,6 +1,6 @@
 # Import and use AGRIBALYSE
 
-The existing Sentier adapter is the starting point. The project spans releases; the current documented adapter imports AGRIBALYSE 3.2 into Brightway 2.5 with an ecoinvent 3.9.1 background and EF 3.1 methods. Community participation does not require a private or unreleased adapter.
+The existing Sentier adapter is the starting point. The project spans releases; one adapter imports AGRIBALYSE 3.2 with an ecoinvent 3.9.1 background and AGRIBALYSE 4.0 with an ecoinvent 3.11 background into Brightway 2.5, both with EF 3.1 methods. Community participation does not require a private or unreleased adapter.
 
 ## Prepare the baseline
 
@@ -10,9 +10,9 @@ cd sentier-agribalyse
 uv sync --extra test
 ```
 
-The repository ships ADEME's export without its embedded ecoinvent datasets. Licensed users regenerate the background snapshots locally as described in [BOOTSTRAP.md](../BOOTSTRAP.md); the repository does not supply those. For scoring and Brightway export use the extras and platform-specific solver setup documented in [the repository README](../README.md).
+The repository ships ADEME's exports of both releases without their embedded ecoinvent datasets. Licensed users regenerate the background snapshots locally as described in [BOOTSTRAP.md](../BOOTSTRAP.md); the repository does not supply those. For scoring and Brightway export use the extras and platform-specific solver setup documented in [the import reference](../IMPORT.md).
 
-The established tools build the mapping registry, link flows, register the 19 headline EF 3.1 methods, backtest against ADEME references and export a parity-checked Brightway package. Follow the version-specific README sequence; retain source hashes, method sources, mappings and parameter overrides as part of the baseline.
+The established tools build the mapping registry, link flows, register the 19 headline EF 3.1 methods, backtest against ADEME references and export a parity-checked Brightway package. Follow the sequence in the guide of your release ([3.2](../AGRIBALYSE-3.2.md), [4.0](../AGRIBALYSE-4.0.md)); retain source hashes, method sources, mappings and parameter overrides as part of the baseline.
 
 ## Bring a candidate contribution
 

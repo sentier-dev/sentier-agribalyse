@@ -1,0 +1,26 @@
+{
+ "name": "agribalyse-4.0-simapro-substance-renames",
+ "version": "1.0.0",
+ "description": "SimaPro substance renames observed between EVEA's AGB 4.0 exports of 2026-07-30 and 2026-10-20 (SimaPro 10.2 -> 10.3 nomenclature; 2,394 ecoinvent copies and ~400 AGB-native system blocks carry the new names). ecoinvent 3.11 keeps the old names, so scripts/derive_40_flowmap.py clones every flowmap entry of an old name under its new name (same target, same ecoinvent location). Names whose new form exists in the ecoinvent 3.11 biosphere (halons, o-Nitrotoluene, pesticides) link by name without a clone; the table lists them for the record.",
+ "renames": {
+  "Water, IAI Area, EU27 & EFTA": "Water, IAI Area, Western and Central Europe",
+  "Water, IAI Area, Russia & RER w/o EU27 & EFTA": "Water, IAI Area, Russia and Eastern Europe",
+  "Water/m3, IAI Area, EU27 & EFTA": "Water/m3, IAI Area, Western and Central Europe",
+  "Water/m3, IAI Area, Russia & RER w/o EU27 & EFTA": "Water/m3, IAI Area, Russia and Eastern Europe",
+  "Water, unspecified natural origin, IAI Area, EU27 & EFTA": "Water, unspecified natural origin, IAI Area, Western and Central Europe",
+  "Water, unspecified natural origin, IAI Area, Russia & RER w/o EU27 & EFTA": "Water, unspecified natural origin, IAI Area, Russia and Eastern Europe",
+  "Water, cooling, unspecified natural origin, IAI Area, EU27 & EFTA": "Water, cooling, unspecified natural origin, IAI Area, Western and Central Europe",
+  "Water, cooling, unspecified natural origin, IAI Area, Russia & RER w/o EU27 & EFTA": "Water, cooling, unspecified natural origin, IAI Area, Russia and Eastern Europe",
+  "Thiocyanate, ion": "Thiocyanic acid (-1 ion)",
+  "Methane, bromochlorodifluoro-, Halon 1211": "Bromochlorodifluoromethane",
+  "Benzene, 1-methyl-2-nitro-": "o-Nitrotoluene",
+  "Ethane, 1,1,1-trichloro-, HCFC-140": "1,1,1-Trichloroethane",
+  "Methane, bromotrifluoro-, Halon 1301": "Bromotrifluoromethane",
+  "Methane, bromo-, Halon 1001": "Bromomethane",
+  "Pyrethrin": "Pyrethrin II",
+  "Quizalofop ethyl ester": "Quizalofop-ethyl",
+  "Fluorochloridone": "Flurochloridone",
+  "Organic compounds (unspecified)": "Organic substances, unspecified",
+  "Metals (unspecified)": "Metals, unspecified"
+ }
+}

@@ -147,6 +147,34 @@ class TestLinkedSpCache:
         with pytest.raises(LinkedCacheStaleError, match="different source CSV"):
             cache.load()
 
+    def test_stale_when_only_the_adapted_recipes_changed(self, tmp_path: Path, monkeypatch):
+        """The ecoinvent-free text is the archive plus the adapted recipes: a
+        snapshot linked before a recipe change must refuse to replay."""
+        import lzma
+
+        from transforms.linked_cache import LinkedCacheStaleError
+
+        settings = Settings()
+        for name, file in (
+            ("linked_cache_pkl", "linked_cache.pkl"),
+            ("agribalyse_csv", "absent.csv"),
+            ("agribalyse_csv_ecoinvent_free_xz", "AGB.CSV.xz"),
+            ("adapted_processes_json", "recipes.json"),
+        ):
+            monkeypatch.setattr(
+                type(settings.paths), name, property(lambda self, f=file: tmp_path / f)
+            )
+        (tmp_path / "AGB.CSV.xz").write_bytes(lzma.compress(b"export"))
+        (tmp_path / "recipes.json").write_text('{"recipes": []}')
+        cache = LinkedSpCache(settings=settings)
+        cache.write(ParsedSimaProCsv(db_name="agb", data=[], parameters=[]))
+        assert cache.load().db_name == "agb"
+
+        (tmp_path / "recipes.json").write_text('{"recipes": [] }')
+
+        with pytest.raises(LinkedCacheStaleError, match="different source CSV"):
+            cache.load()
+
     def test_old_format_payload_is_stale(self, cache):
         """Pre-stamp pickles (raw object, no schema wrapper) fail loudly."""
         import pickle

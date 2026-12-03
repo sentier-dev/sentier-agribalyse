@@ -27,9 +27,10 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
@@ -96,13 +97,38 @@ class ScoringPackageBuilder:
     # The method tuple the AWARE net-consumption correction applies to.
     # Hardcoded here because it's the only method whose inventory is
     # consumption-asymmetric (resource vs return) rather than per-flow
-    # additive. Other methods don't need a parallel mechanism.
+    # additive. Other methods don't need a parallel mechanism. The leading
+    # database element is version-specific (``ecoinvent-3.9.1`` for 3.2,
+    # ``ecoinvent-3.11`` for 4.0), so ``build`` resolves the key against the
+    # methods it is given (:meth:`water_use_method_for`); this constant is
+    # the fallback when no water-use method is present.
+    # Salt for the content hash. Bump whenever a change to THIS builder's
+    # logic yields a different package from identical inputs; otherwise
+    # ``ScoringPackageStore.write`` short-circuits on the existing directory
+    # and the stale package survives every relink. 2: water-use correction
+    # keyed on the scored method (was the ecoinvent-3.9.1 constant).
+    BUILDER_VERSION: ClassVar[int] = 2
+
     WATER_USE_METHOD: ClassVar[tuple[str, str, str, str]] = (
         "ecoinvent-3.9.1",
         "EF v3.1",
         "water use",
         "user deprivation potential (deprivation-weighted water consumption)",
     )
+
+    @classmethod
+    def water_use_method_for(cls, methods: Mapping[tuple[str, ...], Any]) -> tuple[str, ...]:
+        """The water-use method key among ``methods``, whatever its database prefix.
+
+        A correction keyed by a method the package does not score is dead
+        weight (the scorer only reads ``corrections[method]`` for scored
+        methods), so the AWARE row must land on the key that is really there.
+        """
+        tail = cls.WATER_USE_METHOD[1:]
+        for key in methods:
+            if tuple(key[1:]) == tail:
+                return tuple(key)
+        return cls.WATER_USE_METHOD
 
     technosphere_builder: TechnosphereBuilder = field(default_factory=TechnosphereBuilder)
     biosphere_builder: BiosphereBuilder = field(default_factory=BiosphereBuilder)
@@ -155,7 +181,7 @@ class ScoringPackageBuilder:
                 col_id_to_location=col_id_to_location,
             )
             if aware_row.nnz > 0:
-                key = self.WATER_USE_METHOD
+                key = self.water_use_method_for(methods)
                 if key in corrections:
                     corrections[key] = (corrections[key] + aware_row).tocsr()
                 else:
@@ -201,6 +227,8 @@ class ScoringPackageBuilder:
         ``corrections`` directory inside the cache stays stale.
         """
         h = hashlib.sha256()
+        h.update(f"builder-version={cls.BUILDER_VERSION}".encode())
+        h.update(b"\x00")
         h.update(cls._frame_bytes(frame))
         for method in sorted(method_cfs.keys()):
             h.update(b"\x00")

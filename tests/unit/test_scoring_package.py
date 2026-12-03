@@ -201,3 +201,85 @@ class TestScoringPackageStoreRoundTrip:
         store = ScoringPackageStore(root=tmp_path)
         with pytest.raises(FileNotFoundError):
             store.read("nonexistent-hash")
+
+
+class TestWaterUseMethodKey:
+    """The AWARE net-consumption correction must attach to the water-use method
+    the package actually scores, whatever ecoinvent prefix its key carries. The
+    4.0 registry keys methods ``ecoinvent-3.11``; a constant ``ecoinvent-3.9.1``
+    key parked the correction in a row no method read."""
+
+    WU = (
+        "EF v3.1",
+        "water use",
+        "user deprivation potential (deprivation-weighted water consumption)",
+    )
+
+    def test_resolves_to_the_scored_water_use_method(self):
+        methods = {
+            ("ecoinvent-3.11", "EF v3.1", "climate change", "GWP100"): None,
+            ("ecoinvent-3.11", *self.WU): None,
+        }
+        assert ScoringPackageBuilder.water_use_method_for(methods) == ("ecoinvent-3.11", *self.WU)
+
+    def test_legacy_391_key_still_resolves(self):
+        methods = {("ecoinvent-3.9.1", *self.WU): None}
+        assert ScoringPackageBuilder.water_use_method_for(methods) == ("ecoinvent-3.9.1", *self.WU)
+
+    def test_falls_back_to_the_default_key_when_no_water_use_method(self):
+        methods = {("ef", "climate"): None}
+        assert (
+            ScoringPackageBuilder.water_use_method_for(methods)
+            == ScoringPackageBuilder.WATER_USE_METHOD
+        )
+
+    def test_build_attaches_the_aware_row_to_the_scored_water_use_method(self):
+        from scoring.exchange_frame_builder import ExchangeFrameBuilder
+
+        # The AWARE builder needs a resource row AND a return row in the matrix.
+        db = "ecoinvent-3.11-biosphere"
+        river_id = ExchangeFrameBuilder.flow_id_for((db, "w-river-uuid"))
+        surface_id = ExchangeFrameBuilder.flow_id_for((db, "w-surface-uuid"))
+        frame = _frame(
+            [
+                (1, 10, 1.0, "production", False),
+                (1, river_id, 10.0, "biosphere", True),
+                (1, surface_id, 0.1, "biosphere", True),
+            ]
+        )
+        water_use = ("ecoinvent-3.11", *self.WU)
+        method_cfs = {water_use: pd.DataFrame({"flow_id": [river_id], "cf": [42.95]})}
+        bio_catalog = pd.DataFrame(
+            {
+                "database": [db, db],
+                "code": ["w-river-uuid", "w-surface-uuid"],
+                "name": ["Water, river", "Water"],
+                "categories": [["natural resource", "in water"], ["water", "surface water"]],
+            }
+        )
+        pkg = ScoringPackageBuilder().build(
+            frame,
+            method_cfs,
+            col_id_to_location={1: "BR"},
+            biosphere_catalog=bio_catalog,
+            aware_regional_cf_by_location={"BR": 2.43},
+        )
+        assert set(pkg.corrections) == {water_use}
+        assert pkg.corrections[water_use].nnz == 1
+        assert ScoringPackageBuilder.WATER_USE_METHOD not in pkg.corrections
+
+
+class TestBuilderVersionInHash:
+    """The cache key must also invalidate when the builder's own logic changes
+    (the 3.9.1 water-use key fix produced a different package from identical
+    inputs, and ScoringPackageStore.write short-circuits on an existing hash)."""
+
+    def test_hash_changes_with_builder_version(self, monkeypatch):
+        frame = _trivial_frame()
+        cfs = {("ef", "climate"): pd.DataFrame({"flow_id": [30], "cf": [1.0]})}
+        before = ScoringPackageBuilder().build(frame, cfs).content_hash
+        monkeypatch.setattr(
+            ScoringPackageBuilder, "BUILDER_VERSION", ScoringPackageBuilder.BUILDER_VERSION + 1
+        )
+        after = ScoringPackageBuilder().build(frame, cfs).content_hash
+        assert before != after
