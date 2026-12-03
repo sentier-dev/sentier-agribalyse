@@ -250,6 +250,9 @@ class SkeletonExtractor:
                 f"CSV and extract that one: move source/{self.full_csv_name} out of "
                 "source/ (the full export is read whenever it is there), then run "
                 "dds-link-all."
+                " A package built that way still holds the adapted datasets completed "
+                "from your ecoinvent, which the skeleton refuses as well, so as things "
+                "stand no skeleton can be cut from a real package of this release."
             )
 
     def _refuse_adapted_from_ecoinvent(self, col_id_to_idx: dict[int, int]) -> None:
