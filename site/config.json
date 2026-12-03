@@ -1,53 +1,297 @@
 {
   "dataset": "AGRIBALYSE",
   "provider": "ADEME",
+  "releases": [
+    {
+      "id": "4.0",
+      "name": "AGRIBALYSE 4.0",
+      "background": "ecoinvent 3.11",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "3.2",
+      "name": "AGRIBALYSE 3.2",
+      "background": "ecoinvent 3.9.1"
+    }
+  ],
+  "older_numbering_until": 0,
+  "index": {
+    "color": "#5d4a66",
+    "dark": "#46384d",
+    "tint": "#e5dce9",
+    "soft": "#a084ae"
+  },
+  "lookup_example": "F7",
+  "finding_label": "agribalyse-finding",
+  "finding_form": "agribalyse-data-finding.yml",
   "repository": "https://github.com/sentier-dev/sentier-agribalyse",
   "site_url": "https://sentier-dev.github.io/sentier-agribalyse/",
   "source_ref": "main",
-  "description": "The public Sentier workspace for AGRIBALYSE imports, partner contributions, application tests, reviewed consensus and recommendations to ADEME.",
-  "sibling_name": "BAFU / UVEK",
+  "home_title": "Feedback on AGRIBALYSE data, from the people who use it · Sentier",
+  "home_intro": {
+    "feedback_actions": true,
+    "heading": "Feedback on AGRIBALYSE data, from the people who use it",
+    "lead": "If something looks wrong in an AGRIBALYSE food or process, record what you found and which release you used. Other users can check your finding on the same release. The community can then report verified findings to ADEME, which decides what to change."
+  },
+  "title_suffix": "AGRIBALYSE community review · Sentier",
+  "description": "Report an observation about an AGRIBALYSE food or process, check another user’s finding and follow verified feedback to ADEME.",
+  "sibling_name": "BAFU/UVEK",
   "sibling_url": "https://sentier-dev.github.io/sentier-bafu/",
-  "validation_note": "Community checks use synthetic fixtures; this work does not claim a newly reproduced licensed AGRIBALYSE baseline or partner consensus.",
+  "nav": [
+    [
+      "index.html",
+      "Overview"
+    ],
+    [
+      "browse.html",
+      "AGRIBALYSE catalogue"
+    ],
+    [
+      "sources.html",
+      "Sources"
+    ],
+    [
+      "cases.html",
+      "Cases"
+    ],
+    [
+      "build.html",
+      "Build"
+    ],
+    [
+      "take-part.html",
+      "Contribute"
+    ]
+  ],
+  "footer": [
+    [
+      "about/terms.html",
+      "Data and terms"
+    ],
+    [
+      "about/checks.html",
+      "How builds are checked"
+    ],
+    [
+      "about/data.html",
+      "Data (JSON)"
+    ],
+    [
+      "housekeeping.html",
+      "Housekeeping"
+    ]
+  ],
   "documents": [
     {
-      "title": "Import & use",
-      "source": "site/import.md",
-      "page": "import.html"
+      "title": "Sources",
+      "source": "site/sources.md",
+      "page": "sources.html",
+      "description": "Find the original releases, reports and contributions used to review AGRIBALYSE."
     },
     {
-      "title": "Evidence & testing",
-      "source": "community/build-validation.md",
-      "page": "testing.html"
+      "title": "Cases",
+      "source": "site/cases.md",
+      "page": "cases.html",
+      "description": "Trace an AGRIBALYSE observation from its source through review, correspondence and any recorded change."
     },
     {
-      "title": "Findings & shared lessons",
-      "source": "community/findings.md",
-      "page": "findings.html"
+      "title": "Findings",
+      "source": "site/findings.md",
+      "page": "findings.html",
+      "description": "Find what other users have identified, the release they checked and the public discussion."
+    },
+    {
+      "title": "Feedback to ADEME",
+      "source": "site/feedback.md",
+      "page": "feedback.html",
+      "description": "What was reported to ADEME and when, what ADEME answered, what is resolved, and what is ready to be reported."
+    },
+    {
+      "title": "Proposed changes",
+      "source": "site/contributions.md",
+      "page": "contributions.html",
+      "description": "Proposals that go beyond a single finding: mappings, models, parameter scenarios and method variants, each with its checks and reviewers."
+    },
+    {
+      "title": "Import and build",
+      "source": "site/build.md",
+      "page": "build.html",
+      "description": "AGRIBALYSE 4.0, released by ADEME on 2 December 2026: what the public release holds, and where its build stands."
+    },
+    {
+      "title": "AGRIBALYSE 3.2: import and build",
+      "source": "site/build-3.2.md",
+      "page": "build-3.2.html",
+      "description": "Follow the six stages of a licensed local build of AGRIBALYSE 3.2 on ecoinvent 3.9.1, from ADEME’s export to the stripped scoring package."
     },
     {
       "title": "Contribute",
-      "source": "community/README.md",
-      "page": "contribute.html"
+      "source": "site/take-part.md",
+      "page": "take-part.html",
+      "description": "Identify a finding, verify someone else’s report or contribute a change on GitHub."
     },
     {
-      "title": "Apply a candidate layer",
+      "title": "Apply and test a contribution layer",
       "source": "community/application-and-testing.md",
-      "page": "application.html"
+      "page": "application.html",
+      "description": "How a proposed change is applied as a layer on the official import and compared with a reproducible baseline."
     },
     {
-      "title": "Consensus & recommendations",
-      "source": "community/workflow.md",
-      "page": "consensus.html"
-    },
-    {
-      "title": "Existing contribution hooks",
+      "title": "Existing work and the community layer",
       "source": "community/existing-work-assessment.md",
-      "page": "existing-work.html"
+      "page": "existing-work.html",
+      "description": "What the existing adapter already supplies, assessed on 7 October 2026, and what the community layer adds."
     },
     {
-      "title": "Data & attribution",
+      "title": "Data and terms",
       "source": "community/data-and-attribution.md",
-      "page": "terms.html"
+      "page": "about/terms.html",
+      "description": "Which terms apply to ADEME's data, to the ecoinvent background and to what is published here. It is not legal advice."
+    },
+    {
+      "title": "Inventory quality",
+      "source": "community/build-validation.md",
+      "page": "about/checks.html",
+      "description": "Evidence about the resulting inventory, including supplier links, amendments, impact factors and agreement with ADEME."
+    },
+    {
+      "title": "Data (JSON)",
+      "source": "site/data.md",
+      "page": "about/data.html",
+      "description": "The findings and contributions of this site as JSON files for other tools, with their schemas and a feed of changes."
+    },
+    {
+      "title": "Mapping the inventory",
+      "source": "site/mapping.md",
+      "page": "mapping.html",
+      "description": "How AGRIBALYSE inputs are linked to ecoinvent suppliers and elementary flows to EF 3.1."
+    },
+    {
+      "title": "Build runs",
+      "source": "site/runs.md",
+      "page": "runs.html",
+      "description": "The licensed local import and the automated checks that accompany it."
+    },
+    {
+      "title": "AGRIBALYSE catalogue",
+      "source": "site/browse.md",
+      "page": "browse.html",
+      "description": "Search foods in French or English, elementary flows and parameter names."
+    },
+    {
+      "title": "Earlier reports and release notes",
+      "source": "site/earlier-reports.md",
+      "page": "earlier-reports.html",
+      "description": "Original sources for published corrections, software reports and methodological questions."
     }
-  ]
+  ],
+  "assessments": {},
+  "redirects": {
+    "import.html": "build.html",
+    "contribute.html": "take-part.html",
+    "testing.html": "about/checks.html",
+    "terms.html": "about/terms.html",
+    "consensus.html": "contributions.html",
+    "findings/index.html": "findings.html",
+    "contributions/index.html": "contributions.html",
+    "releases/index.html": "findings.html",
+    "feedback/index.html": "feedback.html",
+    "about/index.html": "about/data.html"
+  },
+  "run": {
+    "name": "Import run",
+    "workflow": "import-run.yml",
+    "artifact": "import-run-results"
+  },
+  "build_navigation": {
+    "parent": "build.html",
+    "labels": {
+      "build.html": "AGRIBALYSE 4.0",
+      "build-3.2.html": "AGRIBALYSE 3.2"
+    },
+    "comparison": "Comparison",
+    "pages": {
+      "mapping.html": "Mapping",
+      "about/checks.html": "Quality",
+      "runs.html": "Runs"
+    },
+    "on_home": false,
+    "order": [
+      "build-3.2.html",
+      "mapping.html",
+      "about/checks.html",
+      "before-after.html",
+      "runs.html"
+    ]
+  },
+  "review_workflow": [
+    [
+      "browse.html",
+      "Identify the food, flow or parameter."
+    ],
+    [
+      "sources.html",
+      "Find the release, report or contribution behind an observation."
+    ],
+    [
+      "cases.html",
+      "Follow the evidence and the review decision."
+    ],
+    [
+      "build.html",
+      "Check what changed in the inventory and its results."
+    ],
+    [
+      "take-part.html",
+      "Submit evidence, verify an observation or propose a change."
+    ]
+  ],
+  "case_review": true,
+  "comparison_page": {
+    "intro": "Compare ADEME’s published food results with AGRIBALYSE 3.2 rebuilt from the distributable export on ecoinvent 3.9.1.",
+    "run_url": "runs.html",
+    "sources_url": "sources.html",
+    "headline_indicator": "climate",
+    "reference_url": "browse.html?release=3.2&kind=results",
+    "reference_label": "ADEME’s results by food",
+    "public_scores": {
+      "file": "food-scores.json",
+      "sha256": "36790bbadc25b30838158dc1284a9464915151ffc9e5caf1d5dc14b470ac1b9b",
+      "chain_sha256": "e5cf5c98887cb39b99de09093643c28b12868f273affea8adeb61ab4ebdde161",
+      "note": "site/water-use.md"
+    },
+    "scores_download_url": "https://github.com/mklarmann/sentier-agribalyse/releases/download/agribalyse-3.2-review-2026-11-19/food-comparison.csv"
+  },
+  "nav_parents": {
+    "contributions.html": "cases.html",
+    "earlier-reports.html": "sources.html",
+    "findings.html": "cases.html",
+    "feedback.html": "cases.html",
+    "about/terms.html": "sources.html",
+    "about/data.html": "sources.html",
+    "housekeeping.html": "take-part.html",
+    "application.html": "take-part.html",
+    "existing-work.html": "take-part.html"
+  },
+  "section_navigation": {
+    "sources.html": {
+      "sources.html": "Source register",
+      "earlier-reports.html": "Earlier reports",
+      "about/terms.html": "Access and terms",
+      "about/data.html": "Public records"
+    },
+    "cases.html": {
+      "cases.html": "Case register",
+      "findings.html": "Findings",
+      "contributions.html": "Proposed changes",
+      "feedback.html": "Feedback to ADEME"
+    },
+    "take-part.html": {
+      "take-part.html": "How to contribute",
+      "application.html": "Test a change",
+      "existing-work.html": "Existing work",
+      "housekeeping.html": "Maintainer checks"
+    }
+  },
+  "finding_submission_url": "https://github.com/sentier-dev/sentier-agribalyse/issues/new?title=%5BFinding%5D+&body=%23%23%23+What+kind+of+finding+is+it%3F%0AQuestion%0A%0A%23%23%23+ADEME+release+it+was+observed+in%0A4.0%0A%0A%23%23%23+What+else+it+concerns%0A%5BFood+or+process+code%2C+flow+or+parameter%5D%0A%0A%23%23%23+What+the+data+says%0A%5BWhat+you+noticed%2C+with+units+where+relevant%5D%0A%0A%23%23%23+How+you+measured+it%0A%5BFile%2C+field+and+steps+another+person+can+follow%5D"
 }
