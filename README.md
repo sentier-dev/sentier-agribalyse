@@ -156,7 +156,7 @@ The UI shell and the vendored JS ship in git; the data files are gitignored and 
 - Run outputs moved one level down: `registry/` to `registry/3.2/`, and the same for `cache/`, `dashboard/`, `unlinked/`, `to_review/` and `bw_package/`. Move your existing folders, or rerun from `dds-build-registry`.
 - Your ecoinvent 3.9.1 snapshot under `source/` is still read as it is.
 - The parameter overrides file is now `source/agribalyse-3.2-parameter-overrides.csv`.
-- Scores of 3.2 are unchanged.
+- Scores of 3.2 against the code before the 4.0 merge, same inputs: 17 of 19 indicators are unchanged. Water use moves on 160 of 2,451 products (by more than 1 point of the difference to ADEME on 12 of them: maize oil, candies, honey, duck) and freshwater ecotoxicity on 57 (under 0.1 point).
 
 ## Layout
 
