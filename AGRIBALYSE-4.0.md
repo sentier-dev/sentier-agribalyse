@@ -9,7 +9,7 @@ This page holds what is specific to 4.0. Installation, the command list and the 
 | Select it with | nothing (4.0 is the default), or `--agribalyse-version 4.0` |
 | ecoinvent | 3.11 cutoff, your own licence |
 | Inventories in git | `source/AGB40_ecoinvent_free.CSV.xz` |
-| Reference | the 4.0 results computed by EVEA in SimaPro. Not in the repository: the Δ view of the dashboard needs `source/Impacts AGB40 final.xlsx` |
+| Reference | ADEME's published 4.0 results by food, `source/AGRIBALYSE4.0_reference_synthese_raw.parquet`, which `dds-backtest` compares with. The Δ vs EVEA view of the dashboard also reads the results by product computed by EVEA in SimaPro, `source/Impacts AGB40 final.xlsx`, which is not in the repository |
 | Run folders | `registry/4.0/`, `cache/4.0/`, `dashboard/4.0/`, `unlinked/4.0/`, `to_review/4.0/`, `bw_package/4.0/` |
 | Brightway project of the export | `agribalyse-4.0-ef31` |
 
@@ -38,6 +38,7 @@ The Δ view stays empty without EVEA's results sheet; the Emissions view needs n
 
 ## What is in the repository, and what is rebuilt on your machine
 
+- `source/AGRIBALYSE4.0_reference_synthese_raw.parquet` holds ADEME's published results by food: the sheet "Synthese 4.0" of `AGB 4.0 Tableur Produits Alimentaires.xlsx` (sha256 `f2df009801de2dd278ff75c98b036df533d987f960e999b7a77a55734985a79d`), every cell kept as text, 2,452 foods with the 16 EF 3.1 indicators and the three parts of climate change, and no single score. Source: ADEME, AGRIBALYSE 4.0, released 2 December 2026, [doi:10.57745/8DDAKF](https://doi.org/10.57745/8DDAKF), [Licence Ouverte / Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence). Its columns differ from the 3.2 sheet (no season code, no single score), so each release names its own layout in `src/config/releases.py`, and the backtest refuses a sheet whose indicators are not where the release says.
 - `source/AGB40_ecoinvent_free.CSV.xz` holds the AGRIBALYSE 4.0 inventories (19,118 process blocks). Every block that is a copy of an ecoinvent dataset, or ADEME's adaptation of one, has been removed from it (3,054 blocks).
 - The copies are linked to the datasets of your own ecoinvent 3.11.
 - ADEME's adapted datasets are rebuilt at link time from your ecoinvent and `source/agribalyse-4.0-adapted-processes.json`, which holds ADEME's changes only (what was removed, drawn from another provider, or added) and no ecoinvent amount.

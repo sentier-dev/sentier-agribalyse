@@ -43,6 +43,50 @@ class BacktestOptions:
     """
 
 
+class AdemeSyntheseLayoutError(ValueError):
+    """ADEME's results sheet does not have its indicators where the release says."""
+
+
+@dataclass(frozen=True)
+class AdemeSyntheseLayout:
+    """Where the 19 indicators sit in ADEME's "Synthese" sheet, and a check of it.
+
+    Row 1 of the sheet names each indicator, row 2 gives its unit. Climate
+    change opens the block and its three parts close it, in both releases;
+    every unit is per kg of product. Reading a sheet whose block sits
+    elsewhere would compare each score with another indicator's value, so the
+    check refuses it.
+    """
+
+    first_indicator: int
+    n_indicators: int
+
+    CLIMATE_CHANGE: ClassVar[str] = "Changement climatique"
+    PER_KG: ClassVar[str] = "/kg de produit"
+
+    def check(self, sheet: pd.DataFrame, path: Path) -> None:
+        last = self.first_indicator + self.n_indicators - 1
+        if sheet.shape[0] < 3 or sheet.shape[1] <= last:
+            raise AdemeSyntheseLayoutError(
+                f"{path.name}: {sheet.shape[1]} columns, the indicators need {last + 1}."
+            )
+        names = [str(sheet.iloc[1, c]).strip() for c in range(self.first_indicator, last + 1)]
+        units = [str(sheet.iloc[2, c]).strip() for c in range(self.first_indicator, last + 1)]
+        problems = []
+        if names[0] != self.CLIMATE_CHANGE:
+            problems.append(f"column {self.first_indicator} is {names[0]!r}, not climate change")
+        parts = names[-3:]
+        if not all(name.startswith(self.CLIMATE_CHANGE + " - ") for name in parts):
+            problems.append(
+                f"the last three indicators are {parts}, not the parts of climate change"
+            )
+        not_per_kg = [unit for unit in units if not unit.endswith(self.PER_KG)]
+        if not_per_kg:
+            problems.append(f"units not per kg of product: {not_per_kg}")
+        if problems:
+            raise AdemeSyntheseLayoutError(f"{path.name}: " + "; ".join(problems))
+
+
 @dataclass
 class BacktestPipeline:
     settings: Settings
@@ -81,6 +125,11 @@ class BacktestPipeline:
     """``|x| < factor * median(|reference|)`` → both computed and reference rounded to 0."""
 
     DASHBOARD_PASS1_CSV: ClassVar[str] = "backtest_pass1.csv"
+
+    # The column numbers below are those of the 3.2 sheet, where climate change
+    # is column 13. ``_load_ademe_reference`` moves them to the release's own
+    # sheet (``AgribalyseRelease.reference_indicator_column``).
+    ADEME_32_INDICATOR_COLUMN: ClassVar[int] = 13
 
     METHOD_TO_ADEME: ClassVar[Mapping[tuple[str, ...], tuple[int, str]]] = MappingProxyType(
         {
@@ -257,22 +306,36 @@ class BacktestPipeline:
     EMBALLAGE_CORRIGE_TOKEN: ClassVar[str] = "emballage corrig"
 
     def _load_ademe_reference(self) -> pd.DataFrame:
+        """ADEME's published results by food, of the release being scored.
+
+        Each release has its own sheet (``AgribalyseRelease.reference_synthese_name``):
+        a 4.0 build is compared with ADEME's 4.0 results, never with 3.2's.
+        """
         path = self.settings.paths.ademe_reference_synthese_raw
+        release = self.settings.paths.release
         df_raw = ParquetReader().read(path)
+        AdemeSyntheseLayout(
+            first_indicator=release.reference_indicator_column,
+            n_indicators=len(self.METHOD_TO_ADEME),
+        ).check(df_raw, path)
         data = df_raw.iloc[3:]
         # Synthese columns 0-5 are the unambiguous identifiers
         # (Code AGB, Code CIQUAL, group, subgroup, French name, English
-        # LCI name); column 8 is the storage taxonomy (``Glacé`` /
+        # LCI name); the delivery column is the storage taxonomy (``Glacé`` /
         # ``Ambiant (long)`` / ``Congelé`` / …) used by Pass 1.5 in
         # ``_map_products`` to disambiguate twin AGB product variants
-        # tagged with the same Ciqual code. Columns 6-7 (subgroup code,
-        # seasonality) are not load-bearing for the matcher.
-        info_indices = [str(i) for i in (0, 1, 2, 3, 4, 5, 8)]
+        # tagged with the same Ciqual code. The other columns before the
+        # indicators (season and plane codes, packaging, preparation, data
+        # quality) are not load-bearing for the matcher.
+        info_indices = [str(i) for i in (0, 1, 2, 3, 4, 5, release.reference_delivery_column)]
         df = pd.DataFrame(data[info_indices].values, columns=list(self.INFO_COLS))
         df.reset_index(drop=True, inplace=True)
+        shift = release.reference_indicator_column - self.ADEME_32_INDICATOR_COLUMN
         for method_tuple, (col_idx, _) in self.METHOD_TO_ADEME.items():
             short = method_tuple[2]
-            df[f"ademe_{short}"] = pd.to_numeric(data.iloc[:, col_idx].values, errors="coerce")
+            df[f"ademe_{short}"] = pd.to_numeric(
+                data.iloc[:, col_idx + shift].values, errors="coerce"
+            )
         for col in self.INFO_COLS:
             df[col] = df[col].astype(str)
         # Drop ADEME's "(emballage corrigé)" twins. These are rows where
