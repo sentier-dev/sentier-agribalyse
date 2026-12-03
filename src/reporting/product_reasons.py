@@ -228,11 +228,11 @@ class ProductReasonPrompt:
         for imp in product.impacts:
             note = self.impact_notes.get(imp.short) or {}
             blocks.append(f"## impact short-id: {imp.short}  ({imp.label})")
-            blocks.append(
-                f"Model is {imp.pct:+.0f}% vs ADEME ({imp.direction}-estimates)."
-            )
+            blocks.append(f"Model is {imp.pct:+.0f}% vs ADEME ({imp.direction}-estimates).")
             if note.get("short"):
-                blocks.append(f"Impact-level mechanism (context, do not repeat verbatim): {note['short']}")
+                blocks.append(
+                    f"Impact-level mechanism (context, do not repeat verbatim): {note['short']}"
+                )
             flows = self.evidence.flows(decomp, imp.short) if decomp else []
             if flows:
                 blocks.append("Top contributing flows (this product, this impact):")

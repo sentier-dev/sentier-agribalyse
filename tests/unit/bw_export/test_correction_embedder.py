@@ -40,3 +40,27 @@ def test_no_corrections_leaves_biosphere_unchanged(synthetic_package):
     result = CorrectionEmbedder().embed(pkg)
     assert result.biosphere.shape == (1, 2)
     assert result.synthetic_flow_ids == {}
+
+
+def test_orphan_correction_is_not_turned_into_a_method(synthetic_package):
+    """A correction keyed by a method the package does not score must not
+    fabricate a phantom method holding only the synthetic CF (the 4.0 cache
+    carried a stale ``ecoinvent-3.9.1`` water-use correction next to the
+    ``ecoinvent-3.11`` methods)."""
+    orphan = ("ecoinvent-3.9.1", *METHOD[1:])
+    pkg = dataclasses.replace(
+        synthetic_package,
+        corrections={
+            **synthetic_package.corrections,
+            orphan: synthetic_package.corrections[METHOD],
+        },
+    )
+    result = CorrectionEmbedder().embed(pkg)
+    assert set(result.method_cfs) == {METHOD}
+    assert set(result.synthetic_flow_ids) == {METHOD}
+    assert result.biosphere.shape == (2, 2)
+    assert result.orphan_corrections == (orphan,)
+
+
+def test_no_orphans_reported_when_every_correction_has_a_method(synthetic_package):
+    assert CorrectionEmbedder().embed(synthetic_package).orphan_corrections == ()

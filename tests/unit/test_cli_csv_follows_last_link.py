@@ -5,7 +5,8 @@
 against the processes of the ecoinvent-free parse, nothing is parsed again,
 and the fast path replays the link. Stand-in CSV files and a stand-in parser;
 the link is ``LinkAllCli`` with a pipeline that does what the real one does
-with the CSV (load through the importer, write the linked cache).
+with the CSV (load through the importer, write the linked cache). Every case
+runs with the file names and run folder of each release.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from cli.reset import ResetCli
 from cli.run_end_to_end import RunEndToEndCli
 from cli.set_parameter import SetParameterCli
 from reporting.run_report import RunReport
+from tests.fixtures.builders import make_settings
 from transforms.agribalyse_csv_source import AgribalyseCsvSource
 from transforms.importer import SimaProImporter
 from transforms.linked_cache import LinkedSpCache
@@ -80,6 +82,21 @@ class _LinkPipeline:
         return RunReport()
 
 
+@pytest.fixture(params=["3.2", "4.0"])
+def settings(project_root, request):
+    return make_settings(
+        project_root,
+        agribalyse_version=request.param,
+        ecoinvent_version=None,
+        biosphere_db_name=None,
+    )
+
+
+def _free(settings) -> str:
+    """Name of the parsed ecoinvent-free CSV (the decompressed archive)."""
+    return settings.paths.agribalyse_csv_ecoinvent_free_cache.name
+
+
 @pytest.fixture
 def scenario(settings, monkeypatch):
     _Parser.parsed = []
@@ -106,7 +123,7 @@ def scenario(settings, monkeypatch):
     settings.paths.agribalyse_csv.write_bytes(b"full export")
     settings.paths.agribalyse_csv_ecoinvent_free_xz.write_bytes(lzma.compress(b"free"))
     assert LinkAllCli(settings=settings).run(["--csv", "ecoinvent-free"]) == 0
-    assert _Parser.parsed == ["AGB32_ecoinvent_free.CSV"]
+    assert _Parser.parsed == [_free(settings)]
     return replayed
 
 
@@ -116,7 +133,7 @@ def test_set_parameter_fast_follows_the_last_link(settings, scenario):
     )
 
     assert rc == 0
-    assert _Parser.parsed == ["AGB32_ecoinvent_free.CSV"]  # nothing parsed again
+    assert _Parser.parsed == [_free(settings)]  # nothing parsed again
     assert [sp.data[0]["code"] for sp in scenario] == ["P_FREE"]  # the link was replayed
 
 
@@ -146,7 +163,7 @@ def test_a_command_without_csv_reads_the_last_links_parse(settings, scenario, mo
     sp = SimaProImporter(settings).load()
 
     assert sp.data[0]["code"] == "P_FREE"
-    assert _Parser.parsed == ["AGB32_ecoinvent_free.CSV"]
+    assert _Parser.parsed == [_free(settings)]
     log.info.assert_any_call(
         "Reading the CSV selected by the last link",
         variant="ecoinvent-free",
@@ -184,7 +201,7 @@ def test_a_plain_link_goes_back_to_the_full_export(settings, scenario):
     assert LinkAllCli(settings=settings).run([]) == 0
 
     assert SimaProImporter(settings).load().data[0]["code"] == "P_FULL"
-    assert _Parser.parsed == ["AGB32_ecoinvent_free.CSV", "AGB32_final.CSV"]
+    assert _Parser.parsed == [_free(settings), settings.paths.agribalyse_csv.name]
 
 
 def test_reset_forgets_the_request(settings, scenario):

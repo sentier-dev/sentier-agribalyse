@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from config.paths import Paths
+from config.releases import AgribalyseRelease
 
 
 @dataclass(frozen=True)
@@ -15,17 +16,20 @@ class Settings:
     """End-to-end pipeline configuration. Immutable; use ``with_*`` to evolve."""
 
     DEFAULT_ECOINVENT_FOR_AGRIBALYSE: ClassVar[Mapping[str, str]] = MappingProxyType(
-        {"3.2": "3.9.1", "4.0-beta": "3.11"}
+        {version: release.ecoinvent_version for version, release in AgribalyseRelease.KNOWN.items()}
     )
     AGRIBALYSE_CSV_CHOICES: ClassVar[tuple[str, ...]] = ("auto", "full", "ecoinvent-free")
 
-    agribalyse_version: str = "3.2"
+    agribalyse_version: str = field(default_factory=AgribalyseRelease.default_version)
+    """``3.2`` or ``4.0``. Default: ``$DDS_AGRIBALYSE_VERSION``, else the latest.
+    Every CLI takes ``--agribalyse-version``."""
+
     ecoinvent_version: str | None = None
     ecoinvent_system_model: str = "cutoff"
     ef_version: str = "3.1"
 
     project_name: str | None = None
-    biosphere_db_name: str = "ecoinvent-3.9.1-biosphere"
+    biosphere_db_name: str | None = None
     agribalyse_db_name: str | None = None
     ef_db_name: str = "ef"
 
@@ -44,6 +48,26 @@ class Settings:
     See ``AgribalyseCsvSource``."""
 
     paths: Paths = field(default_factory=Paths)
+
+    def __post_init__(self) -> None:
+        # The paths follow the settings: one version names the source files,
+        # the run directories and the ecoinvent snapshot.
+        wanted = (self.agribalyse_version, self.ecoinvent_version)
+        if (self.paths.agribalyse_version, self.paths.ecoinvent_version) != wanted:
+            synced = replace(
+                self.paths,
+                agribalyse_version=self.agribalyse_version,
+                ecoinvent_version=self.ecoinvent_version,
+            )
+            object.__setattr__(self, "paths", synced)
+
+    @property
+    def release(self) -> AgribalyseRelease:
+        return AgribalyseRelease.of(self.agribalyse_version)
+
+    def with_agribalyse(self, version: str) -> Settings:
+        AgribalyseRelease.of(version)
+        return replace(self, agribalyse_version=version)
 
     @classmethod
     def default_ecoinvent_for(cls, agribalyse_version: str) -> str:
@@ -71,6 +95,10 @@ class Settings:
     @property
     def ecoinvent_db_name(self) -> str:
         return f"ecoinvent-{self.resolved_ecoinvent_version}-{self.ecoinvent_system_model}"
+
+    @property
+    def resolved_biosphere_db_name(self) -> str:
+        return self.biosphere_db_name or f"ecoinvent-{self.resolved_ecoinvent_version}-biosphere"
 
     def with_ecoinvent(self, version: str | None) -> Settings:
         return replace(self, ecoinvent_version=version)

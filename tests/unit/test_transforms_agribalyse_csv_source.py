@@ -7,7 +7,15 @@ import os
 
 import pytest
 
-from transforms import AgribalyseCsvMissingError, AgribalyseCsvSource
+from tests.fixtures.builders import make_settings
+from transforms import (
+    ActivityIdentity,
+    AdaptedRecipe,
+    AdaptedRecipes,
+    AgribalyseCsvMissingError,
+    AgribalyseCsvSource,
+    SimaproBlockReader,
+)
 
 PAYLOAD = b"{SimaPro 9.6.0.1}\r\nProcess\r\n\r\nEnd\r\n"
 
@@ -185,8 +193,153 @@ class TestLastLinkRequest:
             AgribalyseCsvSource(settings=settings).path()
 
 
+class TestDescribe:
+    def test_describe_names_variant_and_file(self, settings):
+        _write_xz(settings)
+
+        assert AgribalyseCsvSource(settings=settings).describe() == {
+            "requested": "auto",
+            "follows_last_link": False,
+            "variant": "ecoinvent-free",
+            "file": "AGB32_ecoinvent_free.CSV.xz",
+            "adapted_recipes": 0,
+        }
+
+    def test_describe_says_when_a_variant_was_asked_for(self, settings):
+        settings.paths.agribalyse_csv.write_bytes(b"full")
+        _write_xz(settings)
+
+        source = AgribalyseCsvSource(settings=settings.with_agribalyse_csv("ecoinvent-free"))
+
+        assert source.describe() == {
+            "requested": "ecoinvent-free",
+            "follows_last_link": False,
+            "variant": "ecoinvent-free",
+            "file": "AGB32_ecoinvent_free.CSV.xz",
+            "adapted_recipes": 0,
+        }
+
+
+ADAPTED = "Soybean {BR-GO}| soybean production | Cut-off, U - Adapted from Ecoinvent U"
+EXPORT = (
+    b"{SimaPro 9.6.0.1}\r\n\r\n"
+    b"Process\r\n\r\nProducts\r\nBread {FR}| baking | Cut-off, U;kg;1;100;not defined;Cat;\r\n\r\n"
+    b"End\r\n\r\n"
+    b"Units\r\nkg;Mass;1;kg\r\n\r\nEnd\r\n"
+)
+
+
+def _write_recipes(settings) -> None:
+    recipe = AdaptedRecipe(
+        name=ADAPTED,
+        identifier="AGB0001",
+        category_type="material",
+        section="Products",
+        product=(ADAPTED, "kg", "1", "100", "not defined", "Cat"),
+        source=ActivityIdentity("soybean production", "soybean", "BR-GO"),
+        lines=(("Emissions to soil", (("Chlorpyrifos", "agricultural", "kg", "3,0E-5"),)),),
+    )
+    AdaptedRecipes(recipes=(recipe,)).dump(settings.paths.adapted_processes_json)
+
+
+class TestAdaptedRecipes:
+    def test_recipe_blocks_follow_the_last_process_block(self, settings):
+        _write_xz(settings, EXPORT)
+        _write_recipes(settings)
+
+        raw = AgribalyseCsvSource(settings=settings).path().read_bytes()
+
+        names = [block.product_name for block in SimaproBlockReader().blocks(raw)]
+        assert names == ["Bread {FR}| baking | Cut-off, U", ADAPTED]
+        assert raw.endswith(b"Units\r\nkg;Mass;1;kg\r\n\r\nEnd\r\n")
+        assert raw.startswith(b"{SimaPro 9.6.0.1}")
+
+    def test_without_recipes_the_file_is_the_archive_as_it_is(self, settings):
+        _write_xz(settings, EXPORT)
+
+        assert AgribalyseCsvSource(settings=settings).path().read_bytes() == EXPORT
+
+    def test_newer_recipes_refresh_the_decompressed_copy(self, settings):
+        _write_xz(settings, EXPORT)
+        source = AgribalyseCsvSource(settings=settings)
+        cached = source.path()
+        _write_recipes(settings)
+        newer = cached.stat().st_mtime + 10
+        os.utime(settings.paths.adapted_processes_json, (newer, newer))
+
+        assert ADAPTED.encode("latin-1") in source.path().read_bytes()
+
+    def test_describe_counts_the_recipes(self, settings):
+        _write_xz(settings, EXPORT)
+        _write_recipes(settings)
+
+        assert AgribalyseCsvSource(settings=settings).describe()["adapted_recipes"] == 1
+
+    def test_the_full_export_gets_no_recipe_block(self, settings):
+        settings.paths.agribalyse_csv.write_bytes(EXPORT)
+        _write_recipes(settings)
+        source = AgribalyseCsvSource(settings=settings)
+
+        assert source.path().read_bytes() == EXPORT
+        assert source.describe()["adapted_recipes"] == 0
+
+
 class TestStamp:
-    """What the caches record: which file fed the run, and its state."""
+    """``stamp()`` names every file the parsed text is made from, by content."""
+
+    def test_no_file_no_stamp(self, settings):
+        assert AgribalyseCsvSource(settings=settings).stamp() is None
+
+    def test_names_variant_file_size_and_hash(self, settings):
+        _write_xz(settings)
+
+        variant, name, size, digest = AgribalyseCsvSource(settings=settings).stamp()
+
+        assert (variant, name) == ("ecoinvent-free", "AGB32_ecoinvent_free.CSV.xz")
+        assert size == settings.paths.agribalyse_csv_ecoinvent_free_xz.stat().st_size
+        assert len(digest) == 64
+
+    def test_a_recipe_change_changes_the_stamp(self, settings):
+        _write_xz(settings, EXPORT)
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+
+        _write_recipes(settings)
+
+        assert source.stamp() != before
+
+    def test_a_recipe_edit_of_the_same_size_changes_the_stamp(self, settings):
+        _write_xz(settings, EXPORT)
+        _write_recipes(settings)
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+        recipes = settings.paths.adapted_processes_json
+        recipes.write_bytes(recipes.read_bytes().replace(b"3,0E-5", b"4,0E-5"))
+
+        assert source.stamp() != before
+
+    def test_a_moved_modification_time_keeps_the_stamp(self, settings):
+        _write_xz(settings, EXPORT)
+        _write_recipes(settings)
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+        for path in (
+            settings.paths.agribalyse_csv_ecoinvent_free_xz,
+            settings.paths.adapted_processes_json,
+        ):
+            os.utime(path, (1, 1))
+
+        assert source.stamp() == before
+
+    def test_the_full_export_does_not_depend_on_the_recipes(self, settings):
+        settings.paths.agribalyse_csv.write_bytes(b"full")
+        source = AgribalyseCsvSource(settings=settings)
+        before = source.stamp()
+
+        _write_recipes(settings)
+
+        assert before[0] == "full"
+        assert source.stamp() == before
 
     def test_the_stamp_names_the_file_the_run_reads(self, settings):
         settings.paths.agribalyse_csv.write_bytes(b"full")
@@ -198,7 +351,7 @@ class TestStamp:
         assert auto[:2] == ("full", "AGB32_final.CSV")
         assert free[:2] == ("ecoinvent-free", "AGB32_ecoinvent_free.CSV.xz")
 
-    def test_the_stamp_moves_when_the_file_changes(self, settings):
+    def test_the_stamp_moves_when_the_full_export_changes(self, settings):
         settings.paths.agribalyse_csv.write_bytes(b"full")
         before = AgribalyseCsvSource(settings=settings).stamp()
 
@@ -218,7 +371,7 @@ class TestStamp:
 
         assert AgribalyseCsvSource(settings=settings).stamp() != before
 
-    def test_the_stamp_stays_when_an_unchanged_file_is_touched(self, settings):
+    def test_the_stamp_stays_when_an_unchanged_full_export_is_touched(self, settings):
         """A checkout or a copy moves the time, not the content: no re-parse."""
         csv = settings.paths.agribalyse_csv
         csv.write_bytes(b"full export")
@@ -229,30 +382,41 @@ class TestStamp:
 
         assert AgribalyseCsvSource(settings=settings).stamp() == before
 
-    def test_no_csv_no_stamp(self, settings):
-        assert AgribalyseCsvSource(settings=settings).stamp() is None
 
+@pytest.mark.parametrize("version", ["3.2", "4.0"])
+class TestRequestOfEachRelease:
+    """The switch and the record of the last link's request work on the file
+    names and the run folder of each release, and one release's record does
+    not steer the other."""
 
-class TestDescribe:
-    def test_describe_names_variant_and_file(self, settings):
-        _write_xz(settings)
-
-        assert AgribalyseCsvSource(settings=settings).describe() == {
-            "requested": "auto",
-            "follows_last_link": False,
-            "variant": "ecoinvent-free",
-            "file": "AGB32_ecoinvent_free.CSV.xz",
-        }
-
-    def test_describe_says_when_a_variant_was_asked_for(self, settings):
+    @staticmethod
+    def _settings(project_root, version):
+        settings = make_settings(
+            project_root, agribalyse_version=version, ecoinvent_version=None, biosphere_db_name=None
+        )
+        settings.paths.source.mkdir(parents=True, exist_ok=True)
         settings.paths.agribalyse_csv.write_bytes(b"full")
         _write_xz(settings)
+        return settings
+
+    def test_ecoinvent_free_is_read_although_the_full_export_is_there(self, project_root, version):
+        settings = self._settings(project_root, version)
 
         source = AgribalyseCsvSource(settings=settings.with_agribalyse_csv("ecoinvent-free"))
 
-        assert source.describe() == {
-            "requested": "ecoinvent-free",
-            "follows_last_link": False,
-            "variant": "ecoinvent-free",
-            "file": "AGB32_ecoinvent_free.CSV.xz",
-        }
+        assert source.variant == "ecoinvent-free"
+        assert source.stamp()[1] == f"{settings.release.csv_stem}_ecoinvent_free.CSV.xz"
+        assert source.path() == settings.paths.agribalyse_csv_ecoinvent_free_cache
+        assert AgribalyseCsvSource(settings=settings).stamp()[1] == settings.release.full_csv_name
+
+    def test_the_record_belongs_to_the_release_that_linked(self, project_root, version):
+        settings = self._settings(project_root, version)
+        other = self._settings(project_root, "4.0" if version == "3.2" else "3.2")
+        AgribalyseCsvSource(
+            settings=settings.with_agribalyse_csv("ecoinvent-free")
+        ).record_request()
+
+        assert settings.paths.agribalyse_csv_request.parent == settings.paths.cache
+        assert AgribalyseCsvSource(settings=settings).variant == "ecoinvent-free"
+        assert AgribalyseCsvSource(settings=other).follows_last_link is False
+        assert AgribalyseCsvSource(settings=other).variant == "full"

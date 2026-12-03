@@ -9,15 +9,20 @@ pipeline. The extractor:
    ADEME's full export: there the copied ecoinvent blocks are Agribalyse
    processes keyed by their SimaPro process identifier, which the manifest
    of the stripped CSV lists. A skeleton is made from a package built on
-   the ecoinvent-free CSV.
+   the ecoinvent-free CSV. The adapted datasets that CSV brings back from
+   their recipes keep their identifiers, so they do not count as copied
+   blocks; but those :class:`AdaptedRebuilder` completed from the user's
+   ecoinvent hold ecoinvent's amounts next to ADEME's lines, and the recipe
+   below does not cover them yet, so a package holding one is refused too.
 2. Identifies which technosphere columns correspond to ecoinvent
    activities by hashing every (database, code) row of
    ``registry/ecoinvent_catalog.parquet`` through
    :meth:`ExchangeFrameBuilder.flow_id_for` and matching against the
    ``technosphere_col_id_to_idx`` map in ``ids.json``.
 3. Identifies the processes :class:`UnitCopyRebuilder` rebuilt from the
-   user's ecoinvent snapshot: the 125 stripped unit blocks, two of them
-   combustion extracts. They sit under the Agribalyse database, so step 2 does not
+   user's ecoinvent snapshot: the stripped unit blocks (Agribalyse 3.2: 125,
+   two of them combustion extracts; 4.0: the two combustion extracts). They
+   sit under the Agribalyse database, so step 2 does not
    see them, but their exchanges are ecoinvent's amounts. Their column ids
    are the hashes of ``(agribalyse database, prefix + ecoinvent code)``
    for every code of the catalog. A package linked on the ecoinvent-free
@@ -75,6 +80,7 @@ from scipy import sparse as sp
 from core.logging import Logging
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
 from scoring.rebuilt_recipe import RebuiltRecipe
+from transforms.adapted_recipes import AdaptedRecipes
 from transforms.unit_copy_rebuilder import UnitCopyRebuilder
 
 
@@ -83,7 +89,6 @@ class SkeletonExtractor:
     """Strip ecoinvent IP out of a built scoring package, leaving an
     AGB-only skeleton plus a slot-index for the customer-side filler."""
 
-    ECOINVENT_DATABASE: ClassVar[str] = "ecoinvent-3.9.1-cutoff"
     SKELETON_RECIPE_COLUMNS: ClassVar[tuple[str, ...]] = (
         "matrix",
         "col_idx",
@@ -110,13 +115,29 @@ class SkeletonExtractor:
     (``Settings.resolved_agribalyse_db_name``). A wrong name finds no
     rebuilt column, so the CLI passes the setting."""
 
+    ecoinvent_database: str = "ecoinvent-3.9.1-cutoff"
+    """The ecoinvent database of the release (``Settings.ecoinvent_db_name``):
+    its rows of the catalog are the ecoinvent columns and the codes the
+    rebuilt processes are named after. The CLI passes the setting."""
+
     stripped_processes_path: Path | None = None
-    """``source/agribalyse-3.2-stripped-ecoinvent-processes.json``: the
+    """``source/agribalyse-<version>-stripped-ecoinvent-processes.json``: the
     copied ecoinvent blocks by SimaPro process identifier. When given, a
     package that holds one of them is refused. The CLI passes it."""
 
+    adapted_processes_path: Path | None = None
+    """``source/agribalyse-<version>-adapted-processes.json``: the recipes of
+    ADEME's adapted datasets. Their blocks come back in a package built on the
+    ecoinvent-free CSV under the identifiers the manifest lists, so they are
+    not taken for copied blocks; one completed from ecoinvent refuses the
+    package. The CLI passes it."""
+
+    full_csv_name: str = "AGB32_final.CSV"
+    """ADEME's full export of the release (``Paths.agribalyse_csv``), named in
+    the refusal of a package built from it."""
+
     ecoinvent_exchanges_path: Path | None = None
-    """``source/ecoinvent-3.9.1-cutoff-exchanges.parquet``: the licensed
+    """``source/ecoinvent-<version>-cutoff-exchanges.parquet``: the licensed
     snapshot the package was built from. A package with rebuilt processes
     is checked against it through the recipe, and refused without it. The
     CLI passes it."""
@@ -131,6 +152,7 @@ class SkeletonExtractor:
         }
 
         self._refuse_copied_blocks(col_id_to_idx)
+        self._refuse_adapted_from_ecoinvent(col_id_to_idx)
         slot_df = self._build_slot_index(col_id_to_idx)
         rebuilt_df = self._build_rebuilt_index(col_id_to_idx)
         recipe = self._checked_recipe(source_dir, ids, rebuilt_df)
@@ -200,12 +222,22 @@ class SkeletonExtractor:
                     f"Scoring package at {source_dir} is missing {name}. Cannot extract skeleton."
                 )
 
+    def _recipes(self) -> AdaptedRecipes:
+        if self.adapted_processes_path is None:
+            return AdaptedRecipes()
+        return AdaptedRecipes.load(self.adapted_processes_path)
+
     def _refuse_copied_blocks(self, col_id_to_idx: dict[int, int]) -> None:
         if self.stripped_processes_path is None:
             return
         removed = json.loads(self.stripped_processes_path.read_text())["removed"]
+        # The ecoinvent-free CSV brings the adapted datasets back from their
+        # recipes, under the identifiers of the blocks they replace.
+        from_recipes = {recipe.identifier for recipe in self._recipes().recipes}
         found: dict[str, int] = {}
         for block in removed:
+            if str(block["identifier"]) in from_recipes:
+                continue
             key = (self.agribalyse_database, str(block["identifier"]))
             if ExchangeFrameBuilder.flow_id_for(key) in col_id_to_idx:
                 found[block["type"]] = found.get(block["type"], 0) + 1
@@ -215,8 +247,33 @@ class SkeletonExtractor:
                 "This scoring package was built from ADEME's full export: it holds "
                 f"copied ecoinvent blocks as Agribalyse processes ({counts}). Their "
                 "amounts are ecoinvent's. Build the package from the ecoinvent-free "
-                "CSV and extract that one: run dds-link-all --csv ecoinvent-free (the "
-                "full export can stay in source/), then extract again."
+                "CSV and extract that one: run dds-link-all --csv ecoinvent-free "
+                f"(source/{self.full_csv_name} can stay in source/), then extract again."
+            )
+
+    def _refuse_adapted_from_ecoinvent(self, col_id_to_idx: dict[int, int]) -> None:
+        """Refuse a package holding an adapted dataset completed from ecoinvent.
+
+        ``AdaptedRebuilder`` adds every exchange of the source activity that
+        ADEME left unchanged, with ecoinvent's amount, to the column of the
+        adapted dataset, next to ADEME's own lines. Zeroing the column would
+        lose ADEME's lines, keeping it would ship ecoinvent's amounts, and the
+        recipe does not describe these columns. A mix of other adapted datasets
+        (a recipe without a source) holds ADEME's lines only and passes."""
+        completed = [
+            recipe
+            for recipe in self._recipes().recipes
+            if recipe.source is not None
+            and ExchangeFrameBuilder.flow_id_for((self.agribalyse_database, recipe.identifier))
+            in col_id_to_idx
+        ]
+        if completed:
+            raise ValueError(
+                f"This scoring package holds {len(completed)} adapted datasets completed "
+                "from your ecoinvent (AdaptedRebuilder). Their columns hold ecoinvent's "
+                "amounts next to ADEME's own lines, and the skeleton's recipe covers only "
+                "the processes UnitCopyRebuilder rebuilds, so no skeleton can be cut from "
+                "this package yet without keeping ecoinvent's amounts. Nothing was written."
             )
 
     def _checked_recipe(
@@ -355,10 +412,10 @@ class SkeletonExtractor:
 
     def _ecoinvent_rows(self) -> pd.DataFrame:
         cat = pd.read_parquet(self.ecoinvent_catalog_path)
-        ecoinvent_rows = cat.loc[cat["database"] == self.ECOINVENT_DATABASE].copy()
+        ecoinvent_rows = cat.loc[cat["database"] == self.ecoinvent_database].copy()
         if ecoinvent_rows.empty:
             raise RuntimeError(
-                f"ecoinvent_catalog has no rows for database={self.ECOINVENT_DATABASE!r}."
+                f"ecoinvent_catalog has no rows for database={self.ecoinvent_database!r}."
             )
         return ecoinvent_rows
 

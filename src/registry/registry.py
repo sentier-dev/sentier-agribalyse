@@ -41,6 +41,7 @@ class MappingRegistry:
     deletions: pd.DataFrame
     edge_label_corrections: pd.DataFrame
     target_index_ef: pd.DataFrame
+    ademe_technosphere_targets: pd.DataFrame = field(default_factory=pd.DataFrame)
     meta: dict[str, Any] = field(default_factory=dict)
 
     # ------------------------------------------------------------------
@@ -68,8 +69,42 @@ class MappingRegistry:
             deletions=_read_or_empty(p.registry_deletions),
             edge_label_corrections=_read_or_empty(p.registry_edge_label_corrections),
             target_index_ef=_read_or_empty(p.registry_target_index_ef),
+            ademe_technosphere_targets=_read_or_empty(p.registry_ademe_technosphere_targets),
             meta=meta,
         )
+
+    # ------------------------------------------------------------------
+    # ADEME W/EI technosphere targets (licensed-local, optional).
+
+    def ademe_replace_migrations(self, forced: bool = False) -> list[dict[str, Any]]:
+        """Render the ADEME targets as randonneur ``replace`` entries.
+
+        ``forced=False`` (default): the gap set, applied to edges no name
+        pass could link (pass 5b). ``forced=True``: the targets that must
+        win over a name that links on its own, i.e. EVEA's wrong-geography
+        list (``ForcedTargetsTransform``, before the names are restored). Empty list when the registry was built without the
+        licensed W/EI-derived datapackage — the matcher then skips the pass.
+        """
+        if self.ademe_technosphere_targets.empty:
+            return []
+        df = self.ademe_technosphere_targets
+        is_forced = (
+            df["forced"].fillna(False).astype(bool)
+            if "forced" in df.columns
+            else pd.Series(False, index=df.index)
+        )
+        return [
+            {
+                "source": {"name": str(r.source_name)},
+                "target": {
+                    "name": str(r.target_name),
+                    "reference product": str(r.target_reference_product),
+                    "location": str(r.target_location),
+                },
+                "comment": str(r.comment),
+            }
+            for r in df[is_forced == forced].itertuples(index=False)
+        ]
 
     # ------------------------------------------------------------------
     # Indexes (lazy).

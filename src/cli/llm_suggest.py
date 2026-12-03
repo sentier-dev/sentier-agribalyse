@@ -88,7 +88,7 @@ class LlmSuggestCli(BaseCli):
 
         catalog = BiosphereCatalog.load(
             s.paths.registry_biosphere_catalog,
-            db_names=(s.biosphere_db_name, "biosphere3", s.ef_db_name),
+            db_names=(s.resolved_biosphere_db_name, "biosphere3", s.ef_db_name),
         )
         pool = CandidatePool(catalog=catalog, max_candidates=args.max_candidates)
 

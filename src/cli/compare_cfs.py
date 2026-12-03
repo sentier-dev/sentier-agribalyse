@@ -538,7 +538,7 @@ class CompareCfsCli(BaseCli):
 
     @classmethod
     def parser(cls) -> argparse.ArgumentParser:
-        p = argparse.ArgumentParser(prog=cls.PROG, description=cls.DESCRIPTION)
+        p = super().parser()
         p.add_argument(
             "--source",
             choices=CompareConfig.VALID_SOURCES,
@@ -679,7 +679,9 @@ class CompareCfsCli(BaseCli):
                     hint="no scoring package resolvable from run_report.json; "
                     "CSV keeps all reference flows. Run dds-link-all, or pass --all-flows.",
                 )
-        csv_path = CfComparisonCsvEmitter(out_path=paths.dashboard_cf_comparison_csv).write(csv_join)
+        csv_path = CfComparisonCsvEmitter(out_path=paths.dashboard_cf_comparison_csv).write(
+            csv_join
+        )
         sidecar = CfComparisonByCodeBuilder().build(frames)
         ParquetAtomicWriter.write(sidecar, paths.registry_cf_comparison_by_code)
         matched = int(join["status"].isin(["both_agree", "both_differ"]).sum())

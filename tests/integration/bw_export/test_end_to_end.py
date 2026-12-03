@@ -48,7 +48,7 @@ def test_full_export_chain_passes_parity(tmp_path, synthetic_package):
         ),
         parity_scores={PRODUCT_IDS[0]: {METHOD: result.max_rel_error}},
         parity_tolerance=result.tolerance,
-        manifest_extra={"content_hash": "synthetic", "ecoinvent_version": "3.9.1"},
+        manifest_extra={"content_hash": "synthetic", "ecoinvent_version": "3.11"},
         parity={
             "passed": result.passed,
             "n_checked": result.n_checked,

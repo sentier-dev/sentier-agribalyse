@@ -1,245 +1,150 @@
-# BOOTSTRAP.md — regenerating the ecoinvent-derived working data
+# BOOTSTRAP.md: regenerating the ecoinvent-derived working data
 
 This repository **does not ship any proprietary ecoinvent data**. To keep it
 publishable under the ecoinvent EULA (v3, 2022-04-01), the following derived
-artifacts are gitignored and must be regenerated locally by a **licensed
-ecoinvent user** from their own credentials:
+files are gitignored and must be regenerated locally by a **licensed ecoinvent
+user** from their own credentials. `<ei>` is the ecoinvent version of your
+Agribalyse release: `3.9.1` for Agribalyse 3.2, `3.11` for Agribalyse 4.0.
 
 | Path | Content |
 |---|---|
-| `source/ecoinvent-3.9.1-cutoff-exchanges.parquet` | LCI exchange amounts (Data Points) |
-| `source/ecoinvent-3.9.1-cutoff-activities.json` | activity nomenclature (name / location / reference product / code) |
-| `source/ecoinvent-3.9.1-biosphere-flows.json` | ecoinvent elementary-flow nomenclature |
-| `source/ef-v31-methods.json` | EF v3.1 methods with CFs inherited against the ecoinvent biosphere |
-| `registry/method_cfs/ecoinvent-3.9.1__*/` | per-method CF parquets keyed by ecoinvent biosphere UUID (rebuilt by `dds-build-registry`) |
+| `source/ecoinvent-<ei>-cutoff-exchanges.parquet` | LCI exchange amounts (Data Points) |
+| `source/ecoinvent-<ei>-cutoff-activities.json` | activity names, locations, reference products, codes |
+| `source/ecoinvent-<ei>-biosphere-flows.json` | ecoinvent elementary-flow names |
+| `source/ecoinvent-<ei>-ef-v31-methods.json` | EF v3.1 methods with the factors ecoinvent publishes against its own flows |
+| `registry/<version>/method_cfs/ecoinvent-<ei>__*/` | per-method CF parquets keyed by ecoinvent flow UUID (rebuilt by `dds-build-method-cfs-registry`) |
 
-> **⚠️ These regenerated files ARE licensed ecoinvent data. NEVER commit them.**
-> `.gitignore` and the pre-commit guard (`.githooks/`, see step 6) block them,
+> **These regenerated files ARE licensed ecoinvent data. NEVER commit them.**
+> `.gitignore` and the pre-commit guard (`.githooks/`, see section 5) block them,
 > but the responsibility is yours. Publishing more than five (5) ecoinvent Data
 > Points, or any ecoinvent nomenclature, breaches the EULA (§6.1 / §7 / §9,
 > CHF 100,000 confidentiality penalty).
 
-The rationale and full data classification live in
-[`docs/superpowers/specs/2026-06-03-ecoinvent-eula-clean-repo-design.md`](docs/superpowers/specs/2026-06-03-ecoinvent-eula-clean-repo-design.md).
+The commands below work on Agribalyse 4.0 by default. For 3.2 add
+`--agribalyse-version 3.2` to each, or set `DDS_AGRIBALYSE_VERSION=3.2` in
+`.env`. The two releases need two ecoinvent versions; bootstrap each one you use.
 
 ---
 
 ## 1. Prerequisites
 
-- A valid **ecoinvent licence** and credentials in `.env`:
+- A valid **ecoinvent licence** covering the version you need, and its
+  credentials in `.env` at the repository root:
 
   ```dotenv
   ECOINVENT_USERNAME=your-username
   ECOINVENT_PASSWORD=your-password
   ```
 
-  Get these from <https://ecoquery.ecoinvent.org/> after licence purchase.
+  They are the login of <https://ecoquery.ecoinvent.org/>.
 
-- The **`[bootstrap]`** extra, which pulls in the import-only toolchain
-  (`bw2io`, `bw2data`, `ecoinvent_interface`). These are **not** part of the
-  runtime — the pipeline reads only `source/` + `registry/` artifacts once
-  bootstrapped:
+- The **`bootstrap`** extra, which pulls in the import-only toolchain
+  (`bw2io`, `bw2data`, `ecoinvent_interface`). The pipeline itself never uses
+  it:
 
   ```bash
-  pip install -e ".[bootstrap]"
+  uv sync --extra pardiso --extra bootstrap
   ```
 
 ---
 
-## 2. Import ecoinvent 3.9.1 cutoff into a Brightway project
-
-Use `bw2io.import_ecoinvent_release` with your credentials. This downloads the
-release and populates a bw2data project (SQLite `databases.db` + the ecoinvent
-biosphere). Run once:
-
-```python
-import os
-import bw2data as bd
-import bw2io as bi
-
-
-def main():
-    bd.projects.set_current("dds-bootstrap")
-    bi.import_ecoinvent_release(
-        version="3.9.1",
-        system_model="cutoff",
-        username=os.environ["ECOINVENT_USERNAME"],
-        password=os.environ["ECOINVENT_PASSWORD"],
-        use_mp=False,
-    )
-    # Confirm the database name the rest of the pipeline expects:
-    assert "ecoinvent-3.9.1-cutoff" in bd.databases
-
-
-if __name__ == "__main__":
-    main()
-```
-
-Keep the `main()` wrapper and `use_mp=False`. bw2io defaults to
-multiprocessing, and with the `spawn` start method (Windows, macOS) every
-worker re-imports the main module, so module-level code re-runs the import
-recursively. Single-process is a few minutes slower and works everywhere.
-
-Note the on-disk location of that project's `databases.db` (bw2data prints the
-project dir; the SQLite lives under `<project>/lci/databases.db`).
-
----
-
-## 3. Regenerate `source/ecoinvent-3.9.1-cutoff-exchanges.parquet`
-
-There **is** an in-repo, bw2data-free snapshotter for this one. Point it at the
-SQLite from step 2:
+## 2. Bootstrap: one command
 
 ```bash
-dds-snapshot-ecoinvent-exchanges \
-  --sqlite /path/to/<project>/lci/databases.db \
-  --db-name ecoinvent-3.9.1-cutoff
+uv run dds-bootstrap-ecoinvent                             # Agribalyse 4.0: ecoinvent 3.11
+uv run dds-bootstrap-ecoinvent --agribalyse-version 3.2    # Agribalyse 3.2: ecoinvent 3.9.1
 ```
 
-It writes `source/ecoinvent-3.9.1-cutoff-exchanges.parquet`
-(columns: `output_database, output_code, input_database, input_code, amount,
-type`; deterministically sorted). Implementation:
-[`src/cli/snapshot_ecoinvent_exchanges.py`](src/cli/snapshot_ecoinvent_exchanges.py).
+It does two things:
+
+1. downloads the ecoinvent cutoff release with your credentials and imports it
+   into a private Brightway project under `cache/<version>/bootstrap-brightway/`
+   (your own Brightway projects are not touched);
+2. writes the four files of the table above under `source/`.
+
+Count on five to fifteen minutes and 1.5 to 2 GB under `cache/`. Running it
+again reuses the imported project and only rewrites the files. Add
+`--discard-project` to delete the Brightway project once the files are
+written, or `--fresh` to start from an empty project (after an interrupted
+import, for instance).
+
+The command ends by printing the next step.
 
 ---
 
-## 4. Regenerate the three JSON snapshots (manual, one-time)
-
-There is **no in-repo writer** for these yet — they were one-time extractions in
-REFACTOR_FINAL phase F6. Reproduce them from the bw2data project (step 2) by
-emitting JSON in the exact shapes the readers expect. Each writer must
-deterministically sort its records so rebuilds are byte-stable.
-
-### 4a. `source/ecoinvent-3.9.1-cutoff-activities.json`
-
-Reader: [`src/matching/ecoinvent_catalog.py`](src/matching/ecoinvent_catalog.py)
-(`EcoinventCatalogBuilder._load_snapshot` / `_row_for`).
-
-```json
-{
-  "db_name": "ecoinvent-3.9.1-cutoff",
-  "activities": [
-    {
-      "code": "<activity uuid>",
-      "name": "<activity name>",
-      "unit": "<reference unit>",
-      "location": "<RoW | GLO | FR | ...>",
-      "reference_product": "<reference product name>"
-    }
-  ]
-}
-```
-
-Extract by iterating `bd.Database("ecoinvent-3.9.1-cutoff")`: each activity's
-`code`, `name`, `unit`, `location`, and reference-product name (the
-`production`/reference exchange). `reference product` (with a space) is also
-accepted by the reader.
-
-### 4b. `source/ecoinvent-3.9.1-biosphere-flows.json`
-
-Reader: [`src/matching/bio_registry.py`](src/matching/bio_registry.py)
-(`BiosphereRegistryBuilder._rows_from_json`).
-
-```json
-{
-  "flows": [
-    {
-      "code": "<biosphere flow uuid>",
-      "name": "<flow name>",
-      "categories": ["<top>", "<sub>"],
-      "unit": "<unit>",
-      "cas": "<CAS or null>",
-      "synonyms": ["<synonym>", "..."]
-    }
-  ]
-}
-```
-
-A bare top-level JSON array is also accepted (the reader unwraps `flows` if
-present, else treats the payload as the list). Extract by iterating the
-ecoinvent biosphere database from step 2.
-
-### 4c. `source/ef-v31-methods.json`
-
-Reader: [`src/ef/cf_registry.py`](src/ef/cf_registry.py)
-(`MethodCfsRegistryBuilder._load_methods_snapshot` / `_cfs_for_method`).
-
-```json
-{
-  "ef_db_name": "<ef biosphere db name>",
-  "methods": {
-    "<slug label>": {
-      "key": ["<m0>", "<m1>", "<method category>", "<indicator>"],
-      "inherited_cfs": [
-        { "db": "ecoinvent-3.9.1-biosphere", "code": "<flow uuid>", "amount": 0.0 }
-      ]
-    }
-  }
-}
-```
-
-`key` is the 4-tuple bw2data method key. `inherited_cfs` are the biosphere3 /
-ecoinvent-biosphere CFs that the legacy `EfMethodAugmenter` preserved (the
-non-`ef_db_name` entries). The authoritative JRC EF v3.1 CFs themselves come
-from the kept public parquet (`source/EF-LCIAMethod_CF(EF-v3.1)__lciamethods_CF.parquet`);
-this snapshot only carries the inherited biosphere-keyed CFs.
-
----
-
-## 5. Fetch the flow list and rebuild the registry
+## 3. Fetch the flow list and build the registry
 
 One more input is not in git, because it is larger than the repository's
 file-size guard: the Brightway Flows consensus elementary flow list
 (`source/harmonised-flows-simple.json.gz`, 46 MB, ODbL,
 [doi:10.5281/zenodo.23554066](https://doi.org/10.5281/zenodo.23554066)).
-It needs no licence. Download the pinned release once; the command checks
+It needs no licence, and one copy serves both releases. The command checks
 its sha256:
 
 ```bash
-dds-fetch-harmonised-flows
+uv run dds-fetch-harmonised-flows
 ```
 
 The Agribalyse inventories themselves need no step: they ship in git as
-`source/AGB32_ecoinvent_free.CSV.xz` and are decompressed into `cache/` on
-first use.
+`source/AGB32_ecoinvent_free.CSV.xz` and `source/AGB40_ecoinvent_free.CSV.xz`
+and are decompressed into `cache/<version>/` on first use.
 
-With the four ecoinvent `source/` files and the flow list in place, rebuild
-every registry parquet — including `registry/method_cfs/ecoinvent-3.9.1__EF*/`:
-
-```bash
-dds-build-registry
-dds-build-ef-flows-registry
-dds-build-biosphere-catalog
-dds-build-method-cfs-registry
-dds-build-ecoinvent-catalog
-```
-
-Then run the pipeline as usual (pardiso solver — see `CLAUDE.md`):
+Then build the registry and run the pipeline:
 
 ```bash
-dds-run-end-to-end --solver pardiso     # link + register LCIA + score a sample
+uv run dds-build-registry
+uv run dds-build-ef-flows-registry
+uv run dds-build-biosphere-catalog
+uv run dds-build-method-cfs-registry
+uv run dds-build-ecoinvent-catalog
+uv run dds-link-all
+uv run dds-backtest
 ```
+
+The guide of each release ([AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md),
+[AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md)) continues from here.
 
 ---
 
-## 6. Never re-commit the regenerated data
+## 4. If you already have ecoinvent in a Brightway project
 
-It applies to ADEME's full SimaPro export too, if you hold one:
-`source/AGB32_final.CSV` embeds ecoinvent inventories (the
-`… - Copied from Ecoinvent U` processes). It is gitignored, and the guard
-refuses any uncompressed `.CSV` under `source/`.
+`dds-bootstrap-ecoinvent` is the supported path. The exchange file and the two
+name files can also be written from any Brightway project that holds the
+ecoinvent cutoff database, without `bw2data`:
 
-This applies equally to everything *derived* from the regenerated data —
-including the Brightway export `bw_package/` written by
-`dds-build-bw-package` after the pipeline has run (it embeds ecoinvent
-LCI amounts).
+```bash
+uv run dds-snapshot-ecoinvent-exchanges \
+  --sqlite /path/to/<project>/lci/databases.db \
+  --db-name ecoinvent-3.11-cutoff
+uv run dds-snapshot-ecoinvent-catalogs --help
+```
 
-The repo blocks these paths in two places:
+Brightway keeps one `databases.db` per project. The exchange command stops
+with an error when the file holds no exchange of that database, which is what
+happens with another project's file. The EF methods file has no stand-alone
+command; its shape is the one `EcoinventMetadataSnapshotter`
+([`src/bootstrap/ecoinvent.py`](src/bootstrap/ecoinvent.py)) writes.
 
-1. `.gitignore` — the `ecoinvent EULA` block.
-2. A pre-commit guard at `.githooks/pre-commit`, wired into the existing
-   `pre-commit` framework as the `ecoinvent-eula-guard` hook. Activate once per
-   clone (this also installs the ruff hooks):
+---
+
+## 5. Never re-commit the regenerated data
+
+It applies to ADEME's full SimaPro exports too, if you hold one:
+`source/AGB32_final.CSV` and `source/AGB40_WO_EI.CSV` embed ecoinvent
+inventories (the `Copied from Ecoinvent` and `Adapted from Ecoinvent`
+processes). They are gitignored, and the guard refuses any uncompressed `.CSV`
+under `source/`.
+
+This applies equally to everything derived from the regenerated data,
+including the Brightway export `bw_package/` written by `dds-build-bw-package`
+(it embeds ecoinvent LCI amounts).
+
+The repository blocks these paths in two places:
+
+1. `.gitignore`, the `ecoinvent EULA` block.
+2. A pre-commit guard at `.githooks/pre-commit`, wired into the `pre-commit`
+   framework as the `ecoinvent-eula-guard` hook. Activate once per clone (this
+   also installs the ruff hooks):
 
    ```bash
    pip install pre-commit   # if not already present
@@ -247,8 +152,72 @@ The repo blocks these paths in two places:
    ```
 
    If you don't use the `pre-commit` framework, run the guard as a raw git hook
-   instead: `git config core.hooksPath .githooks`. (Don't do both — `core.hooksPath`
-   overrides `.git/hooks`, so `pre-commit install` would be bypassed.)
+   instead: `git config core.hooksPath .githooks`. Don't do both:
+   `core.hooksPath` overrides `.git/hooks`, so `pre-commit install` would be
+   bypassed.
 
-If `git add` ever stages one of the gitignored ecoinvent paths (e.g. via
-`git add -f`), the guard aborts the commit. Do not override it.
+The guard also opens a staged `source/*.CSV.xz` archive and refuses it when a
+`Copied from` or `Adapted from Ecoinvent` process block is still inside.
+If `git add` ever stages one of the gitignored ecoinvent paths (for example
+via `git add -f`), the guard aborts the commit. Do not override it.
+
+---
+
+## 6. Maintainer side: producing the shipped files
+
+Only for maintainers who hold ADEME's full export. Everyone else can stop here.
+
+### Agribalyse 3.2
+
+With `source/AGB32_final.CSV` present:
+
+```bash
+uv run dds-strip-ecoinvent --agribalyse-version 3.2
+uv run dds-derive-adaptations --agribalyse-version 3.2
+```
+
+[AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md) describes the files these write.
+
+### Agribalyse 4.0 (maintainer side)
+
+Needs ADEME's full export without ecoinvent background at
+`source/AGB40_WO_EI.CSV` (never committed; the guard refuses any uncompressed
+CSV under `source/`). With that file present the pipeline reads it instead of
+the shipped archive.
+
+```bash
+uv run dds-strip-ecoinvent        # the archive, its manifest, the names of the stripped extracts
+uv run dds-derive-adaptations     # the recipes of the adapted datasets
+uv run --extra test pytest tests/integration/test_ecoinvent_free_csv_shipped.py tests/integration/test_adapted_recipes_shipped.py
+```
+
+`dds-strip-ecoinvent` removes a block when its product line carries
+`Copied from Ecoinvent` or `Adapted from Ecoinvent` (in the name or in the
+library category), when its identifier is on the deletion list or in
+`source/agribalyse-4.0-strip-additional-processes.json`, or when its comment
+starts with `Original name from ecoinvent`. It refuses to write an archive in
+which such a block is left.
+
+`dds-derive-adaptations` reads two curated files:
+`source/agribalyse-4.0-adapted-aggregated-datasets.json` (ADEME's stated
+adaptation of each aggregated dataset, in terms of the inputs of the ecoinvent
+activity it starts from) and `source/agribalyse-4.0-adapted-mixes.json`
+(datasets that are ADEME's mix of other adapted datasets).
+
+After a new export: `uv run dds-reset`, `uv run dds-link-all`, then
+`uv run python scripts/derive_40_deletions.py` (the deletion artifacts are
+keyed by SimaPro process identifier), `uv run dds-build-registry`, the two
+commands above, and a second `dds-link-all`; check `unlinked/4.0/` before
+`dds-backtest`. `scripts/derive_40_ademe_targets.py` regenerates
+`source/randonneur_packages/agribalyse-4.0-ademe-technosphere-targets.json`
+(SimaPro name to ecoinvent activity name, reference product and location; names
+only) and needs the export with ecoinvent background, which only ADEME and
+EVEA hold. The entries marked `forced` are 49 datasets that the AGRIBALYSE
+library holds under another geography's name (`Biowaste {RoW}` holds the {IN}
+market); ADEME's published results use that content, so the names are linked
+to the dataset the library holds.
+
+The other derived 4.0 artifacts (committed, regenerate after a snapshot
+refresh) come from `scripts/derive_40_flowmap.py`, `scripts/derive_40_curated.py`,
+`scripts/derive_40_deletions.py` and `scripts/review_40_residuals.py`. All
+ratchet: rerunning never drops previously derived entries.

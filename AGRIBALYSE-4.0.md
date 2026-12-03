@@ -1,0 +1,142 @@
+# Agribalyse 4.0
+
+AGRIBALYSE 4.0 (ADEME, SimaPro export prepared by EVEA) on ecoinvent 3.11 cutoff, scored with the EF v3.1 methods.
+A clone and an ecoinvent 3.11 licence are enough: no file has to be requested from ADEME.
+This page holds what is specific to 4.0. Installation, the command list and the shared concepts are in the [README](README.md); the 3.2 release is described in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md).
+
+| | |
+|---|---|
+| Select it with | nothing (4.0 is the default), or `--agribalyse-version 4.0` |
+| ecoinvent | 3.11 cutoff, your own licence |
+| Inventories in git | `source/AGB40_ecoinvent_free.CSV.xz` |
+| Reference | the 4.0 results computed by EVEA in SimaPro. Not in the repository: the Δ view of the dashboard needs `source/Impacts AGB40 final.xlsx` |
+| Run folders | `registry/4.0/`, `cache/4.0/`, `dashboard/4.0/`, `unlinked/4.0/`, `to_review/4.0/`, `bw_package/4.0/` |
+| Brightway project of the export | `agribalyse-4.0-ef31` |
+
+## Workflow
+
+```bash
+uv sync --extra pardiso --extra bootstrap
+uv run dds-bootstrap-ecoinvent           # once: ecoinvent 3.11 with your login, see BOOTSTRAP.md
+uv run dds-fetch-harmonised-flows        # once
+uv run dds-build-registry
+uv run dds-build-ef-flows-registry
+uv run dds-build-biosphere-catalog
+uv run dds-build-method-cfs-registry
+uv run dds-build-ecoinvent-catalog
+uv run dds-link-all
+uv run dds-backtest
+uv run dds-build-score-views             # dashboard data: emissions.csv, vs_evea.csv
+uv run dds-build-flow-decomp             # dashboard: drill-down
+uv run python -m http.server 8000 --directory dashboard
+```
+
+Then open `http://localhost:8000/4.0/backtest_dashboard.html`.
+The dashboard has two data views, **Emissions** (absolute EF v3.1 scores per kg product) and **Δ vs EVEA 4.0** (our scores against EVEA's 4.0 results), plus a **Distributions** tab.
+The Δ view stays empty without EVEA's results sheet; the Emissions view needs nothing else.
+`uv run dds-build-product-reasons` adds LLM notes to the outlier cells (optional).
+
+## What is in the repository, and what is rebuilt on your machine
+
+- `source/AGB40_ecoinvent_free.CSV.xz` holds the AGRIBALYSE 4.0 inventories (19,118 process blocks). Every block that is a copy of an ecoinvent dataset, or ADEME's adaptation of one, has been removed from it (3,054 blocks).
+- The copies are linked to the datasets of your own ecoinvent 3.11.
+- ADEME's adapted datasets are rebuilt at link time from your ecoinvent and `source/agribalyse-4.0-adapted-processes.json`, which holds ADEME's changes only (what was removed, drawn from another provider, or added) and no ecoinvent amount.
+- No ecoinvent amount and no ecoinvent dataset documentation is in the repository. `.gitignore` and the `.githooks/pre-commit` guard keep it that way. Never force past the guard.
+
+See [BOOTSTRAP.md](BOOTSTRAP.md#agribalyse-40-maintainer-side) for the details and for the maintainer-side tools.
+
+### How close the results are
+
+Measured on 2,436 products against the AGRIBALYSE 4.0 results computed by EVEA in SimaPro (ecoinvent 3.11 cutoff):
+
+| Indicator | Products within 1 % | within 5 % |
+|---|---|---|
+| Climate change | 92.7 % | 97.2 % |
+| Climate change, fossil | 92.5 % | 97.0 % |
+| Climate change, land use and land use change | 95.6 % | 97.0 % |
+| Climate change, biogenic | 87.9 % | 94.9 % |
+| Ionising radiation | 94.3 % | 97.8 % |
+| Particulate matter | 91.9 % | 97.5 % |
+| Photochemical ozone formation | 94.3 % | 97.6 % |
+| Eutrophication, marine | 95.0 % | 97.5 % |
+| Eutrophication, freshwater | 88.3 % | 96.4 % |
+| Energy resources | 89.8 % | 97.7 % |
+
+Water use, the toxicity indicators, ozone depletion, acidification and mineral resources differ more: the characterisation factors here are the EF v3.1 ones as implemented for ecoinvent, not SimaPro's adapted table, and water use is built differently.
+
+Known gaps of this release:
+
+- Nine adapted datasets are not rebuilt (`not_rebuilt` in `source/agribalyse-4.0-adapted-processes.json`): three background datasets of the maple syrup inventories, polylactide granulate and scrap steel to inert landfill (ecoinvent 3.11 no longer has their source), the French dairy wastewater treatment, a trellis system, a mustard proxy and small-fish canning. Their consumers are listed in `unlinked/4.0/technosphere_unlinked.json` after a run (about 70 inputs out of 180,000).
+- Canned mussels and canned salmon are about 25 to 30 % above the reference on climate change; coconut and persimmon about 5 to 7 % below. Not explained yet.
+- Datasets held by ADEME as aggregated inventories are rebuilt as unit processes in your ecoinvent, from ADEME's description of what was changed.
+
+## Parameters
+
+AGRIBALYSE 4.0 has 904 SimaPro parameter names across 15,092 processes, packaging and retail transport included. They are edited with `dds-set-parameter`, see [Changing parameters](README.md#changing-parameters-no-simapro-required) in the README. Process codes are the SimaPro identifiers (`AGRIBALU…`), listed in `registry/4.0/activity_catalog.parquet`. Example: `uv run dds-set-parameter Packaging_Weight 0.03 --product AGRIBALU000000003110412` (stuffed green olives, at supermarket).
+
+For structural edits, re-export from SimaPro to `source/AGB40_WO_EI.CSV` (it then takes precedence over the shipped archive; `dds-link-all --csv ecoinvent-free` reads the archive although it is there), then `uv run dds-link-all`, `dds-backtest`. The CSV parse cache records a hash of the file it was parsed from, so the new export is parsed again. A new ADEME/EVEA export also needs the deletion artifacts re-derived, see [BOOTSTRAP.md](BOOTSTRAP.md#agribalyse-40-maintainer-side).
+
+## Use AGRIBALYSE 4.0 in Activity Browser
+
+This is the route for an Activity Browser (AB) or plain Brightway user who wants the linked AGB 4.0 x ecoinvent 3.11 system as a normal bw2data project, without touching this repo's Python stack afterwards. It takes about 30 minutes end to end and needs your own ecoinvent 3.11 licence (nothing licensed ships in this repo, so there is no download link).
+
+**What you get:** one bw2data project, `agribalyse-4.0-ef31`, holding the activities database (all AGB 4.0 processes plus the ecoinvent 3.11 background they use), its biosphere, and the EF v3.1 methods including the AWARE water corrections. Scores in AB equal this pipeline's scores: the export refuses to write unless stock `bw2calc` reproduces them, and the importer re-checks a sample in your own environment.
+
+### 1. Build the linked system once (this repo, its own environment)
+
+Follow [Prerequisites](#prerequisites) and [Install](#install), then:
+
+```bash
+uv sync --extra test --extra pardiso --extra bw
+uv run dds-bootstrap-ecoinvent    # once: ecoinvent 3.11 with your login, see BOOTSTRAP.md
+uv run dds-fetch-harmonised-flows # once
+uv run dds-build-registry
+uv run dds-build-ef-flows-registry
+uv run dds-build-biosphere-catalog
+uv run dds-build-ecoinvent-catalog
+uv run dds-build-method-cfs-registry
+uv run dds-link-all
+uv run dds-build-bw-package        # writes bw_package/4.0/ and parity-checks it
+```
+
+`dds-build-bw-package` ends with `parity check: PASS`. The `bw_package/4.0/` folder (about 40 MB) is the whole deliverable for the next step; it contains:
+
+- `inventory/` and `methods/<slug>/`: `bw_processing` datapackages, scorable directly with `bw2calc` 2.x (`cd bw_package/4.0 && python run_example.py`), no project needed.
+- `import_into_brightway.py`: the standalone importer for step 2. It imports nothing from this repo.
+- `metadata/`: the activity, product and biosphere tables, the method list, `parity_samples.json` with expected scores, and `manifest.json` with the versions and the parity result.
+- `README.md`: usage of the export on its own.
+
+### 2. Import it from your Activity Browser environment
+
+Run the importer with the Python that has AB or Brightway installed. It writes into your Brightway data directory with your `bw2data`, so nothing here is pinned; both generations work (legacy `bw2data` 3.x as in `activity-browser` 2.11, and `bw2data` 4.x / bw2.5).
+
+```bash
+conda activate <your-activity-browser-env>
+conda install pyarrow                    # once; AB environments ship pandas without a parquet engine
+cd bw_package/4.0
+python import_into_brightway.py --verify 3
+```
+
+The script creates the project, writes the biosphere and activities databases, registers the methods, then re-scores 3 products against `metadata/parity_samples.json` and prints `Parity OK`. Expect about 3 minutes on bw2data 4 and 15 to 20 minutes on bw2data 3 (no pardiso there). Then open Activity Browser, select the `agribalyse-4.0-ef31` project, and use the `agribalyse-4.0-ef31` database and the `EF v3.1` methods like any other.
+
+Flags, all optional:
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--project NAME` | `agribalyse-4.0-ef31` or `$BW_PROJECT` | Target bw2data project. |
+| `--brightway-dir PATH` | `$BRIGHTWAY2_DIR` or bw2data's default | Where the project is stored. |
+| `--verify N` / `--no-verify` | `--verify 3` | Re-score N products against the shipped expected scores. |
+| `--overwrite` | off | Replace the databases if the project already has them. |
+| `--bundle-dir PATH` | the script's own folder | Location of `inventory/`, `methods/`, `metadata/`. |
+
+A `.env` file next to the script with `BW_PROJECT` or `BRIGHTWAY2_DIR` is read too; flags win over it.
+
+### If something goes wrong
+
+- `no parquet engine is installed`: run `conda install pyarrow` (or `pip install pyarrow`) in the same environment as AB, then retry.
+- `bw2io X cannot run next to bw2data Y`: your environment has bw2data 4 with an old bw2io. Run the printed `pip install -U "bw2io>=0.9.3"` and retry. The importer checks this before opening the project, so nothing is half-written.
+- `project already has database(s)`: add `--overwrite`, or choose another `--project`.
+- Parity fails: the export and the environment disagree. Rebuild `bw_package/4.0/` after `dds-link-all` and import again; do not hand-edit the export.
+- Slow `--verify`: install `pypardiso` in the AB environment, or pass `--no-verify` once you have seen it pass.
+
+> **EULA:** `bw_package/` contains ecoinvent LCI amounts composed from your locally regenerated `source/` data. It is gitignored and blocked by the pre-commit guard. Never commit, upload or hand it to someone without their own ecoinvent licence; they regenerate it with their own credentials from step 1.

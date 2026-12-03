@@ -22,9 +22,7 @@ import pandas as pd
 from bw_export.bw_node_types import ActivityMeta, BioMeta
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
 
-_ACTIVITY_FALLBACK_DB = "agribalyse-ef31"
-_BIOSPHERE_FALLBACK_DB = "agribalyse-ef31-biosphere"
-_CORRECTION_DB = "agribalyse-ef31-correction"
+_DEFAULT_PROJECT = "agribalyse-ef31"
 
 
 @dataclass
@@ -46,6 +44,11 @@ class CatalogKeyResolver:
     # it is authoritative and the ``(database, code)``-hash fallback below is
     # skipped. Absent for bundles built before the activity_catalog fix.
     activity_catalog: pd.DataFrame | None = None
+    # Fallback / synthetic databases are namespaced by the export's project
+    # name (``ExportLabels.project_name``); the importer prefixes every code
+    # with its source database, so these only need to be stable and
+    # collision-free.
+    project_name: str = _DEFAULT_PROJECT
 
     _activities: dict[int, ActivityMeta] = field(default_factory=dict, init=False)
     _bioflows: dict[int, BioMeta] = field(default_factory=dict, init=False)
@@ -59,7 +62,7 @@ class CatalogKeyResolver:
         if meta is not None:
             return meta
         return ActivityMeta(
-            key=(_ACTIVITY_FALLBACK_DB, str(col_id)),
+            key=(self.project_name, str(col_id)),
             name=f"activity {col_id}",
             unit="",
             location="",
@@ -73,14 +76,14 @@ class CatalogKeyResolver:
         code = self.synthetic_flow_codes.get(bioflow_id)
         if code is not None:
             return BioMeta(
-                key=(_CORRECTION_DB, code),
+                key=(f"{self.project_name}-correction", code),
                 name=code,
                 categories=("correction",),
                 unit="",
                 is_synthetic_correction=True,
             )
         return BioMeta(
-            key=(_BIOSPHERE_FALLBACK_DB, str(bioflow_id)),
+            key=(f"{self.project_name}-biosphere", str(bioflow_id)),
             name=f"flow {bioflow_id}",
             categories=(),
             unit="",

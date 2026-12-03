@@ -1,0 +1,1078 @@
+{
+ "name": "agribalyse-4.0-legacy-waste-successors",
+ "description": "Curated ecoinvent 3.11 successors for the legacy (ecoinvent-2-era) waste-treatment datasets AGB 4.0 still references. ADEME/EVEA ship these as frozen 'Copied from Ecoinvent' aggregates in the W/EI export ('no longer part of the ecoinvent 3 database'); the WO export carries no process for them, so without a successor the consumer edges drop from the matrix and every product's end-of-life burden reads low (part of the systematic under-estimate vs EVEA's official results). Choices: the retired CH municipal incineration maps to its direct 3.11 successor 'municipal incineration FAE {CH}'; the retired CH sanitary landfill maps to the generic {RoW} dataset (3.11 has no CH variant - Switzerland incinerates); the 'with fly ash extraction' names are plain 3.10+ renames to 'FAE'. The legacy 'recycling of X (waste treatment)' family has NO 3.11 counterpart and stays unlinked (documented drop; see the unlinked audit). 2026-09-09 (v1.1.0): extended from the vs-EVEA validation pass - the CFF packaging end-of-life 'Eer' processes reference CH municipal-incineration datasets that 3.10+ renamed '… FAE' (plastic/paper/glass/wood incineration was silently dropped for every packed product); GLO chemical markets split into RER/RoW; the retired RoW low-voltage electricity market; EVEA's adapted BR soybean market (empty in the WO export); legacy wastewater and sea-transport names.",
+ "source": "unlinked/technosphere_unlinked.json audit + ADEME W/EI legacy-copy census (scripts/derive_40_ademe_targets.py unresolved list)",
+ "created": "2026-09-02",
+ "version": "1.1.0",
+ "contributors": [],
+ "licenses": [],
+ "replace": [
+  {
+   "source": {
+    "name": "treatment of municipal solid waste, incineration"
+   },
+   "target": {
+    "name": "treatment of municipal solid waste, municipal incineration FAE",
+    "reference product": "municipal solid waste",
+    "location": "CH"
+   },
+   "comment": "Retired ecoinvent-2-era CH dataset (ADEME copy: 'Municipal solid waste {CH}| treatment of municipal solid waste, incineration'); 3.11 successor is the CH FAE dataset."
+  },
+  {
+   "source": {
+    "name": "Municipal solid waste {CH}| treatment of municipal solid waste, sanitary landfill | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of municipal solid waste, sanitary landfill",
+    "reference product": "municipal solid waste",
+    "location": "RoW"
+   },
+   "comment": "Retired CH sanitary landfill; 3.11 has no CH variant (CH incinerates) - generic RoW successor."
+  },
+  {
+   "source": {
+    "name": "Municipal solid waste {CH}| treatment of municipal solid waste, sanitary landfill | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of municipal solid waste, sanitary landfill",
+    "reference product": "municipal solid waste",
+    "location": "RoW"
+   },
+   "comment": "U-marker variant of the row above."
+  },
+  {
+   "source": {
+    "name": "treatment of municipal solid waste, sanitary landfill"
+   },
+   "target": {
+    "name": "treatment of municipal solid waste, sanitary landfill",
+    "reference product": "municipal solid waste",
+    "location": "RoW"
+   },
+   "comment": "Bare restored form; pin refprod (3.11 dataset is multi-output: electricity + heat co-products) and RoW."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration FAE",
+    "reference product": "waste polyethylene terephthalate",
+    "location": "CH"
+   },
+   "comment": "3.10+ rename: 'with fly ash extraction' -> 'FAE'."
+  },
+  {
+   "source": {
+    "name": "treatment of municipal solid waste, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of municipal solid waste, municipal incineration FAE",
+    "reference product": "municipal solid waste",
+    "location": "CH"
+   },
+   "comment": "3.10+ rename: 'with fly ash extraction' -> 'FAE'."
+  },
+  {
+   "source": {
+    "name": "Waste plastic, mixture {CH}| treatment of waste plastic, mixture, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste plastic, mixture, municipal incineration FAE",
+    "reference product": "waste plastic, mixture",
+    "location": "CH"
+   },
+   "comment": "Retired CH plain-incineration dataset; 3.11 CH successor is FAE."
+  },
+  {
+   "source": {
+    "name": "Waste plastic, mixture {CH}| treatment of waste plastic, mixture, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste plastic, mixture, municipal incineration FAE",
+    "reference product": "waste plastic, mixture",
+    "location": "CH"
+   },
+   "comment": "U-marker variant of the row above."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polyethylene, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene, municipal incineration FAE",
+    "reference product": "waste polyethylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polyethylene, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene, municipal incineration FAE",
+    "reference product": "waste polyethylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polyethylene {CH}| treatment of waste polyethylene, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene, municipal incineration FAE",
+    "reference product": "waste polyethylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polyethylene {CH}| treatment of waste polyethylene, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene, municipal incineration FAE",
+    "reference product": "waste polyethylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polypropylene, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste polypropylene, municipal incineration FAE",
+    "reference product": "waste polypropylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polypropylene, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste polypropylene, municipal incineration FAE",
+    "reference product": "waste polypropylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polypropylene {CH}| treatment of waste polypropylene, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste polypropylene, municipal incineration FAE",
+    "reference product": "waste polypropylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polypropylene {CH}| treatment of waste polypropylene, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste polypropylene, municipal incineration FAE",
+    "reference product": "waste polypropylene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polystyrene, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste polystyrene, municipal incineration FAE",
+    "reference product": "waste polystyrene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polystyrene, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste polystyrene, municipal incineration FAE",
+    "reference product": "waste polystyrene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polystyrene {CH}| treatment of waste polystyrene, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste polystyrene, municipal incineration FAE",
+    "reference product": "waste polystyrene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polystyrene {CH}| treatment of waste polystyrene, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste polystyrene, municipal incineration FAE",
+    "reference product": "waste polystyrene",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polyvinylchloride, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste polyvinylchloride, municipal incineration FAE",
+    "reference product": "waste polyvinylchloride",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polyvinylchloride, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste polyvinylchloride, municipal incineration FAE",
+    "reference product": "waste polyvinylchloride",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polyvinylchloride {CH}| treatment of waste polyvinylchloride, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste polyvinylchloride, municipal incineration FAE",
+    "reference product": "waste polyvinylchloride",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polyvinylchloride {CH}| treatment of waste polyvinylchloride, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste polyvinylchloride, municipal incineration FAE",
+    "reference product": "waste polyvinylchloride",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration FAE",
+    "reference product": "waste polyethylene terephthalate",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polyethylene terephthalate {CH}| treatment of waste polyethylene terephthalate, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration FAE",
+    "reference product": "waste polyethylene terephthalate",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste polyethylene terephthalate {CH}| treatment of waste polyethylene terephthalate, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste polyethylene terephthalate, municipal incineration FAE",
+    "reference product": "waste polyethylene terephthalate",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste glass, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste glass, municipal incineration FAE",
+    "reference product": "waste glass",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste glass, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste glass, municipal incineration FAE",
+    "reference product": "waste glass",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste glass {CH}| treatment of waste glass, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste glass, municipal incineration FAE",
+    "reference product": "waste glass",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste glass {CH}| treatment of waste glass, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste glass, municipal incineration FAE",
+    "reference product": "waste glass",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste paperboard, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste paperboard, municipal incineration FAE",
+    "reference product": "waste paperboard",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste paperboard, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste paperboard, municipal incineration FAE",
+    "reference product": "waste paperboard",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste paperboard {CH}| treatment of waste paperboard, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste paperboard, municipal incineration FAE",
+    "reference product": "waste paperboard",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste paperboard {CH}| treatment of waste paperboard, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste paperboard, municipal incineration FAE",
+    "reference product": "waste paperboard",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste graphical paper, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste graphical paper, municipal incineration FAE",
+    "reference product": "waste graphical paper",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste graphical paper, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste graphical paper, municipal incineration FAE",
+    "reference product": "waste graphical paper",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste graphical paper {CH}| treatment of waste graphical paper, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste graphical paper, municipal incineration FAE",
+    "reference product": "waste graphical paper",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste graphical paper {CH}| treatment of waste graphical paper, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste graphical paper, municipal incineration FAE",
+    "reference product": "waste graphical paper",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste wood, untreated, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste wood, untreated, municipal incineration FAE",
+    "reference product": "waste wood, untreated",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste wood, untreated, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste wood, untreated, municipal incineration FAE",
+    "reference product": "waste wood, untreated",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste wood, untreated {CH}| treatment of waste wood, untreated, municipal incineration | Cut-off, U"
+   },
+   "target": {
+    "name": "treatment of waste wood, untreated, municipal incineration FAE",
+    "reference product": "waste wood, untreated",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "Waste wood, untreated {CH}| treatment of waste wood, untreated, municipal incineration | Cut-off, S"
+   },
+   "target": {
+    "name": "treatment of waste wood, untreated, municipal incineration FAE",
+    "reference product": "waste wood, untreated",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste plastic, mixture, municipal incineration"
+   },
+   "target": {
+    "name": "treatment of waste plastic, mixture, municipal incineration FAE",
+    "reference product": "waste plastic, mixture",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "treatment of waste plastic, mixture, municipal incineration with fly ash extraction"
+   },
+   "target": {
+    "name": "treatment of waste plastic, mixture, municipal incineration FAE",
+    "reference product": "waste plastic, mixture",
+    "location": "CH"
+   },
+   "comment": "3.10+ renamed the CH municipal-incineration datasets to '… FAE' (fly-ash extraction); AGB 4.0's CFF 'Eer' packaging end-of-life processes reference the old CH name."
+  },
+  {
+   "source": {
+    "name": "market for sodium bicarbonate"
+   },
+   "target": {
+    "name": "market for sodium bicarbonate",
+    "reference product": "sodium bicarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium bicarbonate {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for sodium bicarbonate",
+    "reference product": "sodium bicarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium bicarbonate {GLO}| market for sodium bicarbonate | Cut-off, U"
+   },
+   "target": {
+    "name": "market for sodium bicarbonate",
+    "reference product": "sodium bicarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium bicarbonate {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for sodium bicarbonate",
+    "reference product": "sodium bicarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium bicarbonate {GLO}| market for sodium bicarbonate | Cut-off, S"
+   },
+   "target": {
+    "name": "market for sodium bicarbonate",
+    "reference product": "sodium bicarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "market for soda ash, light"
+   },
+   "target": {
+    "name": "market for soda ash, light",
+    "reference product": "soda ash, light",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Soda ash, light {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for soda ash, light",
+    "reference product": "soda ash, light",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Soda ash, light {GLO}| market for soda ash, light | Cut-off, U"
+   },
+   "target": {
+    "name": "market for soda ash, light",
+    "reference product": "soda ash, light",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Soda ash, light {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for soda ash, light",
+    "reference product": "soda ash, light",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Soda ash, light {GLO}| market for soda ash, light | Cut-off, S"
+   },
+   "target": {
+    "name": "market for soda ash, light",
+    "reference product": "soda ash, light",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "market for polycarbonate"
+   },
+   "target": {
+    "name": "market for polycarbonate",
+    "reference product": "polycarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polycarbonate {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for polycarbonate",
+    "reference product": "polycarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polycarbonate {GLO}| market for polycarbonate | Cut-off, U"
+   },
+   "target": {
+    "name": "market for polycarbonate",
+    "reference product": "polycarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polycarbonate {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for polycarbonate",
+    "reference product": "polycarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polycarbonate {GLO}| market for polycarbonate | Cut-off, S"
+   },
+   "target": {
+    "name": "market for polycarbonate",
+    "reference product": "polycarbonate",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "market for ethylene glycol"
+   },
+   "target": {
+    "name": "market for ethylene glycol",
+    "reference product": "ethylene glycol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Ethylene glycol {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for ethylene glycol",
+    "reference product": "ethylene glycol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Ethylene glycol {GLO}| market for ethylene glycol | Cut-off, U"
+   },
+   "target": {
+    "name": "market for ethylene glycol",
+    "reference product": "ethylene glycol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Ethylene glycol {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for ethylene glycol",
+    "reference product": "ethylene glycol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Ethylene glycol {GLO}| market for ethylene glycol | Cut-off, S"
+   },
+   "target": {
+    "name": "market for ethylene glycol",
+    "reference product": "ethylene glycol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "market for methanol"
+   },
+   "target": {
+    "name": "market for methanol",
+    "reference product": "methanol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Methanol {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for methanol",
+    "reference product": "methanol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Methanol {GLO}| market for methanol | Cut-off, U"
+   },
+   "target": {
+    "name": "market for methanol",
+    "reference product": "methanol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Methanol {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for methanol",
+    "reference product": "methanol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Methanol {GLO}| market for methanol | Cut-off, S"
+   },
+   "target": {
+    "name": "market for methanol",
+    "reference product": "methanol",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "market for polydimethylsiloxane"
+   },
+   "target": {
+    "name": "market for polydimethylsiloxane",
+    "reference product": "polydimethylsiloxane",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polydimethylsiloxane {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for polydimethylsiloxane",
+    "reference product": "polydimethylsiloxane",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polydimethylsiloxane {GLO}| market for polydimethylsiloxane | Cut-off, U"
+   },
+   "target": {
+    "name": "market for polydimethylsiloxane",
+    "reference product": "polydimethylsiloxane",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polydimethylsiloxane {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for polydimethylsiloxane",
+    "reference product": "polydimethylsiloxane",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Polydimethylsiloxane {GLO}| market for polydimethylsiloxane | Cut-off, S"
+   },
+   "target": {
+    "name": "market for polydimethylsiloxane",
+    "reference product": "polydimethylsiloxane",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "market for sodium hydroxide, without water, in 50% solution state"
+   },
+   "target": {
+    "name": "market for sodium hydroxide, without water, in 50% solution state",
+    "reference product": "sodium hydroxide, without water, in 50% solution state",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium hydroxide, without water, in 50% solution state {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for sodium hydroxide, without water, in 50% solution state",
+    "reference product": "sodium hydroxide, without water, in 50% solution state",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium hydroxide, without water, in 50% solution state {GLO}| market for sodium hydroxide, without water, in 50% solution state | Cut-off, U"
+   },
+   "target": {
+    "name": "market for sodium hydroxide, without water, in 50% solution state",
+    "reference product": "sodium hydroxide, without water, in 50% solution state",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium hydroxide, without water, in 50% solution state {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for sodium hydroxide, without water, in 50% solution state",
+    "reference product": "sodium hydroxide, without water, in 50% solution state",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "Sodium hydroxide, without water, in 50% solution state {GLO}| market for sodium hydroxide, without water, in 50% solution state | Cut-off, S"
+   },
+   "target": {
+    "name": "market for sodium hydroxide, without water, in 50% solution state",
+    "reference product": "sodium hydroxide, without water, in 50% solution state",
+    "location": "RER"
+   },
+   "comment": "GLO market split into RER/RoW in 3.10+; French foreground -> RER."
+  },
+  {
+   "source": {
+    "name": "polydimethylsiloxane production"
+   },
+   "target": {
+    "name": "polydimethylsiloxane production",
+    "reference product": "polydimethylsiloxane",
+    "location": "RER"
+   },
+   "comment": "GLO dataset regionalised RER/RoW in 3.10+."
+  },
+  {
+   "source": {
+    "name": "market for coke"
+   },
+   "target": {
+    "name": "market for coke",
+    "reference product": "coke",
+    "location": "RoW"
+   },
+   "comment": "3.11 has CN/RoW coke markets only; RoW for the French foreground."
+  },
+  {
+   "source": {
+    "name": "Coke {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for coke",
+    "reference product": "coke",
+    "location": "RoW"
+   },
+   "comment": "3.11 has CN/RoW coke markets only."
+  },
+  {
+   "source": {
+    "name": "Coke {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for coke",
+    "reference product": "coke",
+    "location": "RoW"
+   },
+   "comment": "3.11 has CN/RoW coke markets only."
+  },
+  {
+   "source": {
+    "name": "market for polyvinylchloride, suspension polymerised"
+   },
+   "target": {
+    "name": "market for polyvinyl chloride, suspension polymerised",
+    "reference product": "polyvinyl chloride, suspension polymerised",
+    "location": "RER"
+   },
+   "comment": "3.10+ spells 'polyvinyl chloride' and dropped the bulk-polymerised market; RER suspension market as successor."
+  },
+  {
+   "source": {
+    "name": "Polyvinylchloride, suspension polymerised {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for polyvinyl chloride, suspension polymerised",
+    "reference product": "polyvinyl chloride, suspension polymerised",
+    "location": "RER"
+   },
+   "comment": "3.10+ spells 'polyvinyl chloride' and dropped the bulk-polymerised market; RER suspension market as successor."
+  },
+  {
+   "source": {
+    "name": "Polyvinylchloride, suspension polymerised {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for polyvinyl chloride, suspension polymerised",
+    "reference product": "polyvinyl chloride, suspension polymerised",
+    "location": "RER"
+   },
+   "comment": "3.10+ spells 'polyvinyl chloride' and dropped the bulk-polymerised market; RER suspension market as successor."
+  },
+  {
+   "source": {
+    "name": "market for polyvinylchloride, bulk polymerised"
+   },
+   "target": {
+    "name": "market for polyvinyl chloride, suspension polymerised",
+    "reference product": "polyvinyl chloride, suspension polymerised",
+    "location": "RER"
+   },
+   "comment": "3.10+ spells 'polyvinyl chloride' and dropped the bulk-polymerised market; RER suspension market as successor."
+  },
+  {
+   "source": {
+    "name": "Polyvinylchloride, bulk polymerised {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for polyvinyl chloride, suspension polymerised",
+    "reference product": "polyvinyl chloride, suspension polymerised",
+    "location": "RER"
+   },
+   "comment": "3.10+ spells 'polyvinyl chloride' and dropped the bulk-polymerised market; RER suspension market as successor."
+  },
+  {
+   "source": {
+    "name": "Polyvinylchloride, bulk polymerised {GLO}| market for | Cut-off, S"
+   },
+   "target": {
+    "name": "market for polyvinyl chloride, suspension polymerised",
+    "reference product": "polyvinyl chloride, suspension polymerised",
+    "location": "RER"
+   },
+   "comment": "3.10+ spells 'polyvinyl chloride' and dropped the bulk-polymerised market; RER suspension market as successor."
+  },
+  {
+   "source": {
+    "name": "Electricity, low voltage {RoW}| market for electricity, low voltage | Cut-off, U"
+   },
+   "target": {
+    "name": "market group for electricity, low voltage",
+    "reference product": "electricity, low voltage",
+    "location": "GLO"
+   },
+   "comment": "3.11 has no RoW low-voltage market; GLO market group as successor (26 edges, cull hens/WFLDB adaptations)."
+  },
+  {
+   "source": {
+    "name": "Soybean {BR}| market for soybean, without transport | Cut-off, U - Adapted from Ecoinvent U"
+   },
+   "target": {
+    "name": "market for soybean",
+    "reference product": "soybean",
+    "location": "BR"
+   },
+   "comment": "EVEA's adapted BR soybean market is an empty shell in the WO export (its 11 BR-state inputs live only in the W/EI export); the 3.11 BR market is the closest licensed target (includes the transport ADEME removed). Fixes soy lecithin/tofu/mung-bean cc_luc."
+  },
+  {
+   "source": {
+    "name": "Wastewater, average {CH}| treatment of wastewater, average, capacity 1E9l/year | Cut-off, U"
+   },
+   "target": {
+    "name": "market for wastewater, average",
+    "reference product": "wastewater, average",
+    "location": "CH"
+   },
+   "comment": "Capacity-class wastewater datasets retired; CH market as successor."
+  },
+  {
+   "source": {
+    "name": "Wastewater, average {GLO}| market for | Cut-off, U"
+   },
+   "target": {
+    "name": "market for wastewater, average",
+    "reference product": "wastewater, average",
+    "location": "RoW"
+   },
+   "comment": "GLO wastewater market retired; RoW successor."
+  },
+  {
+   "source": {
+    "name": "Wastewater, unpolluted {CH}| market for wastewater, unpolluted | Cut-off, S"
+   },
+   "target": {
+    "name": "market for wastewater, unpolluted",
+    "reference product": "wastewater, unpolluted",
+    "location": "CH"
+   },
+   "comment": "S-form name of an existing 3.11 dataset."
+  },
+  {
+   "source": {
+    "name": "Transport, freight, sea, transoceanic ship {GLO}| market for transport, freight, sea, transoceanic ship | Cut-off, U"
+   },
+   "target": {
+    "name": "market for transport, freight, sea, container ship, heavy fuel oil",
+    "reference product": "transport, freight, sea, container ship, heavy fuel oil",
+    "location": "GLO"
+   },
+   "comment": "Transoceanic ship dataset split by ship type in 3.10+; container ship for food freight."
+  },
+  {
+   "source": {
+    "name": "Sawnwood, board, softwood, raw, dried (u=20%) {GLO}| market for sawnwood, board, softwood, raw, dried (u=20%) | Cut-off, U"
+   },
+   "target": {
+    "name": "market for sawnwood, board, softwood, raw, dried (u=20%)",
+    "reference product": "sawnwood, board, softwood, raw, dried (u=20%)",
+    "location": "Europe without Switzerland"
+   },
+   "comment": "GLO market regionalised in 3.10+."
+  }
+ ]
+}

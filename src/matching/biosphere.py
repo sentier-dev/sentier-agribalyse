@@ -24,6 +24,7 @@ from core.logging import Logging
 from domain import Bucket, Tier
 from matching.audit import AuditLog, DropTallyTracker
 from matching.bio_catalog import BioFlowRef, BiosphereCatalog
+from matching.regional_dbs import RegionalBiosphereDbs
 from matching.regional_suffix import RegionalSuffixParser
 from registry import MappingRegistry
 
@@ -143,11 +144,10 @@ class BiosphereMatcher:
     regional_parser: RegionalSuffixParser = field(default_factory=RegionalSuffixParser)
 
     # Databases whose codes are allowed to carry the synthetic ``@<region>``
-    # suffix. The EF database stays untouched because its CF rows live in
-    # a separate keyed lookup and don't benefit from regionalisation.
-    REGIONAL_DB_ALLOWLIST: ClassVar[frozenset[str]] = frozenset(
-        {"ecoinvent-3.9.1-biosphere", "biosphere3"}
-    )
+    # suffix: biosphere3 + any-version ecoinvent biosphere, via the
+    # ``RegionalBiosphereDbs`` predicate. The EF database stays untouched
+    # because its CF rows live in a separate keyed lookup and don't benefit
+    # from regionalisation.
 
     # Only water-class targets get the synthetic regional suffix. Other
     # regionally-suffixed AGB flows (``Nitrogen oxides, DE``,
@@ -231,7 +231,7 @@ class BiosphereMatcher:
                 # still resolves the regional suffix here.
                 regional_source_name = exc.get("simapro name") or exc_name
                 _base_name, region = self.regional_parser.parse(str(regional_source_name).strip())
-                if region and target_db in self.REGIONAL_DB_ALLOWLIST:
+                if region and RegionalBiosphereDbs.contains(target_db):
                     target_ref = self.catalog.get(target_db, target_code)
                     target_name_lc = target_ref.name.strip().lower() if target_ref else ""
                     if target_name_lc.startswith(self.REGIONAL_TARGET_NAME_ALLOWLIST_PREFIXES):
@@ -399,7 +399,33 @@ class BiosphereMatcher:
         return None
 
     def _resolve_target(self, cand, exc_bucket: Bucket) -> tuple[str, str, str]:
-        """Return ``(db, code, unit)``. Resolves missing codes via the catalog."""
+        """Return ``(db, code, unit)``, canonicalised onto the configured
+        biosphere DB (see :meth:`_canonical_db`)."""
+        db, code, unit = self._resolve_target_raw(cand, exc_bucket)
+        return self._canonical_db(db, code, unit)
+
+    def _canonical_db(self, db: str, code: str, unit: str) -> tuple[str, str, str]:
+        """Rewrite a ``biosphere3`` hit onto the configured biosphere DB when
+        that DB carries the same UUID.
+
+        Method CFs are keyed on the configured DB; a flow linked under the
+        legacy ``biosphere3`` label with an identical UUID would sit in the
+        biosphere matrix as a separate, uncharacterised row (the R-404a
+        refrigerant emissions of every chilled product, crude oil, brown
+        coal — 97 such rows on AGB 4.0 / ecoinvent 3.11).
+        """
+        if not self.settings.release.canonical_biosphere_db:
+            return db, code, unit
+        target_db = self.settings.resolved_biosphere_db_name
+        if db == "biosphere3" and code and target_db and target_db != db:
+            ref = self.catalog.get(target_db, code)
+            if ref is not None:
+                return ref.db, ref.code, ref.unit or unit
+        return db, code, unit
+
+    def _resolve_target_raw(self, cand, exc_bucket: Bucket) -> tuple[str, str, str]:
+        """Resolve ``(db, code, unit)`` without canonicalisation. Resolves
+        missing codes via the catalog."""
         # Direct hit (registry already carries db+code).
         if cand.target_db and cand.target_code:
             ref = self.catalog.get(cand.target_db, cand.target_code)
@@ -482,7 +508,7 @@ class BiosphereMatcher:
         prefs.extend(
             d
             for d in (
-                self.settings.biosphere_db_name,
+                self.settings.resolved_biosphere_db_name,
                 self.settings.ef_db_name,
                 "biosphere3",
             )

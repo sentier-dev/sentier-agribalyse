@@ -238,7 +238,7 @@ class TestLinkAllCli:
 
 
 class TestRunEndToEndCli:
-    def test_default_solver_is_scipy(self, settings, monkeypatch):
+    def test_default_solver_is_pardiso(self, settings, monkeypatch):
         captured = {}
 
         class _FakePipeline:
@@ -250,7 +250,7 @@ class TestRunEndToEndCli:
 
         monkeypatch.setattr("cli.run_end_to_end.EndToEndPipeline", _FakePipeline)
         RunEndToEndCli(settings=settings).run([])
-        assert captured["options"].solver == "scipy"
+        assert captured["options"].solver == "pardiso"
         assert captured["options"].n_sample_products == 5
 
     def test_pardiso_and_n_products_override(self, settings, monkeypatch):
@@ -279,7 +279,7 @@ class TestRunEndToEndCli:
 
 
 class TestBacktestCli:
-    def test_default_solver_is_scipy(self, settings, monkeypatch):
+    def test_default_solver_is_pardiso(self, settings, monkeypatch):
         captured = {}
 
         class _FakePipeline:
@@ -291,7 +291,7 @@ class TestBacktestCli:
 
         monkeypatch.setattr("cli.backtest.BacktestPipeline", _FakePipeline)
         BacktestCli(settings=settings).run([])
-        assert captured["options"].solver == "scipy"
+        assert captured["options"].solver == "pardiso"
         assert captured["options"].n_workers == 1
 
     def test_workers_flag_threads_through_to_options(self, settings, monkeypatch):
@@ -499,7 +499,7 @@ class TestStripEcoinventCli:
         assert names["names"] == []  # the only removed block is a System process
         assert "Removed 1 of 2 process blocks" in capsys.readouterr().out
 
-    def test_fails_when_a_listed_process_survives(self, settings):
+    def test_strips_a_listed_process_that_carries_no_marker(self, settings, capsys):
         import json
 
         from cli.strip_ecoinvent import StripEcoinventCli
@@ -512,8 +512,33 @@ class TestStripEcoinventCli:
             json.dumps({"delete": [{"source": {"identifier": "A1", "name": "wheat"}}]})
         )
 
-        assert StripEcoinventCli(settings=settings).run([]) == 1
-        assert not settings.paths.agribalyse_csv_ecoinvent_free_xz.exists()
+        assert StripEcoinventCli(settings=settings).run([]) == 0
+        manifest = json.loads(settings.paths.stripped_processes_json.read_text())
+        assert [(r["identifier"], r["marker"]) for r in manifest["removed"]] == [
+            ("A1", "deletion list")
+        ]
+        assert "deletion list" in capsys.readouterr().out
+
+
+class TestStripEcoinventCliAdditional:
+    def test_strips_the_curated_additional_identifiers(self, settings):
+        import json
+
+        from cli.strip_ecoinvent import StripEcoinventCli
+
+        block = (
+            "Process\r\n\r\nProcess identifier\r\n{}\r\n\r\nProducts\r\n{};kg\r\n\r\nEnd\r\n\r\n"
+        )
+        raw = block.format("A1", "Wheat") + block.format("A2", "Thermoforming")
+        settings.paths.agribalyse_csv.write_bytes(raw.encode("latin-1"))
+        settings.paths.delete_aggregated_processes_json.write_text(json.dumps({"delete": []}))
+        settings.paths.strip_additional_processes_json.write_text(
+            json.dumps({"strip": [{"identifier": "A2", "reason": "aggregated"}]})
+        )
+
+        assert StripEcoinventCli(settings=settings).run([]) == 0
+        manifest = json.loads(settings.paths.stripped_processes_json.read_text())
+        assert [r["identifier"] for r in manifest["removed"]] == ["A2"]
 
 
 class TestFetchHarmonisedFlowsCli:

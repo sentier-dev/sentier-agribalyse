@@ -62,6 +62,8 @@ def project_root(tmp_path: Path) -> Path:
     """A pristine project root with the runtime directories created."""
     for d in ("source", "cache", "registry", "dashboard", "to_review", "unlinked"):
         (tmp_path / d).mkdir()
+    for d in ("cache", "registry", "dashboard", "to_review", "unlinked"):
+        (tmp_path / d / "3.2").mkdir()
     (tmp_path / "source" / "randonneur_packages").mkdir()
     return tmp_path
 

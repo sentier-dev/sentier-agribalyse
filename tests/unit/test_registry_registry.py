@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import json
 
+import pandas as pd
 import pytest
 
 from domain import Bucket, Tier
@@ -101,6 +102,79 @@ class TestLoadFromDisk:
         hits = reg.biosphere_index.lookup("agb_flow", "co2", Bucket.AIR)
         assert len(hits) == 1
         assert hits[0].target_code == "abc"
+
+    def test_load_reads_ademe_technosphere_targets_parquet(self, settings):
+        settings.paths.registry.mkdir(parents=True, exist_ok=True)
+        df = pd.DataFrame(
+            [
+                {
+                    "source_name": "Glucose {GLO}| production | Cut-off, U",
+                    "target_name": "glucose production",
+                    "target_reference_product": "glucose",
+                    "target_location": "GLO",
+                    "comment": "ADEME W/EI original name",
+                }
+            ]
+        )
+        df.to_parquet(settings.paths.registry_ademe_technosphere_targets, index=False)
+        reg = MappingRegistry.load(settings)
+        assert len(reg.ademe_technosphere_targets) == 1
+        migs = reg.ademe_replace_migrations()
+        assert migs == [
+            {
+                "source": {"name": "Glucose {GLO}| production | Cut-off, U"},
+                "target": {
+                    "name": "glucose production",
+                    "reference product": "glucose",
+                    "location": "GLO",
+                },
+                "comment": "ADEME W/EI original name",
+            }
+        ]
+
+    def test_forced_targets_are_served_separately(self, settings):
+        """EVEA's wrong-geography targets (``forced``) override a name that
+        links on its own, so the matcher asks for them apart from the gap set."""
+        settings.paths.registry.mkdir(parents=True, exist_ok=True)
+        base = {
+            "target_name": "market for biowaste",
+            "target_reference_product": "biowaste",
+            "comment": "c",
+        }
+        df = pd.DataFrame(
+            [
+                {**base, "source_name": "gap", "target_location": "RoW", "forced": False},
+                {**base, "source_name": "geo", "target_location": "IN", "forced": True},
+            ]
+        )
+        df.to_parquet(settings.paths.registry_ademe_technosphere_targets, index=False)
+        reg = MappingRegistry.load(settings)
+        assert [m["source"]["name"] for m in reg.ademe_replace_migrations()] == ["gap"]
+        forced = reg.ademe_replace_migrations(forced=True)
+        assert [m["source"]["name"] for m in forced] == ["geo"]
+        assert forced[0]["target"]["location"] == "IN"
+
+    def test_targets_without_forced_column_are_all_gap_targets(self, settings):
+        settings.paths.registry.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(
+            [
+                {
+                    "source_name": "gap",
+                    "target_name": "n",
+                    "target_reference_product": "p",
+                    "target_location": "GLO",
+                    "comment": "c",
+                }
+            ]
+        ).to_parquet(settings.paths.registry_ademe_technosphere_targets, index=False)
+        reg = MappingRegistry.load(settings)
+        assert len(reg.ademe_replace_migrations()) == 1
+        assert reg.ademe_replace_migrations(forced=True) == []
+
+    def test_ademe_targets_default_to_empty(self, settings):
+        reg = MappingRegistry.load(settings)
+        assert reg.ademe_technosphere_targets.empty
+        assert reg.ademe_replace_migrations() == []
 
     def test_loaded_indexes_match_passed_dataframes(self, settings):
         df = make_mappings_biosphere_df(

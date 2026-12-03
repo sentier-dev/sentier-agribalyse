@@ -277,7 +277,7 @@ class UnmatchedFlowDiagnostic:
         if cand.target_db:
             prefs.append(cand.target_db)
         for d in (
-            self.settings.biosphere_db_name,
+            self.settings.resolved_biosphere_db_name,
             self.settings.ef_db_name,
             "biosphere3",
         ):
@@ -358,7 +358,7 @@ class UnmatchedDiagnosticRunner:
         catalog = BiosphereCatalog.load(
             self.settings.paths.registry_biosphere_catalog,
             db_names=(
-                self.settings.biosphere_db_name,
+                self.settings.resolved_biosphere_db_name,
                 self.settings.ef_db_name,
                 "biosphere3",
             ),

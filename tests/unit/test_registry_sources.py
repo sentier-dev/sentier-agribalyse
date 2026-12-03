@@ -157,12 +157,12 @@ class TestCuratedOverridesSource:
 
 class TestLlmReviewedSource:
     def test_missing_file_returns_empty_list(self, tmp_path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         src = LlmReviewedSource(path=tmp_path / "missing.xlsx", cache=cache)
         assert src.read() == []
 
     def test_only_accepted_rows_are_emitted(self, tmp_path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         path = tmp_path / "llm.xlsx"
         write_xlsx(
             path,
@@ -209,7 +209,7 @@ class TestLlmReviewedSource:
         in the exchange's actual compartment."""
         from domain import Bucket
 
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         path = tmp_path / "llm.xlsx"
         write_xlsx(
             path,
@@ -295,7 +295,7 @@ class TestPlaceholderSources:
         return path
 
     def test_ecoinvent_source_emits_curated_tier_rows(self, placeholder_xlsx, tmp_path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         xlsx = XlsxReader(cache=cache)
         rows = PlaceholderEcoinventSource(xlsx=xlsx, xlsx_path=placeholder_xlsx).read()
         assert len(rows) == 1
@@ -305,14 +305,14 @@ class TestPlaceholderSources:
         assert rows[0].source_cas == "124-38-9"
 
     def test_ef_native_source_emits_ef_placeholder_tier(self, placeholder_xlsx, tmp_path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         xlsx = XlsxReader(cache=cache)
         rows = PlaceholderEfNativeSource(xlsx=xlsx, xlsx_path=placeholder_xlsx).read()
         assert len(rows) == 1
         assert rows[0].priority_tier == Tier.EF_PLACEHOLDER
 
     def test_unmatchable_source_marks_is_unmatchable(self, placeholder_xlsx, tmp_path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         xlsx = XlsxReader(cache=cache)
         rows = PlaceholderUnmatchableSource(xlsx=xlsx, xlsx_path=placeholder_xlsx).read()
         assert len(rows) == 1
@@ -320,7 +320,7 @@ class TestPlaceholderSources:
         assert rows[0].priority_tier == Tier.UNMATCHABLE
 
     def test_transitive_source_is_off_by_default(self, placeholder_xlsx, tmp_path):
-        cache = ParquetCache(cache_dir=tmp_path / "cache")
+        cache = ParquetCache(cache_dir=tmp_path / "cache" / "3.2")
         xlsx = XlsxReader(cache=cache)
         # The transitive source still works on its own — the *gate* lives in
         # ``RegistryBuilder._build_sources``, not in the source itself.

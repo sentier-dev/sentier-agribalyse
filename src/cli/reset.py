@@ -3,7 +3,8 @@
 Deletes ``cache/scoring_packages/``, ``cache/importer_cache.pkl``,
 ``cache/linked_cache.pkl`` with ``cache/agribalyse_csv_request.txt`` (the CSV
 the last link asked for, which commands without ``--csv`` follow), and
-``source/parameter_overrides.csv`` so the next ``dds-link-all`` run re-parses the SimaPro CSV and regenerates all
+``source/agribalyse-<version>-parameter-overrides.csv`` so the next
+``dds-link-all`` run re-parses the SimaPro CSV and regenerates all
 matrices from it, with no parameter what-ifs applied. The biosphere catalog, EF flows, and
 method-CF registries are NOT cleared — they are source-derived parquets
 that only change when you re-run ``dds-build-*``.
@@ -30,7 +31,7 @@ class ResetCli(BaseCli):
     DESCRIPTION: ClassVar[str] = (
         "Clear cache/scoring_packages/, cache/importer_cache.pkl, "
         "cache/linked_cache.pkl, cache/agribalyse_csv_request.txt and "
-        "source/parameter_overrides.csv so the "
+        "source/agribalyse-<version>-parameter-overrides.csv so the "
         "next dds-link-all rebuilds the pristine baseline."
     )
 
@@ -40,7 +41,7 @@ class ResetCli(BaseCli):
         p.add_argument(
             "--keep-overrides",
             action="store_true",
-            help="Preserve source/parameter_overrides.csv (default: deleted).",
+            help="Preserve source/agribalyse-<version>-parameter-overrides.csv (default: deleted).",
         )
         return p
 

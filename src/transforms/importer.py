@@ -21,8 +21,9 @@ class SimaProImporter:
     """Read AGB SimaPro CSV. Caches the parsed object to a pickle for re-runs.
 
     The pickle records the stamp of the CSV it was parsed from
-    (``AgribalyseCsvSource.stamp``: variant, file, size, content hash)
-    and is reused only while the run reads that same file in that same state.
+    (``AgribalyseCsvSource.stamp``: variant, file, size, content hash of the
+    full export, or of the archive with the adapted recipes) and is reused
+    only while the run reads that same input in that same state.
     """
 
     settings: Settings
@@ -53,7 +54,8 @@ class SimaProImporter:
                     )
                 elif stamp is None or getattr(sp, "csv_stamp", None) != stamp:
                     # Parsed from the other CSV, from an earlier state of this
-                    # one, or before the stamp was recorded.
+                    # one or of the adapted recipes, or before the stamp was
+                    # recorded.
                     self._log.warning(
                         "csv.load.cache_stale",
                         reason="pickle holds a parse of another CSV or of an earlier state; "

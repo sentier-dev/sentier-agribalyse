@@ -26,7 +26,12 @@ class RunEndToEndCli(BaseCli):
             help="CSV to link. By default, follow the last link's choice, or auto on a fresh run.",
         )
         p.add_argument("--skip-ecoinvent", action="store_true")
-        p.add_argument("--solver", choices=("scipy", "pardiso"), default="scipy")
+        p.add_argument(
+            "--solver",
+            choices=("scipy", "pardiso"),
+            default="pardiso",
+            help="Sparse solver (default: pardiso; falls back to scipy when pypardiso is missing).",
+        )
         p.add_argument("--n-products", type=int, default=5)
         return p
 
