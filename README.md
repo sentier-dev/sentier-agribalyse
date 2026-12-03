@@ -23,7 +23,7 @@ One codebase runs two releases:
 | Guide | [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md) | [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md) |
 | ecoinvent you need | 3.9.1 cutoff | 3.11 cutoff |
 | Inventories in git | `source/AGB32_ecoinvent_free.CSV.xz` | `source/AGB40_ecoinvent_free.CSV.xz` |
-| Scores compared with | ADEME's published 3.2 scores | EVEA's SimaPro results for 4.0 |
+| Scores compared with | ADEME's published 3.2 scores | ADEME's published 4.0 scores (and EVEA's SimaPro results, where you hold them) |
 | Run folders | `registry/3.2/`, `dashboard/3.2/`, ... | `registry/4.0/`, `dashboard/4.0/`, ... |
 
 Each guide says what ships for that release, how close the scores are, and the steps to run it.
@@ -98,7 +98,7 @@ flowchart LR
 | `dds-build-method-cfs-registry` | Emit the per-method CF parquets under `registry/<version>/method_cfs/`. `dds-link-all` rebuilds them too. |
 | `dds-link-all` | Import the CSV, apply transforms, match biosphere and technosphere, write the scoring package and `dashboard/<version>/run_report.json`. |
 | `dds-run-end-to-end` | Link, then score a small product sample. Quick smoke. |
-| `dds-backtest` | Score every mapped product and compare with ADEME's published 3.2 reference scores. Writes `dashboard/<version>/backtest/*.parquet` and `dashboard/<version>/backtest_pass1.csv`. |
+| `dds-backtest` | Score every mapped product and compare with ADEME's published reference scores of the selected release (3.2 or 4.0). Writes `dashboard/<version>/backtest/*.parquet` and `dashboard/<version>/backtest_pass1.csv`. |
 | `dds-build-score-views` | 4.0 only. Write `dashboard/<version>/emissions.csv`, `dashboard/<version>/cross_version.csv`, and `dashboard/<version>/vs_evea.csv` (the last only when the EVEA xlsx is present). |
 | `dds-build-flow-decomp` | Write per-product flow-decomposition JSONs to `dashboard/<version>/decomp/` for the drill-down panel. |
 | `dds-build-product-reasons` | LLM outlier notes into `dashboard/<version>/product_reasons.json` for cell tooltips. Optional. |
