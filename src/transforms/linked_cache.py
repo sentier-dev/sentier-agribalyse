@@ -50,7 +50,14 @@ class LinkedSpCache:
 
     # Bump when the pickled payload's expected shape changes so old caches
     # fail loudly instead of mis-replaying.
-    SCHEMA_VERSION: ClassVar[int] = 1
+    # Each change in flight takes its own number (2: stable codes, 3: biosphere
+    # sub-compartment, 4: rebuilt-recipe source), so two of them merged one
+    # after the other conflict on this line instead of sharing a version.
+    # 2: the codes of products, allocated processes and identifier-less
+    # processes are derived from content (``StableCodeAssigner``). A
+    # version-1 cache holds the random codes of its own parse; replayed, it
+    # would write a package whose ids no fresh build shares.
+    SCHEMA_VERSION: ClassVar[int] = 2
 
     @property
     def _log(self) -> Any:
