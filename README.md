@@ -104,6 +104,7 @@ flowchart LR
 | `dds-build-flow-decomp` | Write per-product flow-decomposition JSONs to `dashboard/<version>/decomp/` for the drill-down panel. |
 | `dds-build-product-reasons` | LLM outlier notes into `dashboard/<version>/product_reasons.json` for cell tooltips. Optional. |
 | `dds-audit-evea-collisions` | 4.0 only. Needs the export with ecoinvent background, which only ADEME and EVEA hold: list entries of EVEA's SimaPro library whose name and ecoinvent identity disagree (`source/AGB40_W_EI.CSV`), measure each on every product, write `to_review/<version>/evea_name_collisions.csv` and measured notes into `dashboard/<version>/product_reasons.json`. |
+| `dds-compare-bafu-background` | 4.0 only. Score AGRIBALYSE on the BAFU-2026 background instead of ecoinvent, through ADEME's AGB x BAFU mapping workbooks, and compare the two with the same EF 3.1 factors. Needs `dds-build-bw-package` first and the extras `bw`, `pardiso`, `bafu`. See [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md#bafu-as-background-database). |
 | `dds-decompose-score` | Explain one `(product, method)` score by its top biosphere flows. |
 | `dds-compare-cfs` | SimaPro-vs-registry CF comparison. Writes `registry/<version>/cf_comparison_*.parquet` and `dashboard/<version>/cf_comparison.csv`. Seed `cache/<version>/simapro-EF31-adapted-cfs.parquet` from `source/` first. |
 | `dds-build-cf-comparison-csv` | Re-flatten `registry/<version>/cf_comparison_join.parquet` into `dashboard/<version>/cf_comparison.csv` without recomputing. |
