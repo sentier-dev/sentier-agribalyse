@@ -99,8 +99,11 @@ llm-api = [
 # pypardiso's pivoting handles them (README solver note). pypardiso pulls
 # the `mkl` wheel, which ships libmkl_rt into the venv where pypardiso
 # finds it.
+# The marker names the two platforms `mkl` is published for. Elsewhere
+# (Apple Silicon above all) the extra installs nothing and the scoring
+# commands run on scipy, so `uv sync --extra pardiso` works on every machine.
 pardiso = [
-    "pypardiso>=0.4.6",
+    "pypardiso>=0.4.6; (sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'win32' and platform_machine == 'AMD64')",
 ]
 # Brightway export (`dds-build-bw-package`). Writes bw_processing
 # datapackages and parity-checks them through stock bw2calc; the core
