@@ -99,7 +99,7 @@ flowchart LR
 | `dds-link-all` | Import the CSV, apply transforms, match biosphere and technosphere, write the scoring package and `dashboard/<version>/run_report.json`. |
 | `dds-run-end-to-end` | Link, then score a small product sample. Quick smoke. |
 | `dds-backtest` | Score every mapped product and compare with ADEME's published 3.2 reference scores. Writes `dashboard/<version>/backtest/*.parquet` and `dashboard/<version>/backtest_pass1.csv`. |
-| `dds-build-score-views` | 4.0 only. Write `dashboard/<version>/emissions.csv`, `dashboard/<version>/cross_version.csv`, and `dashboard/<version>/vs_evea.csv` (the last only when the EVEA xlsx is present). |
+| `dds-build-score-views` | 4.0 only. Write `dashboard/<version>/emissions.csv`, `dashboard/<version>/cross_version.csv`, and `dashboard/<version>/vs_evea.csv` (against EVEA's results sheet, `source/Impacts AGB40 final.xlsx`). |
 | `dds-build-flow-decomp` | Write per-product flow-decomposition JSONs to `dashboard/<version>/decomp/` for the drill-down panel. |
 | `dds-build-product-reasons` | LLM outlier notes into `dashboard/<version>/product_reasons.json` for cell tooltips. Optional. |
 | `dds-audit-evea-collisions` | 4.0 only. Needs the export with ecoinvent background, which only ADEME and EVEA hold: list entries of EVEA's SimaPro library whose name and ecoinvent identity disagree (`source/AGB40_W_EI.CSV`), measure each on every product, write `to_review/<version>/evea_name_collisions.csv` and measured notes into `dashboard/<version>/product_reasons.json`. |

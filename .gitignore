@@ -49,11 +49,11 @@ source/AGB40_WO_EI.CSV
 # embeds full ecoinvent unit-process LCI amounts (Licensed Data). Local
 # reference for mapping verification only; NEVER commit or distribute.
 source/AGB40_W_EI.CSV
-# EVEA's pre-publication 4.0 impact results (private shares 2026-08-12 and
-# 2026-10-21), EVEA's side files (method CSV, 3.2->4.0 map, import report)
-# and the archived 2026-07-30 pair kept for diffing.
+# EVEA's earlier 4.0 impact results (share of 2026-08-12), EVEA's side files
+# (method CSV, 3.2->4.0 map, import report) and the archived 2026-07-30 pair
+# kept for diffing. The final results sheet, `source/Impacts AGB40 final.xlsx`
+# (export 2026-10-20), ships with the repository.
 source/202607_Impacts result Ciqual.xlsx
-source/Impacts AGB40 final.xlsx
 source/evea-20261020-extras/
 source/archive-*/
 # Learned from a local W/EI + WO pair by scripts/derive_40_wo_from_w_ei.py
