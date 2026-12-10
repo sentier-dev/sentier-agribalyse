@@ -50,7 +50,8 @@ The two releases never share a run folder, so one clone holds the registry, cach
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 - Network access once, for `dds-fetch-harmonised-flows` (46 MB from Zenodo).
 - An ecoinvent licence covering the version of your release. Credentials go in `.env` as `ECOINVENT_USERNAME` and `ECOINVENT_PASSWORD`; `dds-bootstrap-ecoinvent` does the rest once per clone and per release: see [BOOTSTRAP.md](BOOTSTRAP.md).
-- The `pardiso` extra. Every scoring command defaults to `--solver pardiso` and falls back to scipy with a warning when pypardiso is missing. scipy takes close to an hour per factorisation of the full matrix (pardiso: seconds) and rejects some matrix variants as "exactly singular".
+- The `pardiso` extra, for speed. Every scoring command defaults to `--solver pardiso` and falls back to scipy with a warning when pypardiso is missing. scipy gives the same scores and takes minutes per factorisation of the full matrix (pardiso: seconds).
+- Apple Silicon: pypardiso needs Intel's `mkl`, published for Linux and Windows on x86_64 only. The `pardiso` extra installs nothing on other machines, so the commands below work unchanged and scoring runs on scipy.
 - Optional: the `claude` binary, or `ANTHROPIC_API_KEY` with `--use-api`, for the two LLM commands.
 
 ## Install
