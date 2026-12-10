@@ -536,7 +536,7 @@ class Paths:
     @property
     def dashboard_vs_evea_csv(self) -> Path:
         """View 3 — our 4.0 scores vs EVEA's official results, %Δ joined
-        on CIQUAL. Emitted only when the licensed EVEA xlsx is present."""
+        on CIQUAL, from the shipped EVEA results sheet."""
         return self.dashboard / "vs_evea.csv"
 
     @property
@@ -546,10 +546,10 @@ class Paths:
 
     @property
     def evea_40_synthese_xlsx(self) -> Path:
-        """EVEA's official per-product AGB 4.0 impact results (licensed-local
-        pre-publication share 2026-10-21, export 2026-10-20 — gitignored,
-        never committed). The 2026-08-12 sheet is archived under
-        ``source/archive-20260730/``."""
+        """EVEA's official per-product AGB 4.0 impact results (share
+        2026-10-21, export 2026-10-20), shipped with the repository since
+        the public release of AGRIBALYSE 4.0. The 2026-08-12 sheet is
+        archived under ``source/archive-20260730/``."""
         return self.source / "Impacts AGB40 final.xlsx"
 
     @property
