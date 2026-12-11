@@ -113,7 +113,7 @@ flowchart LR
 | `dds-llm-suggest-mappings` | Ask an LLM to resolve residual unlinked biosphere flows. Accepted picks are appended to `source/agribalyse-<version>-biosphere-residuals-llm-reviewed.xlsx`. |
 | `dds-strip-ecoinvent` | Maintainer side: write the ecoinvent-free archive under `source/` and its manifest from ADEME's full export. |
 | `dds-derive-adaptations` | Maintainer side: write the recipes of ADEME's adapted datasets, without ecoinvent amounts. |
-| `dds-reset` | Delete `cache/<version>/scoring_packages/`, the CSV parse cache, the linked cache and `source/agribalyse-<version>-parameter-overrides.csv` so the next link re-parses the CSV. `--keep-overrides`. |
+| `dds-reset` | Delete `cache/<version>/scoring_packages/`, the CSV parse cache, the linked cache with the record of its `--csv`, and `source/agribalyse-<version>-parameter-overrides.csv` so the next link re-parses the CSV. `--keep-overrides`. |
 | `dds-build-skeleton` | Extract an AGB-only skeleton (ecoinvent columns zeroed) from a cached scoring package. |
 | `dds-build-bw-package` | Export `bw_package/<version>/`: bw_processing datapackages plus a standalone importer for Brightway / Activity Browser. Needs the `bw` extra. See [Activity Browser](AGRIBALYSE-4.0.md#use-agribalyse-40-in-activity-browser). |
 | `dds-set-parameter` | Override one SimaPro input parameter (`--product <code>` or `--all-products`), then relink and backtest. `--fast`, `--no-rescore`. See [Changing parameters](#changing-parameters-no-simapro-required). |
@@ -124,6 +124,7 @@ flowchart LR
 Useful flags:
 
 - `dds-link-all --no-llm` disables the LLM and curated-synonym tiers.
+- `dds-link-all --csv ecoinvent-free` reads the shipped archive although ADEME's full export is in `source/`; `--csv full` requires the full export; `--csv auto` (the default) takes the full export when it is there. `dds-run-end-to-end` takes the same `--csv`. Commands without it follow the last link's choice of the same release.
 - `dds-backtest --workers 6` is the usual full run.
 - `dds-run-end-to-end --skip-linking` reuses the last link.
 - `dds-decompose-score --database agribalyse-4.0 --code <code> --method climate --top-n 15`; add `--inventory` for uncharacterised flows.

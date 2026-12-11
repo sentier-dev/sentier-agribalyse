@@ -50,7 +50,13 @@ class LinkedSpCache:
 
     # Bump when the pickled payload's expected shape changes so old caches
     # fail loudly instead of mis-replaying.
-    SCHEMA_VERSION: ClassVar[int] = 1
+    # Each change in flight takes its own number (2: stable codes, 3: biosphere
+    # sub-compartment, 4: rebuilt-recipe source), so two of them merged one
+    # after the other conflict on this line instead of sharing a version.
+    # 4: the exchanges of the processes rebuilt from ecoinvent carry their
+    # source (``RebuiltRecipe.ATTRIBUTE``). Replayed, a version-1 cache would
+    # write an empty recipe over the package's good one.
+    SCHEMA_VERSION: ClassVar[int] = 4
 
     @property
     def _log(self) -> Any:
@@ -78,6 +84,7 @@ class LinkedSpCache:
                 os.replace(partial, self.path)
             finally:
                 partial.unlink(missing_ok=True)
+        AgribalyseCsvSource(settings=self.settings).record_request()
 
     def load(self) -> Any:
         if not self.path.exists():
@@ -99,11 +106,16 @@ class LinkedSpCache:
             raise LinkedCacheStaleError(
                 f"{self.path} uses an old cache format — rerun dds-link-all to regenerate it."
             )
-        if payload.get("csv_stamp") != self._csv_stamp():
+        # A command that asks for no CSV (``dds-set-parameter --fast``) checks
+        # the one the last ``dds-link-all`` asked for (``AgribalyseCsvSource``),
+        # so a link with ``--csv ecoinvent-free`` replays while the full export
+        # stays in ``source/``.
+        expected = self._csv_stamp()
+        if payload.get("csv_stamp") != expected:
             raise LinkedCacheStaleError(
                 f"{self.path} was built from a different source CSV "
                 f"or other adapted recipes ({payload.get('csv_stamp')}; this run reads "
-                f"{self._csv_stamp()}: variant, file, size, content hash) — rerun "
+                f"{expected}: variant, file, size, content hash) — rerun "
                 f"dds-link-all to regenerate it."
             )
         return payload["sp"]

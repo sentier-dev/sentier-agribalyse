@@ -18,7 +18,13 @@ from transforms.sp_csv_parser import ParsedSimaProCsv, SimaProCsvParser
 
 @dataclass(frozen=True)
 class SimaProImporter:
-    """Read AGB SimaPro CSV. Caches the parsed object to a pickle for re-runs."""
+    """Read AGB SimaPro CSV. Caches the parsed object to a pickle for re-runs.
+
+    The pickle records the stamp of the CSV it was parsed from
+    (``AgribalyseCsvSource.stamp``: variant, file, size, content hash of the
+    full export, or of the archive with the adapted recipes) and is reused
+    only while the run reads that same input in that same state.
+    """
 
     settings: Settings
 
@@ -29,7 +35,12 @@ class SimaProImporter:
     def load(self) -> ParsedSimaProCsv:
         cache_path = self.settings.paths.importer_cache_pkl
         cache_path.parent.mkdir(parents=True, exist_ok=True)
-        stamp = AgribalyseCsvSource(settings=self.settings).stamp()
+        source = AgribalyseCsvSource(settings=self.settings)
+        stamp = source.stamp()
+        if stamp is not None and source.follows_last_link:
+            self._log.info(
+                "Reading the CSV selected by the last link", variant=stamp[0], file=stamp[1]
+            )
         if cache_path.exists():
             with StepTimer(self._log, "csv.load.cache_hit", path=cache_path.name):
                 t0 = time.time()
@@ -60,7 +71,7 @@ class SimaProImporter:
                     )
                     return sp
 
-        csv = AgribalyseCsvSource(settings=self.settings).path()
+        csv = source.path()
         with StepTimer(
             self._log, "csv.load.parse", path=csv.name, size_mb=round(csv.stat().st_size / 1e6, 1)
         ):

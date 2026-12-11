@@ -38,7 +38,7 @@ The dashboard shows every product score against ADEME's reference, a CF comparis
 `uv run dds-build-product-reasons` adds LLM notes to the outlier cells (optional).
 `uv run dds-build-bw-package` writes the Brightway export to `bw_package/3.2/` (needs the `bw` extra).
 
-After replacing the SimaPro CSV run `uv run dds-reset`, then repeat from `dds-link-all`.
+After replacing the SimaPro CSV, repeat from `dds-link-all`; the parse cache notices the new file.
 
 ## What is in the repository, and what is rebuilt on your machine
 
@@ -66,6 +66,8 @@ Which file is read:
 
 - `source/AGB32_final.CSV` (ADEME's full export), when you have it. It is gitignored and the guard refuses it.
 - Otherwise the shipped archive, decompressed once into `cache/`.
+- `dds-link-all --csv ecoinvent-free` reads the shipped archive although the full export is there. Use `--csv full` to require the full export.
+- `dds-run-end-to-end` accepts the same `--csv` choices when linking. Without the option it follows the last link's choice, as do the parameter commands when they read the CSV. On a fresh run they use `auto`.
 
 `dashboard/3.2/run_report.json` records the variant under `stages.csv_source` and the rebuilds under `stages.unit_copy_rebuild` and `stages.adapted_rebuild`.
 
@@ -95,4 +97,4 @@ Maintainers holding the full export rebuild the archive, its manifest and the un
 
 ## Parameters
 
-Agribalyse 3.2 has 577 SimaPro parameter names across 13,725 processes, packaging stage included. They are edited with `dds-set-parameter`, see [Changing parameters](README.md#changing-parameters-no-simapro-required) in the README. For structural edits, re-export from SimaPro to `source/AGB32_final.CSV`, then `uv run dds-reset`, `dds-link-all`, `dds-backtest`.
+Agribalyse 3.2 has 577 SimaPro parameter names across 13,725 processes, packaging stage included. They are edited with `dds-set-parameter`, see [Changing parameters](README.md#changing-parameters-no-simapro-required) in the README. For structural edits, re-export from SimaPro to `source/AGB32_final.CSV`, then `uv run dds-link-all`, `dds-backtest`. The CSV parse cache records a hash of the file it was parsed from, so the new export is parsed again.
