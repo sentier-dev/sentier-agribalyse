@@ -50,7 +50,8 @@ The two releases never share a run folder, so one clone holds the registry, cach
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 - Network access once, for `dds-fetch-harmonised-flows` (46 MB from Zenodo).
 - An ecoinvent licence covering the version of your release. Credentials go in `.env` as `ECOINVENT_USERNAME` and `ECOINVENT_PASSWORD`; `dds-bootstrap-ecoinvent` does the rest once per clone and per release: see [BOOTSTRAP.md](BOOTSTRAP.md).
-- The `pardiso` extra. Every scoring command defaults to `--solver pardiso` and falls back to scipy with a warning when pypardiso is missing. scipy takes close to an hour per factorisation of the full matrix (pardiso: seconds) and rejects some matrix variants as "exactly singular".
+- The `pardiso` extra, for speed. Every scoring command defaults to `--solver pardiso` and falls back to scipy with a warning when pypardiso is missing. scipy gives the same scores and takes minutes per factorisation of the full matrix (pardiso: seconds).
+- Apple Silicon: pypardiso needs Intel's `mkl`, published for Linux and Windows on x86_64 only. The `pardiso` extra installs nothing on other machines, so the commands below work unchanged and scoring runs on scipy.
 - Optional: the `claude` binary, or `ANTHROPIC_API_KEY` with `--use-api`, for the two LLM commands.
 
 ## Install
@@ -99,7 +100,7 @@ flowchart LR
 | `dds-link-all` | Import the CSV, apply transforms, match biosphere and technosphere, write the scoring package and `dashboard/<version>/run_report.json`, and the characterization audit receipt `dashboard/<version>/characterization_audit.json`. Only a passing audit emits a package. If the headline climate method is missing or no emitted core gas is recognised, the audit receipt records the reason and `run_report.json` keeps pointing at the last package. |
 | `dds-run-end-to-end` | Link, then score a small product sample. Quick smoke. |
 | `dds-backtest` | Score every mapped product and compare with ADEME's published 3.2 reference scores. Writes `dashboard/<version>/backtest/*.parquet` and `dashboard/<version>/backtest_pass1.csv`. |
-| `dds-build-score-views` | 4.0 only. Write `dashboard/<version>/emissions.csv`, `dashboard/<version>/cross_version.csv`, and `dashboard/<version>/vs_evea.csv` (the last only when the EVEA xlsx is present). |
+| `dds-build-score-views` | 4.0 only. Write `dashboard/<version>/emissions.csv`, `dashboard/<version>/cross_version.csv`, and `dashboard/<version>/vs_evea.csv` (against EVEA's results sheet, `source/Impacts AGB40 final.xlsx`). |
 | `dds-build-flow-decomp` | Write per-product flow-decomposition JSONs to `dashboard/<version>/decomp/` for the drill-down panel. |
 | `dds-build-product-reasons` | LLM outlier notes into `dashboard/<version>/product_reasons.json` for cell tooltips. Optional. |
 | `dds-audit-evea-collisions` | 4.0 only. Needs the export with ecoinvent background, which only ADEME and EVEA hold: list entries of EVEA's SimaPro library whose name and ecoinvent identity disagree (`source/AGB40_W_EI.CSV`), measure each on every product, write `to_review/<version>/evea_name_collisions.csv` and measured notes into `dashboard/<version>/product_reasons.json`. |
