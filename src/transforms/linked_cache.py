@@ -57,7 +57,11 @@ class LinkedSpCache:
     # processes are derived from content (``StableCodeAssigner``). A
     # version-1 cache holds the random codes of its own parse; replayed, it
     # would write a package whose ids no fresh build shares.
-    SCHEMA_VERSION: ClassVar[int] = 2
+    # 3: a biosphere target named without a code is linked in the
+    # exchange's own sub-compartment (``pick_for_sub_compartment``). A
+    # version-1 cache holds the links of the old resolution; replayed, the
+    # fast path would score them.
+    SCHEMA_VERSION: ClassVar[int] = 3
 
     @property
     def _log(self) -> Any:
