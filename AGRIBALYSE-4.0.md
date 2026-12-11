@@ -148,12 +148,13 @@ ADEME is preparing a version of AGRIBALYSE 4.0 whose background is the Swiss fed
 ```bash
 uv run dds-build-bw-package            # the linked AGB 4.0 x ecoinvent 3.11 system, see above
 uv run --extra bw --extra pardiso --extra bafu dds-compare-bafu-background \
-    --non-agri "Mapping AGB x BAFU excluding agricultural products.xlsx" \
-    --agri "Mapping AGB x BAFU agricultural products.xlsx" \
+    --mapping "Mapping complete AGB x BAFU.xlsx" \
     --keep-list "AGB4.0 datasets to keep.xlsx"      # optional: default is every dataset
 ```
 
-The three workbooks are ADEME's and are not part of this repository. BAFU-2026 is downloaded from [sentier-inventory](https://github.com/sentier-dev/sentier-inventory) by [sentier-brightway](https://github.com/sentier-dev/sentier-brightway) (sha256-pinned files; `--bafu-data-root` reads local checkouts instead). Nothing of ecoinvent is downloaded or shipped: the ecoinvent side is the export you built with your own licence.
+`--mapping` reads ADEME's complete workbook (sheet `Mapping <date>`). The earlier layout in two workbooks is still read with `--non-agri` and `--agri` instead.
+
+The workbooks are ADEME's and are not part of this repository. BAFU-2026 is downloaded from [sentier-inventory](https://github.com/sentier-dev/sentier-inventory) by [sentier-brightway](https://github.com/sentier-dev/sentier-brightway) (sha256-pinned files; `--bafu-data-root` reads local checkouts instead). Nothing of ecoinvent is downloaded or shipped: the ecoinvent side is the export you built with your own licence.
 
 What is written, in `dashboard/4.0/bafu_background/` (gitignored, the files hold scores derived from ecoinvent):
 
@@ -166,10 +167,20 @@ What is written, in `dashboard/4.0/bafu_background/` (gitignored, the files hold
 | `pairs` | One row per mapping line: impact of the replacement divided by the impact of the dataset it replaces, for the same quantity, with ADEME's grades and how much AGRIBALYSE uses the line. |
 | `lines_not_applied` | Mapping lines we could not apply and why (dataset not found, target not found, unit not explained, second spelling of a dataset already mapped). |
 | `unmapped_ecoinvent_inputs` | ecoinvent datasets the kept datasets still call after the swap. |
+| `dashboard.json` | The same results for the dashboard page below. |
+
+To look at the results, serve the folder and open the page:
+
+```bash
+python -m http.server 8000 --directory dashboard
+# http://localhost:8000/4.0/bafu_background_dashboard.html
+```
+
+The page has three views: a heatmap of every dataset by impact category (difference in %, or the score on either background; search, product group, sort by column, click a row for the detail), the distribution of the difference per category, and how the mapping was applied (lines applied as written, lines repeating an earlier one, lines not applied and why).
 
 How it works:
 
 - **Same method on both sides.** Both backgrounds are characterised with the EF 3.1 factors of [sentier-methods](https://github.com/sentier-dev/sentier-methods). The ecoinvent-background scores here are therefore not the published AGRIBALYSE results, which use ADEME's SimaPro method file. On ecoinvent datasets the two methods agree within 1 % for most categories; particulate matter, carcinogenic toxicity and water use differ and should be read with care.
 - **No merged database.** The AGRIBALYSE datasets are solved as one block, and what stands behind each outside input enters as a score per unit: the ecoinvent score, or the BAFU score times the conversion of the mapping line, or zero for `Dummy`. A replacement by another AGRIBALYSE dataset moves the input inside the block. With ecoinvent scores at the boundary the block reproduces the full system exactly; the run reports that gap (`block_method_max_gap`).
 - **Conversion factors.** ADEME's factor is read as units of the replaced dataset per unit of the replacement (2.86 kg of ammonium nitrate per kg of nitrogen). Lines without a factor use the unit conversion (kWh to MJ, ha to m2).
-- **Dataset names.** A replaced dataset is found by its Brightway code, then as an AGRIBALYSE dataset, then through ADEME's name-to-ecoinvent table, then by the SimaPro naming rule. BAFU processes are found by exact name and location.
+- **Dataset names.** A dataset to replace is found by its Brightway code, then as an AGRIBALYSE dataset (product name first, process name when no product carries it), then through ADEME's name-to-ecoinvent table (a forced link wins), then by the SimaPro naming rule. BAFU processes are found by exact name and location. Several SimaPro names can be the same dataset in the linked system: the first line is applied, a later one is reported as a repeat when it gives the same replacement and as `other_replacement_than_earlier_line` when it does not.

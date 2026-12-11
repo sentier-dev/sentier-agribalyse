@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import dataclasses
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -9,6 +12,7 @@ from bafu_background import (
     BackgroundSwap,
     BafuComparison,
     ComparisonReport,
+    DashboardData,
     EfCategory,
     LinearSolver,
     LineResolver,
@@ -178,6 +182,64 @@ def test_resolver_routes(resolver):
     assert (out[3].replaced_position, out[3].target_position) == (3, 4)
 
 
+def test_product_name_wins_over_a_process_name_shared_by_two_products(resolver):
+    """One AGRIBALYSE process can carry two products ("Soybean oil, at plant {FR}"
+    yields soybean oil and grapeseed oil): the product name settles it."""
+    activities = resolver.activities.copy()
+    activities.loc[3, ["name", "reference_product"]] = ["Oil, at plant {FR}", "Soy oil {FR} U"]
+    activities.loc[4, ["name", "reference_product"]] = [
+        "Oil, at plant {FR}",
+        "Oil, at plant {FR} U",
+    ]
+    shared = dataclasses.replace(resolver, activities=activities)
+    out = shared.resolve(
+        [
+            _line(
+                replaced_name="Wheat, at farm {FR} U",
+                kind=TargetKind.AGRIBALYSE,
+                name="Oil, at plant {FR} U",
+                location=None,
+            ),
+            _line(replaced_name="Oil, at plant {FR} U", kind=TargetKind.DUMMY, name=None),
+        ]
+    )
+    assert [o.status for o in out] == ["ok", "ok"]
+    assert (out[0].target_position, out[1].replaced_position) == (4, 4)
+
+
+def test_second_line_on_the_same_dataset_with_another_replacement_is_flagged(resolver):
+    same = _line(replaced_name="Steel {GLO}| market for | Cut-off, S - Adapted from Ecoinvent U")
+    other = _line(
+        replaced_name="Steel {GLO}| market for | Cut-off, S - Copied from Ecoinvent U",
+        kind=TargetKind.DUMMY,
+        name=None,
+    )
+    out = resolver.resolve([_line(), same, other])
+    assert [o.status for o in out] == [
+        "ok",
+        "duplicate_of_earlier_line",
+        "other_replacement_than_earlier_line",
+    ]
+    assert [o.earlier_line for o in out] == [None, out[0].line.line, out[0].line.line]
+    assert not out[2].usable
+
+
+def test_forced_link_settles_a_name_with_two_entries(resolver):
+    targets = pd.DataFrame(
+        {
+            "source_name": ["Steel {GLO}| market for | Cut-off, S"] * 2,
+            "target_name": ["market for steel", "steel production"],
+            "target_reference_product": ["steel", "steel"],
+            "target_location": ["GLO", "RER"],
+            "forced": [False, True],
+        }
+    )
+    out = dataclasses.replace(resolver, ademe_targets=targets).resolve([_line()])
+    assert (out[0].status, out[0].replaced_position) == ("ok", 0)
+    unforced = dataclasses.replace(resolver, ademe_targets=targets.assign(forced=False))
+    assert unforced.resolve([_line()])[0].status == "replaced_ambiguous"
+
+
 def test_resolver_amounts(resolver):
     with_factor = _line(replaced_per_target=2.86, factor_unit="kg")
     other_quantity = _line(name="Electricity, at grid", location="CH")
@@ -245,3 +307,20 @@ def test_comparison_and_report(toy_system, co2, resolver, tmp_path):
     assert (tmp_path / "out" / "run_report.json").exists()
     summary = report.product_summary().iloc[0]
     assert (summary["n"], summary["median_pct"]) == (3, pytest.approx(240.0))
+
+    result.products.insert(
+        5, "simapro_category", ["Agricultural\\Food\\Bakery\\Bread", "Metals\\Market", None]
+    )
+    data_path = DashboardData(report=report).write(tmp_path / "out")
+    data = json.loads(data_path.read_text())
+    assert data_path.name == "dashboard.json"
+    assert data["categories"] == [{"short": "climate", "label": "Climate Change"}]
+    assert data["groups"] == ["", "Food / Bakery", "Metals / Market"]
+    first = data["products"][0]
+    assert (first[4], first[6], first[7]) == (1, [7.0], [43.0])
+    assert first[8] == [pytest.approx(36 / 7 * 100, rel=1e-3)]
+    assert data["boxes"]["all"][0]["n"] == 3
+    assert data["boxes"]["by_group"]["Metals / Market"][0]["median"] == pytest.approx(240.0)
+    assert len(data["lines_not_applied"]) == 1
+    assert set(data) == {"meta", "categories", "groups", "products", "boxes", "lines_not_applied"}
+    assert data["meta"]["line_status"]["ok"] == 1

@@ -9,6 +9,7 @@ from bafu_background.agb_system import AgbSystem
 from bafu_background.background_swap import BackgroundSwap, SwapResult
 from bafu_background.bafu_source import BafuSource, BiosphereBridgeFetcher, EfCategory
 from bafu_background.comparison import BafuComparison, ComparisonResult
+from bafu_background.dashboard_data import DashboardData
 from bafu_background.ef_factors import EfFactorTable
 from bafu_background.keep_list import KeepList
 from bafu_background.line_resolver import LineResolver
@@ -26,6 +27,7 @@ __all__ = [
     "BiosphereBridgeFetcher",
     "ComparisonReport",
     "ComparisonResult",
+    "DashboardData",
     "EfCategory",
     "EfFactorTable",
     "KeepList",

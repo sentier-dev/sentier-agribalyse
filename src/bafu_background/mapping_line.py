@@ -59,12 +59,19 @@ class ResolvedLine:
     target_per_replaced: float | None = None
     """Units of target that stand for one unit of the replaced dataset."""
 
+    earlier_line: int | None = None
+    """Row of the line already applied to the same dataset of our system."""
+
     OK = "ok"
     REPLACED_UNRESOLVED = "replaced_unresolved"
     REPLACED_AMBIGUOUS = "replaced_ambiguous"
     TARGET_UNRESOLVED = "target_unresolved"
     UNIT_UNEXPLAINED = "unit_unexplained"
     DUPLICATE = "duplicate_of_earlier_line"
+    """Same dataset of our system as an earlier line, and the same replacement."""
+    CONFLICT = "other_replacement_than_earlier_line"
+    """Same dataset of our system as an earlier line, but another replacement:
+    the earlier line is applied, this one is not."""
 
     @property
     def usable(self) -> bool:

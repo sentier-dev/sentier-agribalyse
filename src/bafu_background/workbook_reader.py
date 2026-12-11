@@ -1,4 +1,11 @@
-"""Readers for ADEME's two mapping workbooks (layout of 2026-12-02).
+"""Readers for ADEME's mapping workbooks.
+
+Complete workbook (layout of 2026-12-08, one file): sheet ``Mapping <date>``,
+one header row; A type of dataset, B replaced name, D target source
+(``bafu-2026-v1``, ``Agribalyse 4.0`` or empty), E target name, F target
+geography, G target unit, H conversion factor, I / J grades, K comment.
+
+Two workbooks (layout of 2026-12-02):
 
 * non-agricultural: two header rows; A replaced name, C BAFU process name,
   F geography, E / G grades, I unit of the BAFU process, J conversion factor.
@@ -27,6 +34,40 @@ class MappingWorkbookReader:
     DUMMY: ClassVar[str] = "dummy"
     NON_AGRI: ClassVar[str] = "non_agri"
     AGRI: ClassVar[str] = "agri"
+    COMPLETE: ClassVar[str] = "complete"
+    COMPLETE_SHEET_PREFIX: ClassVar[str] = "mapping"
+
+    def read_complete(self) -> tuple[MappingLine, ...]:
+        lines = []
+        for number, row in self._rows(
+            header_rows=1, width=11, key=1, sheet_prefix=self.COMPLETE_SHEET_PREFIX
+        ):
+            target = self._text(row[4])
+            dummy = target is None or target.lower() == self.DUMMY
+            source = (self._text(row[3]) or "").lower()
+            if dummy:
+                kind = TargetKind.DUMMY
+            elif source.startswith("bafu"):
+                kind = TargetKind.BAFU
+            else:
+                kind = TargetKind.AGRIBALYSE
+            lines.append(
+                MappingLine(
+                    source_file=self.COMPLETE,
+                    line=number,
+                    replaced_name=self._text(row[1]) or "",
+                    replaced_code=None,
+                    target_kind=kind,
+                    target_name=None if dummy else target,
+                    target_location=self._text(row[5]) if kind is TargetKind.BAFU else None,
+                    factor_unit=self._text(row[6]),
+                    replaced_per_target=self._number(row[7]),
+                    tech_grade=self._text(row[8]),
+                    geo_grade=self._text(row[9]),
+                    comment=self._text(row[10]),
+                )
+            )
+        return tuple(lines)
 
     def read_non_agri(self) -> tuple[MappingLine, ...]:
         lines = []
@@ -82,15 +123,30 @@ class MappingWorkbookReader:
             )
         return tuple(lines)
 
-    def _rows(self, *, header_rows: int, width: int) -> list[tuple[int, tuple[Any, ...]]]:
+    def _rows(
+        self, *, header_rows: int, width: int, key: int = 0, sheet_prefix: str | None = None
+    ) -> list[tuple[int, tuple[Any, ...]]]:
+        """Rows of the first sheet, or of the first sheet whose name starts with
+        ``sheet_prefix``; rows with an empty ``key`` column are skipped."""
         workbook = openpyxl.load_workbook(self.path, read_only=True, data_only=True)
         try:
-            sheet = workbook.worksheets[0]
+            sheets = [
+                s
+                for s in workbook.worksheets
+                if sheet_prefix is None or s.title.strip().lower().startswith(sheet_prefix)
+            ]
+            if not sheets:
+                raise ValueError(
+                    f"{self.path.name}: no sheet named '{(sheet_prefix or '').capitalize()} ...'"
+                )
             out = []
-            for number, row in enumerate(sheet.iter_rows(values_only=True), start=1):
-                if number <= header_rows or not row or self._text(row[0]) is None:
+            for number, row in enumerate(sheets[0].iter_rows(values_only=True), start=1):
+                if number <= header_rows or not row:
                     continue
-                out.append((number, tuple(row) + (None,) * (width - len(row))))
+                padded = tuple(row) + (None,) * (width - len(row))
+                if self._text(padded[key]) is None:
+                    continue
+                out.append((number, padded))
             return out
         finally:
             workbook.close()

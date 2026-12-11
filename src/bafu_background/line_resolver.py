@@ -15,10 +15,11 @@ ADEME's factor when the line has one, else the unit conversion.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import ClassVar
 
@@ -51,19 +52,32 @@ class LineResolver:
 
     def resolve(self, lines: Sequence[MappingLine]) -> tuple[ResolvedLine, ...]:
         resolved: list[ResolvedLine] = []
-        seen: set[int] = set()
+        applied: dict[int, ResolvedLine] = {}
         for line in lines:
             one = self._resolve(line)
-            if one.usable and one.replaced_position in seen:
-                one = ResolvedLine(
-                    line=line,
-                    status=ResolvedLine.DUPLICATE,
-                    replaced_position=one.replaced_position,
+            earlier = applied.get(one.replaced_position) if one.usable else None
+            if earlier is not None:
+                one = replace(
+                    one,
+                    status=ResolvedLine.DUPLICATE
+                    if self._same_replacement(one, earlier)
+                    else ResolvedLine.CONFLICT,
+                    earlier_line=earlier.line.line,
                 )
             elif one.usable:
-                seen.add(int(one.replaced_position))
+                applied[int(one.replaced_position)] = one
             resolved.append(one)
         return tuple(resolved)
+
+    @staticmethod
+    def _same_replacement(one: ResolvedLine, other: ResolvedLine) -> bool:
+        return (
+            one.target_position == other.target_position
+            and one.target_bafu_code == other.target_bafu_code
+            and math.isclose(
+                one.target_per_replaced or 0.0, other.target_per_replaced or 0.0, rel_tol=1e-6
+            )
+        )
 
     def _resolve(self, line: MappingLine) -> ResolvedLine:
         position, status = self._replaced(line)
@@ -93,7 +107,7 @@ class LineResolver:
                 target_bafu_code=code,
                 target_per_replaced=amount,
             )
-        targets = self._agb_by_product.get(self._key(line.target_name), ())
+        targets = self._agribalyse(line.target_name)
         if len(targets) != 1 or targets[0] == position:
             return ResolvedLine(
                 line=line, status=ResolvedLine.TARGET_UNRESOLVED, replaced_position=position
@@ -126,7 +140,7 @@ class LineResolver:
             if position is not None:
                 return position, ResolvedLine.OK
         key = self._key(line.replaced_name)
-        in_agribalyse = self._agb_by_product.get(key, ())
+        in_agribalyse = self._agribalyse(line.replaced_name)
         if len(in_agribalyse) == 1:
             return in_agribalyse[0], ResolvedLine.OK
         if len(in_agribalyse) > 1:
@@ -155,19 +169,30 @@ class LineResolver:
             (d, c): i for i, (d, c) in enumerate(zip(frame["database"], frame["code"], strict=True))
         }
 
+    def _agribalyse(self, name: str | None) -> tuple[int, ...]:
+        """Agribalyse activities named ``name``: by product name, and only when no
+        product carries it by process name. ADEME's workbooks use either
+        (``Rapeseed, grain, ...`` and ``Rapeseed grain, ...``), and one process
+        name can be shared by several products."""
+        key = self._key(name)
+        by_product, by_process = self._agb_index
+        return by_product.get(key) or by_process.get(key, ())
+
     @cached_property
-    def _agb_by_product(self) -> dict[str, tuple[int, ...]]:
-        """Agribalyse activities by product name and by process name: ADEME's
-        workbooks use either (``Rapeseed, grain, ...`` and ``Rapeseed grain, ...``)."""
-        index: dict[str, set[int]] = defaultdict(set)
+    def _agb_index(self) -> tuple[dict[str, tuple[int, ...]], dict[str, tuple[int, ...]]]:
+        by_product: dict[str, set[int]] = defaultdict(set)
+        by_process: dict[str, set[int]] = defaultdict(set)
         frame = self.activities
         for i, (database, product, name) in enumerate(
             zip(frame["database"], frame["reference_product"], frame["name"], strict=True)
         ):
             if database == self.foreground_database:
-                index[self._key(product)].add(i)
-                index[self._key(name)].add(i)
-        return {key: tuple(sorted(found)) for key, found in index.items()}
+                by_product[self._key(product)].add(i)
+                by_process[self._key(name)].add(i)
+        return (
+            {key: tuple(sorted(found)) for key, found in by_product.items()},
+            {key: tuple(sorted(found)) for key, found in by_process.items()},
+        )
 
     @cached_property
     def _ademe(self) -> dict[str, tuple[int, ...]]:
@@ -186,17 +211,22 @@ class LineResolver:
             if d != self.foreground_database
         }
         index: dict[str, set[int]] = defaultdict(set)
+        forced_index: dict[str, set[int]] = defaultdict(set)
         targets = self.ademe_targets
-        for source, name, product, location in zip(
+        forced = targets["forced"] if "forced" in targets.columns else [False] * len(targets)
+        for source, name, product, location, is_forced in zip(
             targets["source_name"],
             targets["target_name"],
             targets["target_reference_product"],
             targets["target_location"],
+            forced,
             strict=True,
         ):
             position = ecoinvent.get((name, product, location))
             if position is not None:
-                index[self._key(source)].add(position)
+                (forced_index if is_forced else index)[self._key(source)].add(position)
+        # A forced row is the link the pipeline actually uses for that name.
+        index.update(forced_index)
         return {key: tuple(sorted(found)) for key, found in index.items()}
 
     @cached_property

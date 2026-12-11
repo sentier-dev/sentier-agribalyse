@@ -22,9 +22,11 @@ from bafu_background import (
     BafuSource,
     BiosphereBridgeFetcher,
     ComparisonReport,
+    DashboardData,
     EfFactorTable,
     KeepList,
     LineResolver,
+    MappingLine,
     MappingWorkbookReader,
     UnitFactor,
 )
@@ -44,16 +46,23 @@ class CompareBafuBackgroundCli(BaseCli):
     def parser(cls) -> argparse.ArgumentParser:
         p = super().parser()
         p.add_argument(
+            "--mapping",
+            type=Path,
+            default=None,
+            help="ADEME workbook 'Mapping complete AGB x BAFU' (one file, all lines).",
+        )
+        p.add_argument(
             "--non-agri",
             type=Path,
-            required=True,
-            help="ADEME workbook 'Mapping AGB x BAFU excluding agricultural products'.",
+            default=None,
+            help="Earlier layout: workbook 'Mapping AGB x BAFU excluding agricultural "
+            "products' (with --agri, instead of --mapping).",
         )
         p.add_argument(
             "--agri",
             type=Path,
-            required=True,
-            help="ADEME workbook 'Mapping AGB x BAFU agricultural products'.",
+            default=None,
+            help="Earlier layout: workbook 'Mapping AGB x BAFU agricultural products'.",
         )
         p.add_argument(
             "--keep-list",
@@ -104,10 +113,7 @@ class CompareBafuBackgroundCli(BaseCli):
             simapro_resolver=lambda name: self._ref(form, name),
             unit_factor=UnitFactor(),
         )
-        lines = resolver.resolve(
-            MappingWorkbookReader(args.non_agri).read_non_agri()
-            + MappingWorkbookReader(args.agri).read_agri()
-        )
+        lines = resolver.resolve(self._mapping_lines(args))
 
         keep = KeepList(activities=system.activities, foreground_database=foreground)
         if args.keep_list:
@@ -126,8 +132,9 @@ class CompareBafuBackgroundCli(BaseCli):
         context = {
             "agribalyse_version": release.version,
             "ecoinvent_version": release.ecoinvent_version,
-            "non_agri_workbook": args.non_agri.name,
-            "agri_workbook": args.agri.name,
+            "mapping_workbooks": [
+                p.name for p in (args.mapping, args.non_agri, args.agri) if p is not None
+            ],
             "keep_list": args.keep_list.name if args.keep_list else "all Agribalyse datasets",
             "keep_list_rows_not_found": len(missing),
             "bafu_sources": bafu.pins(),
@@ -135,10 +142,25 @@ class CompareBafuBackgroundCli(BaseCli):
         }
         report = ComparisonReport(result=result, categories=categories, context=context)
         path = report.write(out_dir, lines)
+        data_path = DashboardData(report=report).write(out_dir)
         print(f"lines: {result.lines['status'].value_counts().to_dict()}")
         print(f"checks: {result.checks}")
         print(report.product_summary().round(3).to_string(index=False))
         print(f"wrote {path}")
+        print(f"wrote {data_path}")
+
+    @staticmethod
+    def _mapping_lines(args: argparse.Namespace) -> tuple[MappingLine, ...]:
+        if args.mapping is not None:
+            if args.non_agri is not None or args.agri is not None:
+                raise SystemExit("give --mapping, or --non-agri with --agri, not both")
+            return MappingWorkbookReader(args.mapping).read_complete()
+        if args.non_agri is None or args.agri is None:
+            raise SystemExit("give --mapping, or both --non-agri and --agri")
+        return (
+            MappingWorkbookReader(args.non_agri).read_non_agri()
+            + MappingWorkbookReader(args.agri).read_agri()
+        )
 
     @staticmethod
     def _ref(form: SimaproFormResolver, name: str) -> tuple[str, str] | None:

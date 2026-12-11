@@ -45,6 +45,72 @@ def test_agri_reader_kinds_codes_and_factor(workbooks):
     assert lines[4].comment == "53333 seedlings per hectare"
 
 
+def test_complete_reader_reads_the_mapping_sheet(tmp_path):
+    workbook = openpyxl.Workbook()
+    workbook.active.title = "Notice"
+    workbook.active.append([None, "Mapping AGB 4.0 x BAFU v0"])
+    sheet = workbook.create_sheet("Mapping 041226")
+    sheet.append(["Type of dataset", "Simapro name of Ecoinvent dataset", "Ecoinvent unit stated"])
+    sheet.append(
+        [
+            "Other",
+            "Urea {RER}| market for urea | Cut-off, S",
+            "kilogram",
+            "bafu-2026-v1",
+            "Urea, as N, at regional storehouse",
+            "RER",
+            "kg",
+            2.17,
+            3,
+            2.5,
+            "as N",
+        ]
+    )
+    sheet.append(
+        [
+            "Agricultural production",
+            "Almond {US}| almond production | Cut-off, U",
+            "kilogram",
+            "Agribalyse 4.0",
+            "Almond, at farm {FR} U",
+            None,
+            "kg",
+            None,
+            3,
+            0,
+            None,
+        ]
+    )
+    sheet.append(["Agricultural production", "Agave {MX} U", "kilogram", None, "Dummy"])
+    sheet.append(["Other", None])
+    path = tmp_path / "complete.xlsx"
+    workbook.save(path)
+
+    lines = MappingWorkbookReader(path).read_complete()
+    assert [line.line for line in lines] == [2, 3, 4]
+    assert [line.target_kind for line in lines] == [
+        TargetKind.BAFU,
+        TargetKind.AGRIBALYSE,
+        TargetKind.DUMMY,
+    ]
+    assert (lines[0].target_location, lines[0].replaced_per_target, lines[0].factor_unit) == (
+        "RER",
+        2.17,
+        "kg",
+    )
+    assert (lines[0].tech_grade, lines[0].geo_grade, lines[0].comment) == ("3", "2.5", "as N")
+    assert lines[1].target_location is None and lines[1].replaced_code is None
+    assert lines[2].target_name is None
+
+
+def test_complete_reader_needs_a_mapping_sheet(tmp_path):
+    workbook = openpyxl.Workbook()
+    path = tmp_path / "other.xlsx"
+    workbook.save(path)
+    with pytest.raises(ValueError, match="no sheet named 'Mapping"):
+        MappingWorkbookReader(path).read_complete()
+
+
 @pytest.mark.parametrize(
     ("source", "target", "expected"),
     [

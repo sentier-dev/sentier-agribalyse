@@ -255,15 +255,25 @@ class BafuComparison:
                 )
         return pd.DataFrame(rows)
 
-    @staticmethod
-    def _lines(lines: Sequence[ResolvedLine]) -> pd.DataFrame:
+    def _lines(self, lines: Sequence[ResolvedLine]) -> pd.DataFrame:
+        """Every mapping line with its outcome and the dataset of our system
+        it was read as (``found_as``)."""
+        activities = self.system.activities
         return pd.DataFrame(
             [
                 {
                     "source_file": line.line.source_file,
                     "line": line.line.line,
                     "status": line.status,
+                    "earlier_line": line.earlier_line,
                     "replaced": line.line.replaced_name,
+                    "found_as": None
+                    if line.replaced_position is None
+                    else " | ".join(
+                        str(activities.at[int(line.replaced_position), column])
+                        for column in ("name", "location")
+                        if activities.at[int(line.replaced_position), column]
+                    ),
                     "target_kind": line.line.target_kind.value,
                     "target": line.line.target_name,
                     "target_location": line.line.target_location,
