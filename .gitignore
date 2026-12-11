@@ -26,18 +26,24 @@ venv/
 # the snapshotted state instead.
 .bw_projects/
 
-# ── ecoinvent EULA: proprietary Licensed Data — NEVER COMMIT ──
-# Licensed local working copies only. Regenerate from your own ecoinvent
-# credentials per BOOTSTRAP.md. See
-# docs/superpowers/specs/2026-06-03-ecoinvent-eula-clean-repo-design.md.
+# ── ecoinvent EULA: licensed data — NEVER COMMIT ──
+# Exchange amounts, CFs attached through ecoinvent's LCIA implementation, and
+# ecoinvent's dataset list (kept local: not confirmed as published), for every
+# ecoinvent version a release uses (3.9.1 for 3.2, 3.11 for 4.0).
+# Regenerate from your own ecoinvent credentials per BOOTSTRAP.md.
 source/ecoinvent-*-cutoff-exchanges.parquet
 source/ecoinvent-*-cutoff-activities.json
-source/ecoinvent-*-biosphere-flows.json
 source/ef-v*-methods.json
 source/ecoinvent-*-ef-v*-methods.json
+# ecoinvent elementary flows: names, units, compartments (no amounts).
+# ecoinvent publishes these under the ODbL (Data Glossary). Ignored because
+# BOOTSTRAP.md regenerates them; the guard refuses the snapshot too until that
+# reading is confirmed.
+source/ecoinvent-*-biosphere-flows.json
 # Entire per-method CF tree is ecoinvent-keyed + rebuilt by
 # `dds-build-registry` (subdirs hold CF rows keyed by ecoinvent biosphere
-# UUID; _index.json is their manifest). None of it ships.
+# UUID; _index.json is their manifest). None of it ships; the pre-commit
+# guard refuses every subdir.
 registry/*/method_cfs/
 
 # Source-of-truth data — large files tracked locally only.
@@ -62,6 +68,14 @@ source/agribalyse-4.0-evea-copied-to-library-names.json
 source/AGB32_final.CSV
 source/*.CSV
 source/*.csv
+# Compressed or renamed copies hold the same data, in a subfolder too; only
+# the stripped archive is in git.
+source/**/*.[Cc][Ss][Vv]*
+[Aa][Gg][Bb]32_final.*
+[Aa][Gg][Bb]40_[Ww]_[Ee][Ii].*
+[Aa][Gg][Bb]40_[Ww][Oo]_[Ee][Ii].*
+!source/AGB32_ecoinvent_free.CSV.xz
+!source/AGB40_ecoinvent_free.CSV.xz
 
 # Brightway Flows consensus list (46 MB, over the file-size guard). Fetched
 # and sha256-checked by `dds-fetch-harmonised-flows`.
@@ -71,17 +85,28 @@ source/harmonised-flows-simple.json.gz
 source/agribalyse-*-parameter-overrides.csv
 
 # Built registry — regeneratable from source/ via `dds-build-registry`.
-# Bit-identical re-builds, so we keep parquets out of git.
+# Bit-identical re-builds, so we keep it out of git (parquets and the
+# registry.meta.json that records their source hashes), one folder per
+# Agribalyse release. Some of the parquets are also refused by the pre-commit
+# guard: cf_comparison_join.parquet (registry CF per flow), ecoinvent_catalog /
+# activity_catalog (the dataset list) and ademe_technosphere_targets.
 registry/*/
 
 # Run-time artifacts under dashboard/, to_review/, unlinked/.
 # Directory tracked via .gitkeep; contents ignored unless explicitly checked in.
 #
-# The dashboard's generated data (cf_comparison.csv, product_reasons.json) is
-# NOT shipped: those files embed ecoinvent elementary-flow nomenclature
-# (name/compartment of registry flows) and are regenerated locally by a
-# licensed user via `dds-compare-cfs` / `dds-build-cf-comparison-csv` /
-# `dds-build-product-reasons`. Only the static UI shell + vendored JS ship.
+# Everything a run writes stays out of git, so a clone is still clean after
+# the pipeline has run: backtest_pass1.csv (written by `dds-backtest`), the
+# registry, to_review/ and unlinked/.
+#
+# The dashboard's generated data (cf_comparison.csv, decomp/,
+# product_reasons.json) is NOT shipped: those files carry numbers from the
+# licensed build (CF rows joined through ecoinvent's LCIA implementation,
+# per-flow contributions of ecoinvent-linked products) and are regenerated
+# locally by a licensed user via `dds-compare-cfs` /
+# `dds-build-cf-comparison-csv` / `dds-build-flow-decomp` /
+# `dds-build-product-reasons`; the pre-commit guard refuses them, as it does
+# to_review/cf_comparison/. Only the static UI shell + vendored JS ship.
 # Run directories are per Agribalyse version (dashboard/3.2/, dashboard/4.0/, ...).
 dashboard/*/*
 !dashboard/*/backtest_dashboard.html
@@ -91,11 +116,17 @@ to_review/*
 unlinked/*
 !unlinked/.gitkeep
 
-# Parquet caches of upstream xlsx (rebuilt from source)
+# Caches rebuilt by the pipeline: parquet copies of upstream xlsx, the SimaPro
+# CSV parse and linked-graph pickles, and the scoring packages. The scoring
+# packages and the linked-graph pickle carry licensed ecoinvent amounts (the
+# CSV parse too, when ADEME's full export was read); the pre-commit guard
+# refuses everything under cache/.
 cache/
 
 # Brightway export (dds-build-bw-package) — contains licensed ecoinvent
-# amounts; never commit or redistribute (also blocked by the pre-commit guard)
+# amounts; never commit or redistribute. The pre-commit guard refuses a
+# bw_package/ directory at any depth, bw_package.* archives, and the export's
+# matrix files under any --out name.
 bw_package/
 
 # OS
@@ -113,5 +144,10 @@ CLAUDE.md
 MEMORY.md
 docs/
 .gstack/
-# Materialised from the W/EI-derived datapackage by dds-build-registry
-# (ecoinvent nomenclature; Licensed Data) — regenerate locally.
+
+# Isolated community experiments and private evidence
+.local/
+community/private/
+
+# Generated public documentation
+_site/

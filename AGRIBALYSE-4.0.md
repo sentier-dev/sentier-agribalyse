@@ -2,7 +2,7 @@
 
 AGRIBALYSE 4.0 (ADEME, SimaPro export prepared by EVEA) on ecoinvent 3.11 cutoff, scored with the EF v3.1 methods.
 A clone and an ecoinvent 3.11 licence are enough: no file has to be requested from ADEME.
-This page holds what is specific to 4.0. Installation, the command list and the shared concepts are in the [README](README.md); the 3.2 release is described in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md).
+This page holds what is specific to 4.0. Installation, the command list and the shared concepts are in the [import reference](IMPORT.md); the 3.2 release is described in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md).
 
 | | |
 |---|---|
@@ -72,7 +72,7 @@ Known gaps of this release:
 
 ## Parameters
 
-AGRIBALYSE 4.0 has 904 SimaPro parameter names across 15,092 processes, packaging and retail transport included. They are edited with `dds-set-parameter`, see [Changing parameters](README.md#changing-parameters-no-simapro-required) in the README. Process codes are the SimaPro identifiers (`AGRIBALU…`), listed in `registry/4.0/activity_catalog.parquet`. Example: `uv run dds-set-parameter Packaging_Weight 0.03 --product AGRIBALU000000003110412` (stuffed green olives, at supermarket).
+AGRIBALYSE 4.0 has 904 SimaPro parameter names across 15,092 processes, packaging and retail transport included. They are edited with `dds-set-parameter`, see [Changing parameters](IMPORT.md#changing-parameters-no-simapro-required) in the import reference. Process codes are the SimaPro identifiers (`AGRIBALU…`), listed in `registry/4.0/activity_catalog.parquet`. Example: `uv run dds-set-parameter Packaging_Weight 0.03 --product AGRIBALU000000003110412` (stuffed green olives, at supermarket).
 
 For structural edits, re-export from SimaPro to `source/AGB40_WO_EI.CSV` (it then takes precedence over the shipped archive), then `uv run dds-reset`, `dds-link-all`, `dds-backtest`. A new ADEME/EVEA export also needs the deletion artifacts re-derived, see [BOOTSTRAP.md](BOOTSTRAP.md#agribalyse-40-maintainer-side).
 
