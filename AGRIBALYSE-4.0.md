@@ -9,7 +9,7 @@ This page holds what is specific to 4.0. Installation, the command list and the 
 | Select it with | nothing (4.0 is the default), or `--agribalyse-version 4.0` |
 | ecoinvent | 3.11 cutoff, your own licence |
 | Inventories in git | `source/AGB40_ecoinvent_free.CSV.xz` |
-| Reference | ADEME's published 4.0 results by food, `source/AGRIBALYSE4.0_reference_synthese_raw.parquet`, which `dds-backtest` compares with. The Δ vs EVEA view of the dashboard also reads the results by product computed by EVEA in SimaPro, `source/Impacts AGB40 final.xlsx`, which is not in the repository |
+| Reference | ADEME's published 4.0 results by food, `source/AGRIBALYSE4.0_reference_synthese_raw.parquet`, which `dds-backtest` compares with. The Δ vs EVEA view of the dashboard is built from the results by product computed by EVEA in SimaPro, `source/Impacts AGB40 final.xlsx` (2,452 foods, export of 20 October 2026) |
 | Run folders | `registry/4.0/`, `cache/4.0/`, `dashboard/4.0/`, `unlinked/4.0/`, `to_review/4.0/`, `bw_package/4.0/` |
 | Brightway project of the export | `agribalyse-4.0-ef31` |
 
@@ -33,7 +33,7 @@ uv run python -m http.server 8000 --directory dashboard
 
 Then open `http://localhost:8000/4.0/backtest_dashboard.html`.
 The dashboard has two data views, **Emissions** (absolute EF v3.1 scores per kg product) and **Δ vs EVEA 4.0** (our scores against EVEA's 4.0 results), plus a **Distributions** tab.
-The Δ view stays empty without EVEA's results sheet; the Emissions view needs nothing else.
+Both views are built from a clone alone: EVEA's results sheet ships in `source/`.
 `uv run dds-build-product-reasons` adds LLM notes to the outlier cells (optional).
 
 ## What is in the repository, and what is rebuilt on your machine
