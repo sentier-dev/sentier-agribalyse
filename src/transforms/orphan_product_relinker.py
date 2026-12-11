@@ -224,6 +224,10 @@ class OrphanProductRelinker:
            a ``{RoW}`` variant of the same waste-treatment / market
            activity but no ``{FR}`` (or other country-specific) copy.
         3. Ecoinvent catalog with the same fallback chain.
+        4. AGB-internal sibling of any other country. Last, because it
+           takes another country's data: ADEME's French wastewater
+           treatment must not stand in for ``{CH}`` or ``{RoW}`` when
+           ecoinvent holds those.
         """
         parsed = _SIMAPRO_NAME.match(product.get("name") or "")
         if not parsed:
@@ -232,17 +236,10 @@ class OrphanProductRelinker:
         display_lc = display.lower()
         suffix_lc = suffix.lower()
 
-        agb_hit = self._match_agb_sibling(agb_lookup, display_lc, suffix_lc, loc)
+        siblings = agb_lookup.get((display_lc, suffix_lc), [])
+        agb_hit = self._match_agb_sibling(siblings, loc)
         if agb_hit is not None:
-            sibling_loc, sibling_code, sibling_product = agb_hit
-            return (
-                agb_db_name,
-                sibling_code,
-                sibling_product.get("name") or "",
-                sibling_loc or None,
-                sibling_product.get("unit") or None,
-                sibling_product.get("reference product") or None,
-            )
+            return self._agb_target(agb_db_name, agb_hit)
 
         # Possible ecoinvent activity name shapes seen in agb source:
         # 1. "<suffix> <display>"   — e.g. "market for tap water" + "Tap water"
@@ -267,27 +264,33 @@ class OrphanProductRelinker:
                     hit.unit or None,
                     hit.reference_product or None,
                 )
-        return None
+        # Deterministic by the sort order applied during index construction.
+        return self._agb_target(agb_db_name, siblings[0]) if siblings else None
+
+    @staticmethod
+    def _agb_target(
+        agb_db_name: str, sibling: tuple[str, str, dict]
+    ) -> tuple[str, str, str, str | None, str | None, str | None]:
+        loc, code, product = sibling
+        return (
+            agb_db_name,
+            code,
+            product.get("name") or "",
+            loc or None,
+            product.get("unit") or None,
+            product.get("reference product") or None,
+        )
 
     @classmethod
     def _match_agb_sibling(
-        cls,
-        agb_lookup: dict[tuple[str, str], list[tuple[str, str, dict]]],
-        display_lc: str,
-        suffix_lc: str,
-        loc: str,
+        cls, siblings: list[tuple[str, str, dict]], loc: str
     ) -> tuple[str, str, dict] | None:
-        """Find a same-name AGB product produced in a fallback geography."""
-        siblings = agb_lookup.get((display_lc, suffix_lc), [])
-        if not siblings:
-            return None
+        """Find a same-name AGB product produced at ``loc`` or in a fallback geography."""
         for try_loc in cls._fallback_locations(loc):
             for sibling_loc, sibling_code, sibling_product in siblings:
                 if sibling_loc == try_loc:
                     return (sibling_loc, sibling_code, sibling_product)
-        # As a last resort, accept any produced sibling (deterministic by
-        # the sort order applied during index construction).
-        return siblings[0]
+        return None
 
     @classmethod
     def _fallback_locations(cls, loc: str) -> tuple[str, ...]:
