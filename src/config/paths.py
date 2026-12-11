@@ -249,7 +249,8 @@ class Paths:
 
     @property
     def ademe_reference_synthese_raw(self) -> Path:
-        return self.source / "AGRIBALYSE3.2_reference_synthese_raw.parquet"
+        """ADEME's published results by food for the selected release (committed)."""
+        return self.source / self.release.reference_synthese_name
 
     @property
     def agb32_pipeline_scores_parquet(self) -> Path:
