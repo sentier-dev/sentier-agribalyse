@@ -8,7 +8,12 @@ import pandas as pd
 import pytest
 
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
-from scoring.native_scorer import NativeLciaScorer, NativeScoreWorker, NativeWorkerPayload
+from scoring.native_scorer import (
+    PARDISO_MISSING_MSG,
+    NativeLciaScorer,
+    NativeScoreWorker,
+    NativeWorkerPayload,
+)
 from scoring.scoring_package import ScoringPackageBuilder, ScoringPackageStore
 
 
@@ -223,6 +228,12 @@ class TestNativeLciaScorerEndToEnd:
             results = scorer.score([(("agb", "wheat"), product_id)], [("ef", "climate")])
 
         assert results[("agb", "wheat")].scores == {("ef", "climate"): pytest.approx(2.0)}
+
+    def test_missing_pardiso_warning_names_both_shared_solver_extras(self):
+        # pypardiso has no Apple Silicon wheel; the warning must also name
+        # the extra that does install there.
+        assert "--extra pardiso" in PARDISO_MISSING_MSG
+        assert "--extra umfpack" in PARDISO_MISSING_MSG
 
     def test_unknown_method_raises_early(self):
         sp_data = [
