@@ -46,7 +46,10 @@ Where the factor of an entry ``(flow i, column j)`` comes from:
   the plain name, then ``<name>/m3``. A rebuilt process has the location of
   the ecoinvent activity it was rebuilt from: in SimaPro its block is a copy
   of that activity's, so its water flows are named with that location. Lines
-  ADEME wrote itself into such a process are scored by their own names.
+  ADEME wrote itself into such a process are scored by their own names. The
+  exception are ADEME's adapted *system* processes (``… | Cut-off, S -
+  Adapted from Ecoinvent U``, the plastics processing of 4.0): their blocks
+  hold the flows under the location in their own name, French for ``{FR}``.
 
 SimaPro's factors are per m³ or per kg of water. ``f[i, j]`` is per unit of
 row ``i``, the unit ``B`` holds the amount in, which is not always m³: ADEME's
@@ -56,6 +59,7 @@ exchange or a row in a unit that is no quantity of water is refused.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -250,6 +254,10 @@ class SimaProWaterUse:
     _RESOURCE_NAMES: ClassVar[Mapping[str, str]] = MappingProxyType(
         {"water, well, in ground": "Water, well"}
     )
+    # ADEME's adapted system processes; the group is the location in the name.
+    _SYSTEM_COPY: ClassVar[re.Pattern[str]] = re.compile(
+        r"\{([^}]+)\}.*\| Cut-off, S - Adapted from Ecoinvent"
+    )
     # Where ``RegionalSourceNameSnapshotter`` keeps the name each exchange
     # carried in the CSV, before any flow mapping renamed it.
     SOURCE_NAME_KEY: ClassVar[str] = "_regional_source_name"
@@ -363,7 +371,12 @@ class SimaProWaterUse:
             if dataset not in locations and source:
                 # ``<database>:<code>`` of the ecoinvent activity. The CSV
                 # gives an adapted dataset no geography of its own.
-                place = ei_locations.get(flow_id(tuple(source.split(":", 1))))
+                system = cls._SYSTEM_COPY.search(str(ds.get("name") or ""))
+                place = (
+                    system.group(1)
+                    if system
+                    else ei_locations.get(flow_id(tuple(source.split(":", 1))))
+                )
                 if place:
                     locations[dataset] = place
             from_ecoinvent: dict[tuple[int, int], float] = {}

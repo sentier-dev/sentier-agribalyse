@@ -433,6 +433,28 @@ class TestSimaProWaterUse:
         assert water.locations[adapted] == "FR"
         assert water.factor(FID(_bio("well")), adapted) == (6.98, "regional")
 
+    def test_an_adapted_system_process_has_the_place_in_its_own_name(self, factors):
+        """ADEME's ``{FR}`` plastics processing starts from a European activity;
+        its block in the export holds French water flows."""
+        name = "Extrusion {FR}| extrusion | Cut-off, S - Adapted from Ecoinvent U"
+        dataset = {
+            "database": AGB,
+            "code": "agb_s",
+            "name": name,
+            "type": "process",
+            "tags": {"rebuilt_from": f"{EI}:ei_row"},
+            "exchanges": [_ecoinvent_exchange("river", 1.0)],
+        }
+        water = SimaProWaterUse.from_sources(
+            factors=factors,
+            sp_data=[dataset, {**dataset, "code": "agb_u", "name": name.replace(", S", ", U")}],
+            biosphere_catalog=_biosphere_catalog(),
+            ei_catalog=_ei_catalog(),
+        )
+        river = FID(_bio("river"))
+        assert water.factor(river, FID((AGB, "agb_s"))) == (6.98, "regional")
+        assert water.factor(river, FID((AGB, "agb_u"))) == (42.95, "glo")
+
     def test_ademes_own_line_in_a_rebuilt_process_scores_by_its_name(self, water):
         factor, how = water.factor(FID(_bio("river")), FID((AGB, "agb_adapted")))
         # 1 m3 by ADEME's plain name, 3 m3 of ecoinvent's French river water.
