@@ -79,6 +79,8 @@ from scoring import (
     ScoringPackage,
     ScoringPackageBuilder,
     ScoringPackageStore,
+    SimaProWaterUse,
+    SimaProWaterUseFactors,
 )
 from transforms import (
     AdaptedRebuilder,
@@ -500,9 +502,9 @@ class LinkAllPipeline:
             s.paths.water_use_bio3_bridge_json, bio_database=s.resolved_biosphere_db_name
         )
         # ``SpRegionalWaterCfLoader`` wiring is DISABLED — see the build
-        # CLI for the explanation. Both bilateral (±CF) and
-        # resource-only emission against our inventory amplify
-        # imbalance noise unacceptably.
+        # CLI for the explanation: factors per biosphere row cannot
+        # reproduce SimaPro's water-use scoring. The emit stage scores
+        # water use per exchange instead (``SimaProWaterUse``).
         MethodCfRegistryBuilder(
             settings=s,
             cf_table=cf_table,
@@ -653,29 +655,28 @@ class LinkAllPipeline:
             synthetic_provenance=synthetic_provenance,
         )
 
-        # AWARE per-activity net-consumption correction for water use.
-        # Reads the JRC EF v3.1 parquet's regional CFs (~208 ISO codes)
-        # and lets ``ScoringPackageBuilder`` build a per-activity
-        # consumption correction row. The 95% asymmetric gate is
-        # essential: ecoinvent biosphere has distinct turbine/cooling
-        # *input* codes but a single generic *release* code, so naively
-        # characterising both sides on the Q row (the ``WaterUseBio3Bridge``
-        # approach) accumulates ~1-5% per-activity inventory noise into
-        # thousands of m³_eq supply-chain errors. The gate filters that
-        # noise and isolates the consumption signal on truly one-sided
-        # activities (irrigation, aquaculture, dehydration). See
-        # docs/FIX_WATER_USE_AUGMENTATION.md for the derivation.
-        aware_regional_cf_by_location = RegionalWaterCfTable(
-            cf_table=EfCfTable(path=settings.paths.ef_cf_parquet),
-        ).cf_by_location
-
+        # Water use as ADEME's SimaPro scored it: SimaPro's adapted EF 3.1
+        # factor per exchange, by the exchange's own SimaPro name (which
+        # carries the region) or, for ecoinvent and rebuilt processes, by
+        # the process's location. Replaces the flow-level water factors
+        # through the package's water-use correction row; see
+        # ``scoring.simapro_water_use`` for the rule and for why factors
+        # per biosphere row cannot reproduce it.
+        water_use = SimaProWaterUse.from_sources(
+            factors=SimaProWaterUseFactors.load(
+                settings.paths.simapro_ef31_xlsx, settings.paths.simapro_ef31_cache
+            ),
+            sp_data=sp.data,
+            biosphere_catalog=biosphere_catalog_df,
+            ei_catalog=ei_catalog_df,
+            synthetic_provenance=synthetic_provenance,
+        )
         pkg = ScoringPackageBuilder().build(
             frame,
             method_cfs,
             regional_cfs=regional_method_cfs,
             col_id_to_location=col_id_to_location,
-            biosphere_catalog=biosphere_catalog_df,
-            aware_regional_cf_by_location=aware_regional_cf_by_location,
+            water_use=water_use,
         )
         auditor = CharacterizationAuditor()
         characterization_audit = auditor.audit(pkg.biosphere, method_cfs, biosphere_catalog_df)
@@ -700,6 +701,7 @@ class LinkAllPipeline:
                 f"No package was emitted; run_report.json is unchanged. See {receipt_path}."
             )
         report.add_stage("characterization_audit", characterization_audit)
+        report.add_stage("water_use_simapro", cls._water_use_stats(water_use, pkg.water_use_counts))
         store = ScoringPackageStore(root=settings.paths.scoring_packages_root)
         recipe = RebuiltRecipe.from_sp_data(sp.data, frame)
         package_path = store.write(pkg, companions=(recipe,))
@@ -731,6 +733,25 @@ class LinkAllPipeline:
             package_path=str(package_path),
             catalog_path=str(catalog_path),
         )
+
+    @staticmethod
+    def _water_use_stats(
+        water_use: SimaProWaterUse, entry_counts: Mapping[str, int]
+    ) -> dict[str, Any]:
+        """What the run report records about the water-use scoring: how many
+        exchange factors and water flows it resolved, the AGRIBALYSE
+        exchange names SimaPro's method does not list (they score zero), and
+        how the entries of ``B`` it scored were resolved: by the exchange's
+        SimaPro name, or by location (``regional``, then ``glo``, then
+        ``plain``; ``not_listed`` scores zero)."""
+        unlisted = dict(water_use.unlisted_names)
+        return {
+            "exchange_factors": len(water_use.exchange_factors),
+            "water_flows": len(water_use.flows),
+            "unlisted_exchanges": sum(unlisted.values()),
+            "unlisted_names": dict(list(unlisted.items())[:20]),
+            "entries": dict(entry_counts),
+        }
 
     @staticmethod
     def _project_method_cfs(cf_df: pd.DataFrame) -> pd.DataFrame:

@@ -3,7 +3,6 @@
 from scoring.activity_location_overrides import ActivityLocationOverrides
 from scoring.activity_location_parser import ActivityLocationParser
 from scoring.allocator import Allocator
-from scoring.aware_consumption_correction import AwareConsumptionCorrectionBuilder
 from scoring.characterization_audit import CharacterizationAuditor
 from scoring.dangling_edge_auditor import (
     DanglingEdgeAuditor,
@@ -32,12 +31,12 @@ from scoring.scoring_package import (
     ScoringPackageBuilder,
     ScoringPackageStore,
 )
+from scoring.simapro_water_use import SimaProWaterUse, SimaProWaterUseFactors
 
 __all__ = [
     "ActivityLocationOverrides",
     "ActivityLocationParser",
     "Allocator",
-    "AwareConsumptionCorrectionBuilder",
     "BiosphereBuilder",
     "BuiltMatrix",
     "CharacterizationAuditor",
@@ -62,5 +61,7 @@ __all__ = [
     "ScoringPackageBuilder",
     "ScoringPackageStore",
     "ScoringResult",
+    "SimaProWaterUse",
+    "SimaProWaterUseFactors",
     "TechnosphereBuilder",
 ]

@@ -14,6 +14,7 @@ from scoring.scoring_package import (
     ScoringPackageBuilder,
     ScoringPackageStore,
 )
+from scoring.simapro_water_use import SimaProWaterUse, SimaProWaterUseFactors
 
 
 def _frame(rows):
@@ -204,7 +205,7 @@ class TestScoringPackageStoreRoundTrip:
 
 
 class TestWaterUseMethodKey:
-    """The AWARE net-consumption correction must attach to the water-use method
+    """The water-use correction must attach to the water-use method
     the package actually scores, whatever ecoinvent prefix its key carries. The
     4.0 registry keys methods ``ecoinvent-3.11``; a constant ``ecoinvent-3.9.1``
     key parked the correction in a row no method read."""
@@ -233,41 +234,6 @@ class TestWaterUseMethodKey:
             == ScoringPackageBuilder.WATER_USE_METHOD
         )
 
-    def test_build_attaches_the_aware_row_to_the_scored_water_use_method(self):
-        from scoring.exchange_frame_builder import ExchangeFrameBuilder
-
-        # The AWARE builder needs a resource row AND a return row in the matrix.
-        db = "ecoinvent-3.11-biosphere"
-        river_id = ExchangeFrameBuilder.flow_id_for((db, "w-river-uuid"))
-        surface_id = ExchangeFrameBuilder.flow_id_for((db, "w-surface-uuid"))
-        frame = _frame(
-            [
-                (1, 10, 1.0, "production", False),
-                (1, river_id, 10.0, "biosphere", True),
-                (1, surface_id, 0.1, "biosphere", True),
-            ]
-        )
-        water_use = ("ecoinvent-3.11", *self.WU)
-        method_cfs = {water_use: pd.DataFrame({"flow_id": [river_id], "cf": [42.95]})}
-        bio_catalog = pd.DataFrame(
-            {
-                "database": [db, db],
-                "code": ["w-river-uuid", "w-surface-uuid"],
-                "name": ["Water, river", "Water"],
-                "categories": [["natural resource", "in water"], ["water", "surface water"]],
-            }
-        )
-        pkg = ScoringPackageBuilder().build(
-            frame,
-            method_cfs,
-            col_id_to_location={1: "BR"},
-            biosphere_catalog=bio_catalog,
-            aware_regional_cf_by_location={"BR": 2.43},
-        )
-        assert set(pkg.corrections) == {water_use}
-        assert pkg.corrections[water_use].nnz == 1
-        assert ScoringPackageBuilder.WATER_USE_METHOD not in pkg.corrections
-
 
 class TestBuilderVersionInHash:
     """The cache key must also invalidate when the builder's own logic changes
@@ -283,3 +249,68 @@ class TestBuilderVersionInHash:
         )
         after = ScoringPackageBuilder().build(frame, cfs).content_hash
         assert before != after
+
+
+class TestWaterUseScoredLikeSimaPro:
+    """``water_use`` replaces the water-use method's correction with
+    SimaPro's per-exchange scoring, and enters the content hash."""
+
+    WATER = ScoringPackageBuilder.WATER_USE_METHOD
+
+    @staticmethod
+    def _water(factor: float) -> SimaProWaterUse:
+        return SimaProWaterUse(
+            factors=SimaProWaterUseFactors(per_m3={}),
+            exchange_factors={(30, 1): factor},
+            flows={},
+            locations={},
+        )
+
+    def test_score_is_the_exchange_factor_times_the_amount(self):
+        pkg = ScoringPackageBuilder().build(
+            _trivial_frame(),
+            {self.WATER: pd.DataFrame({"flow_id": [30], "cf": [1.0]})},
+            regional_cfs={
+                self.WATER: pd.DataFrame({"flow_id": [30], "location": ["FR"], "cf": [9.0]})
+            },
+            col_id_to_location={1: "FR"},
+            water_use=self._water(5.0),
+        )
+        score = (pkg.methods[self.WATER] @ pkg.biosphere.matrix).toarray()[0]
+        score += pkg.corrections[self.WATER].toarray()[0]
+        # 5.0 per m3 on 0.5 m3; the regional factor (9.0) is not applied on top.
+        assert score == pytest.approx([2.5])
+
+    def test_content_hash_follows_the_water_factors(self):
+        cfs = {self.WATER: pd.DataFrame({"flow_id": [30], "cf": [1.0]})}
+        a = ScoringPackageBuilder().build(_trivial_frame(), cfs, water_use=self._water(5.0))
+        b = ScoringPackageBuilder().build(_trivial_frame(), cfs, water_use=self._water(6.0))
+        c = ScoringPackageBuilder().build(_trivial_frame(), cfs, water_use=self._water(5.0))
+        assert a.content_hash != b.content_hash
+        assert a.content_hash == c.content_hash
+
+    def test_the_row_lands_on_the_scored_method_whatever_its_database(self):
+        method = ("ecoinvent-3.11", *self.WATER[1:])
+        pkg = ScoringPackageBuilder().build(
+            _trivial_frame(),
+            {method: pd.DataFrame({"flow_id": [30], "cf": [1.0]})},
+            water_use=self._water(5.0),
+        )
+        assert set(pkg.corrections) == {method}
+
+    def test_no_correction_without_the_method(self):
+        pkg = ScoringPackageBuilder().build(_trivial_frame(), {}, water_use=self._water(5.0))
+        assert self.WATER not in pkg.corrections
+        assert dict(pkg.water_use_counts) == {}
+
+    def test_the_build_keeps_how_the_entries_were_resolved(self, tmp_path):
+        """For the run report. Not written to disk, so a package read back
+        has none, under the same content hash."""
+        cfs = {self.WATER: pd.DataFrame({"flow_id": [30], "cf": [1.0]})}
+        pkg = ScoringPackageBuilder().build(_trivial_frame(), cfs, water_use=self._water(5.0))
+        assert dict(pkg.water_use_counts) == {"exchange_name": 1}
+        store = ScoringPackageStore(root=tmp_path)
+        store.write(pkg)
+        back = store.read(pkg.content_hash)
+        assert dict(back.water_use_counts) == {}
+        assert back.content_hash == pkg.content_hash
