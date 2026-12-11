@@ -1,20 +1,27 @@
-# Community contributions and consensus
+# The community workspace
 
-This public project is the central working space for AGRIBALYSE, spanning dataset releases. Its purpose is to make the canonical import easy to reproduce, collect contributions and discussions from partners and hackathon participants, apply proposed improvements as traceable layers, and test them against the canonical baseline.
+This is the working space for people who use AGRIBALYSE. Users record what they find in the data, repeat each other's measurements and report the findings to ADEME, which publishes the database and decides what it changes. Proposals that go beyond a single finding are contributions, with their evidence and their checks.
 
-The resulting evidence supports an explicit review and consensus process. Agreed findings become actionable recommendations to ADEME for improving the source dataset, with delivery and provider responses recorded here. Sentier provides the collaboration and testing infrastructure; the recommendations concern AGRIBALYSE.
+The public site is built from the records here. [Contribute](../site/take-part.md) gives contributors the public submission and verification routes. The [review workflow](workflow.md) describes how maintainers record the evidence and decision.
 
-The working sequence is: canonical import → contributor layers → application and testing → reviewed consensus → recommendations to ADEME.
-
-Keep the canonical source and its import reproducible. Store each proposed correction, mapping, parameter scenario or process model as a separate contribution with a source release, pinned implementation revision, evidence and validation plan. Apply it in an isolated candidate build; retain the baseline and comparison outputs. A local experiment does not change the provider's official dataset.
-
-Start with [the contribution template](templates/contribution.json) and [a filled example](templates/contribution-example.json), [the intake template](templates/intake.md), [application and testing](application-and-testing.md), [build validation](build-validation.md), and [the workflow](workflow.md). A record lives in `community/contributions/<id>.json`: the file is named after its `id` (letters, digits, `.`, `-`, `_`), and every record needs an id and a title, because the site titles and links each card with them. Evidence, proposals, runs and provider responses belong here together; this is more than a collection of feedback notes.
+| Where | What |
+|---|---|
+| [`sources.json`](sources.json) | Public references added by maintainers, with the finding numbers they support. The Sources register also reads releases, findings and contributions directly from their records. |
+| `findings/<number // 1000>/F<number>.json` | one record per finding. A record holds what was observed and the dated evidence of what happened to it. Its status is computed from that evidence; nobody sets it by hand. The number of a finding is the number of its issue. |
+| `contributions/C<number>.json` | one record per contribution; see [the contribution workflow](workflow.md) |
+| `recommendations/tracker.json` | what was recommended to ADEME, and what ADEME answered |
+| `templates/` | a template for each kind of record, for a run summary and for a build audit, and [a filled contribution record](templates/contribution-example.json) as an example |
+| [`build-validation.md`](build-validation.md), [`application-and-testing.md`](application-and-testing.md) | what the checks on a build cover, and how a contribution is applied and compared |
+| [`lessons-from-bafu.md`](lessons-from-bafu.md) | engineering lessons from the BAFU/UVEK workspace and how they apply here |
+| `tests/` | the tests of the records, the forms and the site |
 
 ```sh
 python3 scripts/community.py check
-python3 scripts/community.py compare baseline-summary.json candidate-summary.json --out .local/comparisons/example.json
+python3 scripts/community.py compare release-summary.json changed-version-summary.json --out .local/comparisons/example.json
 ```
 
-Comparisons require the same baseline identity and scope, matching metrics and finite values. They report deltas; they do not decide whether a change is scientifically correct. Acceptance requires actual validation evidence and named reviewer approvals.
+`check` validates every record and the references between them. A comparison needs the same build of ADEME's release and the same scope on both sides, and reports differences; it does not decide whether a change is right.
 
-No dataset-provider endorsement or new partner consensus is assumed. No packet is automatically sent. Public collaboration records must not expose confidential discussions or restricted source exports.
+The scripts and the record schemas are shared with sentier-bafu; [site/README.md](../site/README.md) says which files, and how they are kept the same.
+
+Nothing here implies ADEME's endorsement or an agreement among partners. Nothing is sent to ADEME automatically. Records are public: they hold no confidential discussion, no licensed export, no value of the ecoinvent background and nothing from a release that ADEME has not published.

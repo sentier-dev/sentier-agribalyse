@@ -151,3 +151,7 @@ community/private/
 
 # Generated public documentation
 _site/
+
+# ADEME's AGRIBALYSE 4.0 release: fetched and verified by scripts/agribalyse_release.py,
+# recorded file by file in source/agribalyse-4.0/manifest.json.
+source/agribalyse-4.0/files/

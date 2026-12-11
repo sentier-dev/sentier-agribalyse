@@ -1,6 +1,6 @@
-# Findings and shared lessons
+# Lessons from the BAFU/UVEK workspace
 
-This ledger distinguishes **AGRIBALYSE source findings**, **adapter defects**, and **candidate model claims**. A source finding needs a named dataset, release, observation and reproduction against ADEME's source files. An import or method problem belongs to the component that introduced it. These engineering lessons from lci-bafu-catalog do not establish a defect in AGRIBALYSE.
+These are engineering lessons from lci-bafu-catalog and the BAFU/UVEK workspace, and how each applies to the import of AGRIBALYSE. They are not findings about ADEME's data: a finding needs a named release, an observation and a measurement on ADEME's files that a second person can repeat, and has its own record. A problem of the import or of a method belongs to the code that introduced it.
 
 ## Current review
 
@@ -13,10 +13,10 @@ This ledger distinguishes **AGRIBALYSE source findings**, **adapter defects**, a
 | Retired processes selected unknowingly | [Maintenance signals #4](https://github.com/sentier-dev/sentier-bafu/issues/4) | Preserve AGRIBALYSE lifecycle signals when supplied; examine stale mapping anchors | Requires AGRIBALYSE-specific evidence; BAFU prefixes are not copied |
 | Artifact-specific redistribution terms | [Redistribution discussion #1](https://github.com/sentier-dev/sentier-bafu/issues/1) | Distinguish public results, foreground evidence and licensed background exports | Documented; no new distribution agreement assumed |
 
-No new AGRIBALYSE source-value defect or ADEME recommendation is asserted by this ledger. No new licensed baseline has been reproduced in this documentation work. The BAFU strawberry, refrigerant and cement observations remain BAFU findings; they may affect a BAFU-background candidate but do not describe canonical AGRIBALYSE.
+No defect of an AGRIBALYSE value and no recommendation to ADEME is asserted by this page. No new licensed baseline has been reproduced in this documentation work. The BAFU strawberry, refrigerant and cement observations remain BAFU findings; they may affect a BAFU-background candidate but do not describe canonical AGRIBALYSE.
 
 ## Add a finding
 
-[Open a source finding](https://github.com/sentier-dev/sentier-agribalyse/issues/new/choose) with the release, dataset identity, measured observation, expected behaviour, reproduction steps and permitted evidence. Record whether the observation comes from source files, an imported representation or a served result. Invite independent reproduction; keep unresolved interpretations explicit.
+[Open a finding](../site/take-part.md#identify-a-finding) with the release, what it concerns, what you measured and how. Record whether the observation comes from source files, an imported representation or a served result. Invite independent reproduction; keep unresolved interpretations explicit.
 
-If a contribution addresses it, link its [record](contributions/) and [validation](build-validation.md). A workaround does not close the provider question. Reviewed recommendations and actual ADEME responses belong in [the recommendation tracker](recommendations/).
+If a contribution addresses it, link its record in `contributions/` and its [validation](build-validation.md). A workaround does not close the provider question. Reviewed recommendations and actual ADEME responses belong in [the recommendation tracker](recommendations/).
