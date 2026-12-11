@@ -50,18 +50,18 @@ class LinkedSpCache:
 
     # Bump when the pickled payload's expected shape changes so old caches
     # fail loudly instead of mis-replaying.
-    # Each change in flight takes its own number (2: stable codes, 3: biosphere
-    # sub-compartment, 4: rebuilt-recipe source), so two of them merged one
-    # after the other conflict on this line instead of sharing a version.
     # 2: the codes of products, allocated processes and identifier-less
-    # processes are derived from content (``StableCodeAssigner``). A
-    # version-1 cache holds the random codes of its own parse; replayed, it
+    # processes are derived from content (``StableCodeAssigner``). A cache of
+    # an earlier version holds the random codes of its own parse; replayed, it
     # would write a package whose ids no fresh build shares.
     # 3: a biosphere target named without a code is linked in the
-    # exchange's own sub-compartment (``pick_for_sub_compartment``). A
-    # version-1 cache holds the links of the old resolution; replayed, the
-    # fast path would score them.
-    SCHEMA_VERSION: ClassVar[int] = 3
+    # exchange's own sub-compartment (``pick_for_sub_compartment``). A cache
+    # of an earlier version holds the links of the old resolution; replayed,
+    # the fast path would score them.
+    # 4: the exchanges of the processes rebuilt from ecoinvent carry their
+    # source (``RebuiltRecipe.ATTRIBUTE``). Replayed, a cache of an earlier
+    # version would write an empty recipe over the package's good one.
+    SCHEMA_VERSION: ClassVar[int] = 4
 
     @property
     def _log(self) -> Any:
