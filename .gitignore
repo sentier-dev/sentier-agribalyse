@@ -110,6 +110,7 @@ registry/*/
 # Run directories are per Agribalyse version (dashboard/3.2/, dashboard/4.0/, ...).
 dashboard/*/*
 !dashboard/*/backtest_dashboard.html
+!dashboard/*/bafu_background_dashboard.html
 !dashboard/3.2/outlier_reasons.json
 to_review/*
 !to_review/.gitkeep

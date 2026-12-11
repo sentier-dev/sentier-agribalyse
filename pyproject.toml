@@ -64,6 +64,7 @@ dds-list-parameters     = "cli.list_parameters:main"
 dds-clear-parameters    = "cli.clear_parameters:main"
 dds-build-parameters    = "cli.build_parameters:main"
 dds-audit-evea-collisions = "cli.audit_evea_collisions:main"
+dds-compare-bafu-background = "cli.compare_bafu_background:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -119,6 +120,12 @@ umfpack = [
 bw = [
     "bw_processing>=1.0",
     "bw2calc>=2.0",
+]
+# BAFU background comparison (`dds-compare-bafu-background`). sentier-brightway
+# downloads sha256-pinned BAFU-2026 files from sentier-inventory and scores them
+# with the sentier-methods EF 3.1 factors. Install together with [bw] and [pardiso].
+bafu = [
+    "sentier-brightway @ git+https://github.com/sentier-dev/sentier-brightway@526dbe36d1403e775a7e6d8b00b188c1152d2e73",
 ]
 
 [tool.ruff]
