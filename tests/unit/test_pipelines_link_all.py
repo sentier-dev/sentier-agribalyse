@@ -22,12 +22,16 @@ import json
 import pandas as pd
 import pytest
 
+from pipelines.fast_rescore import FastRescorePipeline
 from pipelines.link_all import LinkAllPipeline
 from reporting import RunReport
 from scoring.activity_location_overrides import ActivityLocationOverrides
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
 from scoring.method_slug import MethodSlug
-from tests.fixtures.builders import FakeSimaProImporter
+from scoring.scoring_package_locator import ScoringPackageLocator
+from tests.fixtures.builders import FakeSimaProImporter, make_settings
+from transforms.linked_cache import LinkedSpCache
+from transforms.sp_csv_parser import ParsedSimaProCsv
 
 
 class TestLinkAllPipelineEfPrecondition:
@@ -108,23 +112,19 @@ def _seed_empty_ecoinvent_exchanges(settings):
     ).to_parquet(path)
 
 
-def _seed_biosphere_catalog(settings):
-    """Empty biosphere catalog with the schema AwareConsumptionCorrectionBuilder
-    expects (``database``, ``code``, ``name``, ``categories``).
-
-    The AWARE consumption correction reads this parquet to resolve the
-    SimaPro EF v3.1 (adapted) water flow set; an empty file keeps the
-    builder's gate from firing while letting the read succeed.
-    """
+def _seed_biosphere_catalog(settings, flow_name="Carbon dioxide, fossil"):
+    """Give the synthetic emitted flow its catalog identity."""
     path = settings.paths.registry_biosphere_catalog
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(
-        {
-            "database": pd.Series([], dtype="string"),
-            "code": pd.Series([], dtype="string"),
-            "name": pd.Series([], dtype="string"),
-            "categories": pd.Series([], dtype="object"),
-        }
+        [
+            {
+                "database": "bio3",
+                "code": "co2",
+                "name": flow_name,
+                "categories": ["air"],
+            }
+        ]
     ).to_parquet(path, index=False)
 
 
@@ -216,6 +216,176 @@ class TestEmitScoringPackage:
     """Tests on ``LinkAllPipeline._emit_scoring_package`` — exercises the
     whole tail without booting Brightway / SimaPro."""
 
+    METHOD_KEY = ("ef", "v3.1", "climate change", "GWP100")
+    CO2_FACTOR = ({"database": "bio3", "code": "co2", "amount": 1.0},)
+    NO_CO2_FACTOR = ({"database": "bio3", "code": "unused", "amount": 1.0},)
+
+    def _seed(self, settings, rows):
+        _seed_method_cfs_registry(settings, self.METHOD_KEY, rows=list(rows))
+        _seed_empty_ecoinvent_exchanges(settings)
+        _seed_biosphere_catalog(settings)
+        _seed_empty_ef_cf_parquet(settings)
+
+    def test_failed_audit_writes_its_own_receipt_and_emits_no_package(self, settings):
+        self._seed(settings, self.NO_CO2_FACTOR)
+        sp = FakeSimaProImporter(_trivial_sp_data())
+        with pytest.raises(ValueError, match="Characterization audit failed"):
+            LinkAllPipeline._emit_scoring_package(sp, settings, RunReport())
+        receipt = json.loads(settings.paths.dashboard_characterization_audit.read_text())
+        assert receipt["status"] == "failed"
+        assert receipt["methods"][0]["missing_core_gases"][0]["code"] == "co2"
+        assert len(receipt["candidate_content_hash"]) == 64
+        assert not settings.paths.dashboard_run_report.exists()
+        assert not list(settings.paths.scoring_packages_root.glob("*/technosphere.csr.npz"))
+
+    @pytest.mark.parametrize(
+        ("version", "ecoinvent"), [("3.2", "3.9.1"), ("4.0", "3.11")], ids=["3.2", "4.0"]
+    )
+    def test_each_release_audits_its_candidate_in_its_own_run_folder(
+        self, project_root, version, ecoinvent
+    ):
+        settings = make_settings(
+            project_root,
+            agribalyse_version=version,
+            ecoinvent_version=ecoinvent,
+            biosphere_db_name=f"ecoinvent-{ecoinvent}-biosphere",
+        )
+        receipt_path = project_root / "dashboard" / version / "characterization_audit.json"
+        assert settings.paths.dashboard_characterization_audit == receipt_path
+
+        self._seed(settings, self.CO2_FACTOR)
+        payload = LinkAllPipeline._emit_scoring_package(
+            FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+        )
+        receipt = json.loads(receipt_path.read_text())
+        assert receipt["status"] == "passed"
+        assert receipt["candidate_content_hash"] == payload["content_hash"]
+        assert receipt["methods"][0]["core_gas_flows_checked"] == 1
+
+        self._seed(settings, self.NO_CO2_FACTOR)
+        with pytest.raises(ValueError, match="Characterization audit failed"):
+            LinkAllPipeline._emit_scoring_package(
+                FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+            )
+        assert json.loads(receipt_path.read_text())["status"] == "failed"
+        packages = list(settings.paths.scoring_packages_root.glob("*/technosphere.csr.npz"))
+        assert [p.parent.name for p in packages] == [payload["content_hash"]]
+        other = "4.0" if version == "3.2" else "3.2"
+        assert not (project_root / "dashboard" / other / receipt_path.name).exists()
+
+    def test_failed_audit_keeps_the_pointer_to_the_last_emitted_package(self, settings):
+        # A full link run passes and records its package, as LinkAllPipeline.run() does.
+        self._seed(settings, self.CO2_FACTOR)
+        report = RunReport()
+        payload = LinkAllPipeline._emit_scoring_package(
+            FakeSimaProImporter(_trivial_sp_data()), settings, report
+        )
+        report.add_stage("scoring_package", payload)
+        report.write(settings.paths.dashboard_run_report)
+        last_good = settings.paths.dashboard_run_report.read_bytes()
+        assert report.stages["characterization_audit"]["status"] == "passed"
+        receipt = json.loads(settings.paths.dashboard_characterization_audit.read_text())
+        assert receipt["status"] == "passed"
+        assert receipt["candidate_content_hash"] == payload["content_hash"]
+
+        # The registry loses the CO2 factor; the next full run starts a fresh report.
+        self._seed(settings, self.NO_CO2_FACTOR)
+        with pytest.raises(ValueError, match="Characterization audit failed"):
+            LinkAllPipeline._emit_scoring_package(
+                FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+            )
+
+        assert settings.paths.dashboard_run_report.read_bytes() == last_good
+        locator = ScoringPackageLocator(settings=settings)
+        assert locator.content_hash() == payload["content_hash"]
+        assert locator.load().content_hash == payload["content_hash"]
+        receipt = json.loads(settings.paths.dashboard_characterization_audit.read_text())
+        assert receipt["status"] == "failed"
+        assert receipt["candidate_content_hash"] != payload["content_hash"]
+
+    def test_an_audit_that_raises_writes_no_receipt_and_keeps_the_last_one(self, settings):
+        self._seed(settings, self.CO2_FACTOR)
+        report = RunReport()
+        payload = LinkAllPipeline._emit_scoring_package(
+            FakeSimaProImporter(_trivial_sp_data()), settings, report
+        )
+        report.add_stage("scoring_package", payload)
+        report.write(settings.paths.dashboard_run_report)
+        last_receipt = settings.paths.dashboard_characterization_audit.read_bytes()
+        last_report = settings.paths.dashboard_run_report.read_bytes()
+
+        # Two factor rows for one flow: the audit cannot be made, it raises.
+        self._seed(settings, self.CO2_FACTOR + self.CO2_FACTOR)
+        with pytest.raises(ValueError, match="Duplicate characterization flow ids"):
+            LinkAllPipeline._emit_scoring_package(
+                FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+            )
+
+        assert settings.paths.dashboard_characterization_audit.read_bytes() == last_receipt
+        assert settings.paths.dashboard_run_report.read_bytes() == last_report
+        assert not list(settings.paths.dashboard.glob("*.partial"))
+
+    @pytest.mark.parametrize(
+        ("method", "flow_name", "reason"),
+        [
+            (
+                ("ef", "v3.1", "acidification", "AE"),
+                "Carbon dioxide, fossil",
+                "no headline climate",
+            ),
+            (METHOD_KEY, "Ammonia", "no emitted flow was recognised as a core gas"),
+        ],
+    )
+    def test_unaudited_candidate_writes_its_reason_and_emits_no_package(
+        self, settings, method, flow_name, reason
+    ):
+        _seed_method_cfs_registry(settings, method, rows=list(self.CO2_FACTOR))
+        _seed_empty_ecoinvent_exchanges(settings)
+        _seed_biosphere_catalog(settings, flow_name)
+        _seed_empty_ef_cf_parquet(settings)
+        with pytest.raises(ValueError, match=reason):
+            LinkAllPipeline.emit_scoring_package(
+                FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
+            )
+        receipt = json.loads(settings.paths.dashboard_characterization_audit.read_text())
+        assert receipt["status"] == "not_audited"
+        assert reason in receipt["not_audited_reason"]
+        assert not (
+            settings.paths.scoring_packages_root / receipt["candidate_content_hash"]
+        ).exists()
+        assert not settings.paths.dashboard_run_report.exists()
+
+    @pytest.mark.parametrize(
+        ("method", "status"),
+        [(METHOD_KEY, "failed"), (("ef", "v3.1", "acidification", "AE"), "not_audited")],
+    )
+    def test_unsuccessful_audit_in_a_fast_rescore_keeps_the_last_run_report(
+        self, settings, method, status
+    ):
+        settings.paths.agribalyse_csv.parent.mkdir(parents=True, exist_ok=True)
+        settings.paths.agribalyse_csv.write_text("stand-in for the SimaPro export")
+        LinkedSpCache(settings=settings).write(
+            ParsedSimaProCsv(db_name="agb", data=_trivial_sp_data(), parameters=[])
+        )
+        self._seed(settings, self.CO2_FACTOR)
+        passed = FastRescorePipeline(settings=settings).run()
+        last_good = settings.paths.dashboard_run_report.read_bytes()
+
+        _seed_method_cfs_registry(settings, method, rows=list(self.NO_CO2_FACTOR))
+        with pytest.raises(ValueError, match="Characterization audit"):
+            FastRescorePipeline(settings=settings).run()
+
+        assert settings.paths.dashboard_run_report.read_bytes() == last_good
+        assert (
+            ScoringPackageLocator(settings=settings).content_hash()
+            == passed.stages["scoring_package"]["content_hash"]
+        )
+        receipt = json.loads(settings.paths.dashboard_characterization_audit.read_text())
+        assert receipt["status"] == status
+        assert not (
+            settings.paths.scoring_packages_root / receipt["candidate_content_hash"]
+        ).exists()
+
     def test_writes_scoring_package_and_records_content_hash(self, settings):
         method_key = ("ef", "v3.1", "climate change", "GWP100")
         co2_id = ExchangeFrameBuilder.flow_id_for(("bio3", "co2"))
@@ -304,6 +474,50 @@ class TestEmitScoringPackage:
             "unit",
             "product_id",
         }
+
+    def test_writes_the_recipe_of_rebuilt_processes_beside_the_package(self, settings):
+        """A process rebuilt from ecoinvent tags each exchange with its
+        ecoinvent source; the emit stage collects the tagged exchanges that
+        reach the package into ``rebuilt_recipe.parquet`` beside it, so a
+        skeleton can carry the recipe instead of the amounts."""
+        from scoring.rebuilt_recipe import RebuiltRecipe
+
+        method_key = ("ef", "v3.1", "climate change", "GWP100")
+        _seed_method_cfs_registry(
+            settings,
+            method_key,
+            rows=[{"database": "bio3", "code": "co2", "amount": 1.0}],
+        )
+        _seed_empty_ecoinvent_exchanges(settings)
+        _seed_biosphere_catalog(settings)
+        _seed_empty_ef_cf_parquet(settings)
+        source = {
+            "output_code": "ei-wheat",
+            "input_database": "ecoinvent-biosphere",
+            "input_code": "co2",
+            "type": "biosphere",
+            "multiplier": 1.0,
+        }
+        data = _trivial_sp_data()
+        data[0]["exchanges"][1][RebuiltRecipe.ATTRIBUTE] = source
+
+        payload = LinkAllPipeline._emit_scoring_package(
+            FakeSimaProImporter(data), settings, RunReport()
+        )
+
+        package_dir = settings.paths.scoring_packages_root / payload["content_hash"]
+        recipe = RebuiltRecipe.read(package_dir)
+        assert recipe is not None
+        rows = recipe.frame
+        assert len(rows) == 1
+        row = rows.iloc[0]
+        assert row["output_id"] == ExchangeFrameBuilder.flow_id_for(("agb", "a"))
+        assert row["input_id"] == ExchangeFrameBuilder.flow_id_for(("bio3", "co2"))
+        assert (row["matrix"], row["sign"], row["source_output_code"]) == (
+            "biosphere",
+            1.0,
+            "ei-wheat",
+        )
 
     def test_does_not_import_matrix_purger(self, settings, monkeypatch):
         # MatrixPurger has been deleted — but if any future refactor
@@ -395,6 +609,126 @@ class TestColIdToLocationOverrides:
         )
         key = ExchangeFrameBuilder.flow_id_for(("agribalyse-3.2", "Y"))
         assert out[key] == "FR"
+
+    def test_an_allocator_split_takes_its_parent_location(self):
+        # The Allocator mints split ids that are no (database, code) hash; the
+        # split is its parent's process for one product, so it is where the
+        # parent is. Without this, the regional correction misses every split.
+        sp_data = [self._sp_dataset("olive oil and pomace production FR", code="P")]
+        parent = ExchangeFrameBuilder.flow_id_for(("agribalyse-3.2", "P"))
+        out = LinkAllPipeline._col_id_to_location(
+            pd.DataFrame(columns=["database", "code", "location"]),
+            sp_data,
+            synthetic_provenance={-11: (parent, 101), -12: (parent, 102)},
+        )
+        assert out[-11] == "FR"
+        assert out[-12] == "FR"
+
+    def test_a_split_follows_an_override_of_its_parent(self, tmp_path):
+        sp_data = [self._sp_dataset("tomato and leaves production GLO", code="P")]
+        parent = ExchangeFrameBuilder.flow_id_for(("agribalyse-3.2", "P"))
+        overrides_path = self._write_overrides(
+            tmp_path / "ov.json",
+            [{"database": "agribalyse-3.2", "code": "P", "location": "FR"}],
+        )
+        out = LinkAllPipeline._col_id_to_location(
+            pd.DataFrame(columns=["database", "code", "location"]),
+            sp_data,
+            overrides=ActivityLocationOverrides.load(overrides_path),
+            synthetic_provenance={-11: (parent, 101)},
+        )
+        assert out[-11] == "FR"
+
+    # An unnamed multi-output block: the reader names the parent
+    # ``MFP: <product>⧺<product>`` with each name cut at 25 characters, so the
+    # parent's name has lost the ``{FR}`` its child's full name still carries.
+    _MFP_PARENT = "MFP: Albacore tuna, main produ⧺Fresh albacore tuna, Fish"
+    _MFP_CHILD = "Fresh albacore tuna, Fish by products {FR} (read-only process)"
+
+    @classmethod
+    def _child(cls, name: str, parent_code: str, product_code: str, code: str = "C"):
+        return {
+            **cls._sp_dataset(name, code=code),
+            "type": "readonly_process",
+            "mf_parent_key": ("agribalyse-3.2", parent_code),
+            "exchanges": [
+                {
+                    "type": "production",
+                    "functional": True,
+                    "input": ("agribalyse-3.2", product_code),
+                },
+                {"type": "production", "functional": False, "input": None},
+            ],
+        }
+
+    def _allocated(self, parent_name, child_name, overrides=None):
+        """Locations of the parent, the reader's child and the Allocator's
+        split of one product (split id -11), plus a split of a second
+        product the reader wrote no child for (split id -12)."""
+        sp_data = [
+            self._sp_dataset(parent_name, code="P"),
+            self._child(child_name, parent_code="P", product_code="PR1"),
+        ]
+        fid = ExchangeFrameBuilder.flow_id_for
+        parent, child = fid(("agribalyse-3.2", "P")), fid(("agribalyse-3.2", "C"))
+        product, other = fid(("agribalyse-3.2", "PR1")), fid(("agribalyse-3.2", "PR2"))
+        out = LinkAllPipeline._col_id_to_location(
+            pd.DataFrame(columns=["database", "code", "location"]),
+            sp_data,
+            overrides=overrides,
+            synthetic_provenance={-11: (parent, product), -12: (parent, other)},
+        )
+        return out.get(parent), out.get(child), out.get(-11), out.get(-12)
+
+    def test_a_split_takes_the_location_of_the_readers_child(self):
+        parent, child, split, other = self._allocated(self._MFP_PARENT, self._MFP_CHILD)
+        assert parent is None
+        assert child == split == "FR"
+        assert other is None  # no child for that product: the parent's (none)
+
+    def test_an_override_of_the_parent_reaches_the_child_and_the_split(self, tmp_path):
+        overrides = ActivityLocationOverrides.load(
+            self._write_overrides(
+                tmp_path / "ov.json",
+                [{"database": "agribalyse-3.2", "code": "P", "location": "ES"}],
+            )
+        )
+        parent, child, split, other = self._allocated(
+            self._MFP_PARENT, self._MFP_CHILD, overrides=overrides
+        )
+        assert parent == child == split == other == "ES"
+
+    def test_an_override_of_the_child_wins_for_the_split_too(self, tmp_path):
+        overrides = ActivityLocationOverrides.load(
+            self._write_overrides(
+                tmp_path / "ov.json",
+                [
+                    {"database": "agribalyse-3.2", "code": "P", "location": "ES"},
+                    {"database": "agribalyse-3.2", "code": "C", "location": "IT"},
+                ],
+            )
+        )
+        parent, child, split, other = self._allocated(
+            self._MFP_PARENT, self._MFP_CHILD, overrides=overrides
+        )
+        assert (parent, child, split, other) == ("ES", "IT", "IT", "ES")
+
+    def test_a_child_without_location_takes_its_parents(self):
+        parent, child, split, _ = self._allocated(
+            "olive oil and pomace production FR", "Olive pomace (read-only process)"
+        )
+        assert parent == child == split == "FR"
+
+    def test_a_split_of_a_parent_without_location_has_none(self):
+        sp_data = [self._sp_dataset("tomato and leaves production GLO", code="P")]
+        parent = ExchangeFrameBuilder.flow_id_for(("agribalyse-3.2", "P"))
+        out = LinkAllPipeline._col_id_to_location(
+            pd.DataFrame(columns=["database", "code", "location"]),
+            sp_data,
+            synthetic_provenance={-11: (parent, 101)},
+        )
+        assert parent not in out
+        assert -11 not in out
 
     @staticmethod
     def _write_overrides(path, rows: list[dict]) -> pathlib.Path:  # noqa: F821 - typing-only string

@@ -2,7 +2,7 @@
 
 AGRIBALYSE 4.0 (ADEME, SimaPro export prepared by EVEA) on ecoinvent 3.11 cutoff, scored with the EF v3.1 methods.
 A clone and an ecoinvent 3.11 licence are enough: no file has to be requested from ADEME.
-This page holds what is specific to 4.0. Installation, the command list and the shared concepts are in the [README](README.md); the 3.2 release is described in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md).
+This page holds what is specific to 4.0. Installation, the command list and the shared concepts are in the [import reference](IMPORT.md); the 3.2 release is described in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md).
 
 | | |
 |---|---|
@@ -72,7 +72,7 @@ Known gaps of this release:
 
 ## Parameters
 
-AGRIBALYSE 4.0 has 904 SimaPro parameter names across 15,092 processes, packaging and retail transport included. They are edited with `dds-set-parameter`, see [Changing parameters](README.md#changing-parameters-no-simapro-required) in the README. Process codes are the SimaPro identifiers (`AGRIBALU…`), listed in `registry/4.0/activity_catalog.parquet`. Example: `uv run dds-set-parameter Packaging_Weight 0.03 --product AGRIBALU000000003110412` (stuffed green olives, at supermarket).
+AGRIBALYSE 4.0 has 904 SimaPro parameter names across 15,092 processes, packaging and retail transport included. They are edited with `dds-set-parameter`, see [Changing parameters](IMPORT.md#changing-parameters-no-simapro-required) in the import reference. Process codes are the SimaPro identifiers (`AGRIBALU…`), listed in `registry/4.0/activity_catalog.parquet`. Example: `uv run dds-set-parameter Packaging_Weight 0.03 --product AGRIBALU000000003110412` (stuffed green olives, at supermarket).
 
 For structural edits, re-export from SimaPro to `source/AGB40_WO_EI.CSV` (it then takes precedence over the shipped archive), then `uv run dds-reset`, `dds-link-all`, `dds-backtest`. A new ADEME/EVEA export also needs the deletion artifacts re-derived, see [BOOTSTRAP.md](BOOTSTRAP.md#agribalyse-40-maintainer-side).
 
@@ -108,7 +108,8 @@ uv run dds-build-bw-package        # writes bw_package/4.0/ and parity-checks it
 
 ### 2. Import it from your Activity Browser environment
 
-Run the importer with the Python that has AB or Brightway installed. It writes into your Brightway data directory with your `bw2data`, so nothing here is pinned; both generations work (legacy `bw2data` 3.x as in `activity-browser` 2.11, and `bw2data` 4.x / bw2.5).
+Run the importer with the Python that has AB or Brightway installed. It writes into your Brightway data directory with your `bw2data`, and installs nothing itself; both generations work (legacy `bw2data` 3.x as in `activity-browser` 2.11, and `bw2data` 4.x / bw2.5).
+In a plain virtualenv with legacy `bw2data` 3.x, run `pip install "numpy<2" "pyarrow<26"` first: that `bw2data` needs NumPy 1, and pyarrow 26 needs NumPy 2 without declaring it. With `bw2data` 4.x, `pip install pyarrow` is enough.
 
 ```bash
 conda activate <your-activity-browser-env>
@@ -134,6 +135,7 @@ A `.env` file next to the script with `BW_PROJECT` or `BRIGHTWAY2_DIR` is read t
 ### If something goes wrong
 
 - `no parquet engine is installed`: run `conda install pyarrow` (or `pip install pyarrow`) in the same environment as AB, then retry.
+- `a parquet engine is installed ... but cannot be imported`: the printed import error says why. If it is pyarrow asking for NumPy 2 next to legacy `bw2data` 3.x, install `"pyarrow<26"` in the same environment and retry.
 - `bw2io X cannot run next to bw2data Y`: your environment has bw2data 4 with an old bw2io. Run the printed `pip install -U "bw2io>=0.9.3"` and retry. The importer checks this before opening the project, so nothing is half-written.
 - `project already has database(s)`: add `--overwrite`, or choose another `--project`.
 - Parity fails: the export and the environment disagree. Rebuild `bw_package/4.0/` after `dds-link-all` and import again; do not hand-edit the export.

@@ -8,6 +8,7 @@ import pytest
 
 from transforms import ActivityIdentity, AdaptedRecipe, AdaptedRecipes, SimaProImporter
 from transforms.sp_csv_parser import ParsedSimaProCsv
+from transforms.stable_codes import StableCodeAssigner
 
 EXPORT = (
     b"{SimaPro 9.6.0.1}\r\n\r\n"
@@ -41,7 +42,11 @@ def parses(settings, monkeypatch) -> list[bytes]:
 
         def parse(self):
             seen.append(self.csv_path.read_bytes())
-            return ParsedSimaProCsv(db_name="agb", data=[], parameters=[])
+            # Codes derived as a real parse derives them, so only the stamp
+            # decides whether the parse is reused.
+            return ParsedSimaProCsv(
+                db_name="agb", data=[], parameters=[], code_scheme=StableCodeAssigner.SCHEME
+            )
 
     monkeypatch.setattr("transforms.importer.SimaProCsvParser", _Parser)
     settings.paths.agribalyse_csv_ecoinvent_free_xz.write_bytes(lzma.compress(EXPORT))
@@ -73,7 +78,10 @@ def test_a_cache_written_before_the_stamp_is_parsed_again(settings, parses):
 
     cache = settings.paths.importer_cache_pkl
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(pickle.dumps(ParsedSimaProCsv(db_name="agb", data=[], parameters=[])))
+    parsed = ParsedSimaProCsv(
+        db_name="agb", data=[], parameters=[], code_scheme=StableCodeAssigner.SCHEME
+    )
+    cache.write_bytes(pickle.dumps(parsed))
 
     SimaProImporter(settings=settings).load()
 
