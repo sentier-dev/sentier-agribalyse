@@ -215,6 +215,11 @@ product scores under `dashboard/<version>/backtest/`.
 If `git add -f` stages any of these paths, the guard aborts the commit. Do not
 override it.
 
+The hook protects only a clone where it is activated. CI runs the same script
+over what a pull request adds or changes (`ci.yml`, job `guard`:
+`.githooks/pre-commit --range HEAD^1 HEAD` on the merge commit), so a
+contribution from a fork that never activated it is refused there.
+
 ---
 
 ## 6. Maintainer side: producing the shipped files

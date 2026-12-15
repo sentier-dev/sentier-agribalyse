@@ -8,8 +8,9 @@ elementary-flow list, the stripped Agribalyse archives, code whose file name
 contains ``bw_package``), renames, non-ASCII names, deletions and the first
 commit of a repository, and the content check of the stripped archives: no
 ``Copied from`` or ``Adapted from Ecoinvent`` process block may be left inside
-one. The last class checks ``.gitignore`` around the Agribalyse CSV variants
-and the run folders of both releases.
+one. ``TestRangeMode`` runs the same hook as CI does over a pull request
+(``--range <base> <head>``). The last class checks ``.gitignore`` around the
+Agribalyse CSV variants and the run folders of both releases.
 """
 
 from __future__ import annotations
@@ -571,3 +572,91 @@ class TestGitignore:
         )
 
         assert result.returncode == 1
+
+
+class TestRangeMode:
+    """``--range <base> <head>``: the check CI runs over what a pull request adds
+    or changes, for a fork that never activated the hook. Same patterns, the
+    paths of ``git diff <base>...<head>``, the archives as they are in <head>."""
+
+    @staticmethod
+    def _commit(repo: Path, rel: str, content: bytes | None = None) -> None:
+        _stage(repo, rel, content=content)
+        _git(repo, "commit", "-q", "--no-verify", "-m", f"add {rel}")
+
+    @staticmethod
+    def _run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(HOOK), *args],
+            cwd=repo,
+            env=_ENV,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+
+    def _branch(self, repo: Path) -> str:
+        base = _git(repo, "rev-parse", "HEAD").stdout.strip()
+        _git(repo, "checkout", "-q", "-b", "contribution")
+        return base
+
+    @pytest.mark.parametrize("path", REFUSED)
+    def test_refuses_a_licensed_path_the_change_adds(self, repo: Path, path: str) -> None:
+        base = self._branch(repo)
+        self._commit(repo, "README.md")
+        self._commit(repo, path)
+        result = self._run(repo, "--range", base, "HEAD")
+        assert result.returncode == 1, result.stderr
+        assert path in result.stderr
+        assert "README.md" not in result.stderr
+        assert "Remove them from the change" in result.stderr
+
+    @pytest.mark.parametrize("path", ALLOWED)
+    def test_allows_a_change_without_licensed_data(self, repo: Path, path: str) -> None:
+        base = self._branch(repo)
+        self._commit(repo, path)
+        result = self._run(repo, "--range", base, "HEAD")
+        assert result.returncode == 0, result.stderr
+
+    def test_reads_the_range_not_the_index(self, repo: Path) -> None:
+        """A licensed file staged but not committed is not part of the change."""
+        base = self._branch(repo)
+        self._commit(repo, "README.md")
+        _stage(repo, "cache/linked_cache.pkl")
+        assert self._run(repo, "--range", base, "HEAD").returncode == 0
+        assert _run_hook(repo).returncode == 1
+
+    def test_a_file_the_base_already_has_is_not_the_change(self, repo: Path) -> None:
+        self._commit(repo, "bw_package/inventory/datapackage.json")
+        base = self._branch(repo)
+        self._commit(repo, "README.md")
+        assert self._run(repo, "--range", base, "HEAD").returncode == 0
+
+    def test_allows_a_change_that_deletes_a_licensed_file(self, repo: Path) -> None:
+        self._commit(repo, "bw_package/inventory/datapackage.json")
+        base = self._branch(repo)
+        _git(repo, "rm", "-q", "bw_package/inventory/datapackage.json")
+        _git(repo, "commit", "-q", "--no-verify", "-m", "remove it")
+        assert self._run(repo, "--range", base, "HEAD").returncode == 0
+
+    @pytest.mark.parametrize("archive", ARCHIVES)
+    def test_reads_the_archive_as_it_is_in_head(self, repo: Path, archive: str) -> None:
+        base = self._branch(repo)
+        copied = _archive("Steel {RER}| production | Cut-off, S - Copied from Ecoinvent U")
+        self._commit(repo, archive, content=copied)
+        # The index and the working tree hold the clean archive: only <head> has the block.
+        _stage(repo, archive, content=CLEAN_ARCHIVE)
+        result = self._run(repo, "--range", base, "HEAD")
+        assert result.returncode == 1, result.stderr
+        assert archive in result.stderr
+        self._commit(repo, archive, content=CLEAN_ARCHIVE)
+        assert self._run(repo, "--range", base, "HEAD").returncode == 0
+
+    @pytest.mark.parametrize("args", [["--range"], ["--range", "HEAD"], ["x"], ["a", "b", "c"]])
+    def test_refuses_other_arguments(self, repo: Path, args: list[str]) -> None:
+        assert self._run(repo, *args).returncode == 2
+
+    def test_ci_runs_it_on_every_pull_request(self) -> None:
+        workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        assert "bash .githooks/pre-commit --range HEAD^1 HEAD" in workflow
+        assert "fetch-depth: 2" in workflow
