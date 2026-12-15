@@ -433,6 +433,14 @@ def test_verify_passes_a_rounding_residue_against_an_exact_zero(monkeypatch, tmp
     assert "Parity OK" in capsys.readouterr().out
 
 
+def test_the_zero_floor_is_the_exports_own():
+    """The importer runs standalone, so it holds a copy of the export check's
+    floor instead of importing it; this keeps the two from drifting apart."""
+    from bw_export.parity_verifier import ParityVerifier
+
+    assert ParityVerifier().zero_floor == imp._ZERO_FLOOR
+
+
 # --------------------------------------------------------------------------- #
 # 4.0 defaults + the bw2data-4-next-to-old-bw2io guard (same logic as
 # sentier-brightway's preflight): bw2data 4 imports bw2io while opening a
