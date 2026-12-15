@@ -18,6 +18,7 @@ from uuid import uuid4
 
 import pytest
 
+from core.logging import Logging
 from transforms import sp_csv_parser
 from transforms.sp_csv_parser import SimaProCsvParser
 from transforms.stable_codes import StableCodeAssigner
@@ -286,6 +287,33 @@ class TestEdgeCases:
         assert len(set(codes)) == 4
         assert stats["told_apart_by_order"] == 1  # the processes; each product hangs on its own
         assert bw_data == _assigned(twins)
+
+    @staticmethod
+    def _warnings(monkeypatch, blocks: list[Process]) -> list[tuple[str, dict]]:
+        recorded: list[tuple[str, dict]] = []
+
+        class _Recorder:
+            def info(self, event, **kw):
+                pass
+
+            def warning(self, event, **kw):
+                recorded.append((event, kw))
+
+        monkeypatch.setattr(Logging, "get", classmethod(lambda cls, name=None: _Recorder()))
+        reader = _Reader(blocks)
+        StableCodeAssigner().apply(reader, reader.to_brightway())
+        return recorded
+
+    def test_codes_told_apart_by_order_are_reported(self, monkeypatch):
+        """The one case where a code depends on the order in the file: a warning names it."""
+        twins = [Process(None, "Twin", ["Same product"]), Process(None, "Twin", ["Same product"])]
+        warnings = self._warnings(monkeypatch, twins)
+        assert [event for event, _ in warnings] == ["csv.codes.told_apart_by_order"]
+        assert warnings[0][1]["count"] == 1
+        assert warnings[0][1]["identities"] == ["process / Twin / Same product / kg"]
+
+    def test_no_warning_when_every_code_is_derived_from_content_alone(self, monkeypatch):
+        assert self._warnings(monkeypatch, _blocks()) == []
 
     def test_a_product_without_its_reference_process_is_named(self):
         reader = _Reader([Process(None, "Fertiliser", ["Fertiliser"])])

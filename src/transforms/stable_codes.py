@@ -140,6 +140,18 @@ class StableCodeAssigner:
             )
         stats["allocated_processes"] = len(children)
         stats["told_apart_by_order"] = sum(n - 1 for n in seen.values())
+        if stats["told_apart_by_order"]:
+            # The one case where a code still depends on the order of the
+            # blocks in the file: say so, so a file that triggers it does not
+            # pass silently.
+            self._log.warning(
+                "csv.codes.told_apart_by_order",
+                count=stats["told_apart_by_order"],
+                identities=sorted(" / ".join(k) for k, n in seen.items() if n > 1)[:5],
+                detail="nodes of one kind share their whole derivation; their codes "
+                "follow the order of the blocks in the file",
+            )
+
         for ds in (*processes, *products):
             self._rewrite(ds, codes)
         self._check_unique((*processes, *products))
