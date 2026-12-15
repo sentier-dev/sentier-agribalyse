@@ -196,7 +196,17 @@ class CharacterizationAuditor:
 
     @staticmethod
     def _is_headline_climate(method: tuple[str, ...]) -> bool:
-        """A method with a key part that is exactly "climate change"."""
+        """A method with a key part that is exactly "climate change".
+
+        That is the headline climate indicator (EF 3.1: GWP100). Its three
+        sub-indicators ("climate change: biogenic", "climate change: fossil",
+        "climate change: land use and land use change") do not match and keep the
+        counts only, so on the EF 3.1 registry one method of the four climate entries
+        is audited and the receipt reads ``climate_methods_audited: 1``. Each
+        sub-indicator characterises the gases of one origin only, so the core-gas rule
+        (a non-zero factor on every emitted CO2, CH4 and N2O flow) would fail it by
+        design.
+        """
         return any(str(part).strip().casefold() == "climate change" for part in method)
 
     @staticmethod
