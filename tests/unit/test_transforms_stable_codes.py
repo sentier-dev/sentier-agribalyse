@@ -287,6 +287,15 @@ class TestEdgeCases:
         assert stats["told_apart_by_order"] == 1  # the processes; each product hangs on its own
         assert bw_data == _assigned(twins)
 
+    def test_a_product_without_its_reference_process_is_named(self):
+        reader = _Reader([Process(None, "Fertiliser", ["Fertiliser"])])
+        bw_data = reader.to_brightway()
+        del bw_data["products"][0]["reference process"]
+        with pytest.raises(
+            ValueError, match=r"product 'Fertiliser' .* names no 'reference process'"
+        ):
+            StableCodeAssigner().apply(reader, bw_data)
+
     def test_a_product_named_twice_on_one_process(self):
         bw_data = _assigned([Process("REAL1", "Twice", ["Same", "Same"])])
         assert len({ds["code"] for ds in bw_data["products"]}) == 2
