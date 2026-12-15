@@ -718,7 +718,12 @@ def _make_synthese_parquet(target: Path, data_rows: list[list[str]]) -> None:
     columns (passed through ``pd.to_numeric`` in ``_load_ademe_reference``).
     """
     cols = [str(i) for i in range(32)]
-    headers = [["meta"] * 32, ["header2"] * 32, ["header3"] * 32]
+    # Rows 1-2 name the 19 indicators (columns 13-31) and their units, as the
+    # loader checks: climate change first, its three parts last, per kg.
+    names = ["header2"] * 13 + ["Changement climatique"] + ["indicateur"] * 15
+    names += [f"Changement climatique - {part}" for part in ("biog", "foss", "sols")]
+    units = ["header3"] * 13 + ["unité/kg de produit"] * 19
+    headers = [["meta"] * 32, names, units]
     rows = headers + [r + [""] * (32 - len(r)) for r in data_rows]
     df = pd.DataFrame(rows, columns=cols).astype("string")
     target.parent.mkdir(parents=True, exist_ok=True)
