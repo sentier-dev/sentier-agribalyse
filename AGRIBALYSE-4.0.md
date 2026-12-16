@@ -67,8 +67,8 @@ Water use, the toxicity indicators, ozone depletion, acidification and mineral r
 
 Known gaps of this release:
 
-- Nine adapted datasets are not rebuilt (`not_rebuilt` in `source/agribalyse-4.0-adapted-processes.json`): three background datasets of the maple syrup inventories, polylactide granulate and scrap steel to inert landfill (ecoinvent 3.11 no longer has their source), the French dairy wastewater treatment, a trellis system, a mustard proxy and small-fish canning. Their consumers are listed in `unlinked/4.0/technosphere_unlinked.json` after a run (about 70 inputs out of 180,000).
-- Canned mussels and canned salmon are about 25 to 30 % above the reference on climate change; coconut and persimmon about 5 to 7 % below. Not explained yet.
+- Eight adapted datasets are not rebuilt (`not_rebuilt` in `source/agribalyse-4.0-adapted-processes.json`): three background datasets of the maple syrup inventories, polylactide granulate and scrap steel to inert landfill (ecoinvent 3.11 no longer has their source), the French dairy wastewater treatment, a trellis system and a mustard proxy. Their consumers are listed in `unlinked/4.0/technosphere_unlinked.json` after a run (about 70 inputs out of 180,000).
+- Coconut and persimmon are about 5 to 7 % below the reference on climate change. Not explained yet.
 - Datasets held by ADEME as aggregated inventories are rebuilt as unit processes in your ecoinvent, from ADEME's description of what was changed.
 
 ## Parameters

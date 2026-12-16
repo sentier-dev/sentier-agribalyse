@@ -1,6 +1,6 @@
 {
  "name": "agribalyse-4.0-adapted-aggregated-datasets",
- "description": "The 'Adapted from Ecoinvent' datasets that AGRIBALYSE 4.0 holds as aggregated inventories (Type: System). An aggregated block has no inputs to compare with ecoinvent, so each entry states ADEME's adaptation, as ADEME describes it in the export, in terms of the inputs of the ecoinvent activity it starts from: 'source' is that activity, 'repoint' draws every input of a reference product from another ecoinvent activity, 'remove' drops the inputs of a reference product, 'remove_flows' drops an elementary flow, 'set' gives an input ADEME's amount. No ecoinvent amount is written here. dds-derive-adaptations expands the entries against the ecoinvent snapshot into source/agribalyse-3.2-adapted-processes.json. 'note' is ADEME's statement and, where it applies, what the rebuilt dataset does not reproduce.",
+ "description": "The 'Adapted from Ecoinvent' datasets that AGRIBALYSE 4.0 holds as aggregated inventories (Type: System). The last entry is a unit process whose lines cannot be paired. An aggregated block has no inputs to compare with ecoinvent, so each entry states ADEME's adaptation, as ADEME describes it in the export, in terms of the inputs of the ecoinvent activity it starts from: 'source' is that activity, 'repoint' draws every input of a reference product from another ecoinvent activity, 'remove' drops the inputs of a reference product, 'remove_flows' drops an elementary flow, 'set' gives an input ADEME's amount. No ecoinvent amount is written here. dds-derive-adaptations expands the entries against the ecoinvent snapshot into source/agribalyse-4.0-adapted-processes.json. 'note' is ADEME's statement and, where it applies, what the rebuilt dataset does not reproduce.",
  "entries": [
   {
    "identifier": "AGRIBALU000009084601123",
@@ -414,6 +414,35 @@
     }
    ],
    "note": "PACK AGB project (2023): losses have been removed (they are counted at the packaging step): one cubic metre of sawn board per cubic metre of dried board."
+  },
+  {
+   "identifier": "AGRIBALU000000003119131",
+   "name": "Fish canning, small fish, no pack {RoW}| fish canning, small fish | Cut-off, U - Adapted from Ecoinvent U",
+   "source": {
+    "name": "fish canning, small fish",
+    "location": "RoW"
+   },
+   "repoint": [
+    {
+     "reference_product": "vegetable oil, refined",
+     "to": {
+      "name": "market for tap water",
+      "location": "RoW"
+     }
+    }
+   ],
+   "remove": [
+    {
+     "reference_product": "tin plated chromium steel sheet, 2 mm"
+    },
+    {
+     "reference_product": "metal working, average for chromium steel product manufacturing"
+    },
+    {
+     "reference_product": "waste tin sheet"
+    }
+   ],
+   "note": "A unit process, described here because its lines cannot be paired one by one with ecoinvent's. ADEME replaces the oil with tap water and takes out the tin sheet, its metal working and the waste tin: AGRIBALYSE counts the can with the packaging."
   }
  ]
 }
