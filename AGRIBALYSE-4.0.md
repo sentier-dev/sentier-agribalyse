@@ -74,7 +74,7 @@ Known gaps of this release:
 
 AGRIBALYSE 4.0 has 904 SimaPro parameter names across 15,092 processes, packaging and retail transport included. They are edited with `dds-set-parameter`, see [Changing parameters](IMPORT.md#changing-parameters-no-simapro-required) in the import reference. Process codes are the SimaPro identifiers (`AGRIBALU…`), listed in `registry/4.0/activity_catalog.parquet`. Example: `uv run dds-set-parameter Packaging_Weight 0.03 --product AGRIBALU000000003110412` (stuffed green olives, at supermarket).
 
-For structural edits, re-export from SimaPro to `source/AGB40_WO_EI.CSV` (it then takes precedence over the shipped archive), then `uv run dds-reset`, `dds-link-all`, `dds-backtest`. A new ADEME/EVEA export also needs the deletion artifacts re-derived, see [BOOTSTRAP.md](BOOTSTRAP.md#agribalyse-40-maintainer-side).
+For structural edits, re-export from SimaPro to `source/AGB40_WO_EI.CSV` (it then takes precedence over the shipped archive; `dds-link-all --csv ecoinvent-free` reads the archive although it is there), then `uv run dds-link-all`, `dds-backtest`. The CSV parse cache records a hash of the file it was parsed from, so the new export is parsed again. A new ADEME/EVEA export also needs the deletion artifacts re-derived, see [BOOTSTRAP.md](BOOTSTRAP.md#agribalyse-40-maintainer-side).
 
 ## Use AGRIBALYSE 4.0 in Activity Browser
 
