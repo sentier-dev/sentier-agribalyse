@@ -1,25 +1,29 @@
 # AGRIBALYSE 4.0: import and build
 
-ADEME released AGRIBALYSE 4.0 on 2 December 2026. It is built on ecoinvent 3.11. The import reads it since 3 December: ADEME's export of the inventory ships in the repository without the ecoinvent datasets it carried, so a clone and an ecoinvent 3.11 licence are enough. No run of 4.0 is recorded here yet. When one is, the climate check asks what it asks of 3.2: whether at least 99% of comparable foods fall within 5% of ADEME’s published result.
+ADEME released AGRIBALYSE 4.0 on 2 December 2026. It is built on ecoinvent 3.11. The import has read it since 3 December: ADEME's export of the inventory ships in the repository without the ecoinvent datasets it carried, so a clone and an ecoinvent 3.11 licence are enough. On 3 December we ran the import on two source files: the one in the repository, and ADEME's full export, which is licensed. The climate check asks whether at least 99% of the foods fall within 5% of ADEME’s published result.
+
+<!-- source comparison 4.0 -->
 
 | AGRIBALYSE 4.0 input | Foods within 5% of ADEME | Outside tolerance | 99% target |
 |---|---|---:|---|
-| Distributable source | Not run yet | – | – |
-| Full licensed source | Not run yet | – | – |
+| Distributable source | 2,423 of 2,452 (98.82%) | 29 | Missed |
+| Full licensed source | 2,427 of 2,452 (98.98%) | 25 | Missed |
 
-ADEME's public release holds the results by food and by farm product, the metadata, the data quality matrix and the reports, among them the report of what changed since 3.2; it holds no inventory. Its results by food are in the repository: 2,452 foods with the 16 indicators of the EF method and three parts of climate change, and no single score. They are the values the climate check compares with. [See the release](https://doi.org/10.57745/8DDAKF) · [Search its foods](browse.md).
+The 99% target needs 2,428 of the 2,452 foods. Both builds ran on 3 December 2026, on revision `90d5b39` and the ecoinvent 3.11 cut-off release. Their characterisation factors of EF 3.1 came from ecoinvent's published mapping of EF 3.1 to ecoinvent 3.11, as in the run below, [EF v3.1_mapped_3.11.csv](https://github.com/ecoinvent/lcia/blob/60e188cb948944cd8466cd4dfdf2757a9d4df8b5/3.11/methods_mapped/EF%20v3.1_mapped_3.11.csv) (CC BY-NC 4.0), not from the methods workbook that `dds-bootstrap-ecoinvent` downloads with a licence. The two were not compared for 3.11.
 
-The import and build of the previous release are on [AGRIBALYSE 3.2](build-3.2.md).
+<!-- end source comparison 4.0 -->
+
+ADEME's public release holds the results by food and by farm product, the metadata, the data quality matrix and the reports, among them the report of what changed in 4.0; it holds no inventory. Its results by food are in the repository: 2,452 foods with the 16 indicators of the EF method and three parts of climate change, and no single score. They are the values the climate check compares with. [See the release](https://doi.org/10.57745/8DDAKF) · [Search its foods](browse.md).
 
 The repository holds `source/AGB40_ecoinvent_free.CSV.xz`: ADEME's SimaPro export of 20 October 2026, prepared by EVEA, with EVEA's corrections of November applied, and without the 3,054 of its 22,172 processes that copy or adapt an ecoinvent dataset. The import rebuilds the adapted ones from your own ecoinvent 3.11 and from recipes that hold only ADEME's changes, never an ecoinvent amount; nine have no recipe yet.
 
-The replay below follows that export through the one stage that needs no licence. The five others run on a licensed machine; none has been recorded here for 4.0 yet.
+The replay below is the build of 16 December 2026: all six stages, on a licensed machine and from an empty cache, at revision `a1b4a7d` of this repository. It uses the distributable source. “Compare results” below shows every food beside ADEME's result, and [Known points](known-points.md) explains the differences whose cause we found.
 
-<!-- generated: last-run 4.0 -->
+<!-- generated: last-run -->
 
-## Download and reproduce the inventories
+## Reproduce the inventories
 
-Nothing of 4.0 to download here yet. Once a build has run, and as far as ADEME's terms allow, the rebuild kit, the patched foreground exchanges and ADEME's and the rebuilt results side by side are offered here, as they are for [3.2](build-3.2.md#download-and-reproduce-the-inventories).
+This site offers no files of a build. The files a run writes stay on the licensed machine it ran on, because they are joined with ecoinvent there. Run the import yourself as described below.
 
 ADEME's results by food are in the repository: `source/AGRIBALYSE4.0_reference_synthese_raw.parquet`, the sheet “Synthese 4.0” of ADEME's food workbook, every cell as published. Source: ADEME, AGRIBALYSE 4.0, last updated 2 December 2026, [Licence Ouverte / Etalab Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence).
 
@@ -34,7 +38,7 @@ The [source register](sources.md) identifies the public inputs.
 | The list of elementary flows | `dds-fetch-harmonised-flows` downloads it once (Brightway Flows, under the ODbL). |
 | ecoinvent 3.11 | Your own licence. `dds-bootstrap-ecoinvent` downloads it with your login, once. The repository holds no ecoinvent data, and a guard refuses to commit any. |
 | The EF 3.1 methods | Read by the import from their published sources. |
-| The import | This repository: the code, the curated mappings and the tests. It reads both releases; 4.0 is the default. |
+| The import | This repository: the code, the curated mappings and the tests. 4.0 is the release it reads by default. |
 
 ## Import and build it yourself
 

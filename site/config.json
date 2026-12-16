@@ -7,11 +7,6 @@
       "name": "AGRIBALYSE 4.0",
       "background": "ecoinvent 3.11",
       "date": "2026-12-02"
-    },
-    {
-      "id": "3.2",
-      "name": "AGRIBALYSE 3.2",
-      "background": "ecoinvent 3.9.1"
     }
   ],
   "older_numbering_until": 0,
@@ -86,7 +81,7 @@
       "title": "Sources",
       "source": "site/sources.md",
       "page": "sources.html",
-      "description": "Find the original releases, reports and contributions used to review AGRIBALYSE."
+      "description": "Find the release, reports and contributions used to review AGRIBALYSE 4.0."
     },
     {
       "title": "Cases",
@@ -116,13 +111,7 @@
       "title": "Import and build",
       "source": "site/build.md",
       "page": "build.html",
-      "description": "AGRIBALYSE 4.0, released by ADEME on 2 December 2026: what the public release holds, and where its build stands."
-    },
-    {
-      "title": "AGRIBALYSE 3.2: import and build",
-      "source": "site/build-3.2.md",
-      "page": "build-3.2.html",
-      "description": "Follow the six stages of a licensed local build of AGRIBALYSE 3.2 on ecoinvent 3.9.1, from ADEME’s export to the stripped scoring package."
+      "description": "Import AGRIBALYSE 4.0 on your own ecoinvent 3.11 and follow the last licensed build stage by stage."
     },
     {
       "title": "Contribute",
@@ -170,7 +159,7 @@
       "title": "Build runs",
       "source": "site/runs.md",
       "page": "runs.html",
-      "description": "The licensed local import and the automated checks that accompany it."
+      "description": "The licensed builds of AGRIBALYSE 4.0 and the automated checks that accompany them."
     },
     {
       "title": "AGRIBALYSE catalogue",
@@ -179,10 +168,10 @@
       "description": "Search foods in French or English, elementary flows and parameter names."
     },
     {
-      "title": "Earlier reports and release notes",
-      "source": "site/earlier-reports.md",
-      "page": "earlier-reports.html",
-      "description": "Original sources for published corrections, software reports and methodological questions."
+      "title": "Known points in 4.0",
+      "source": "site/known-points.md",
+      "page": "known-points.html",
+      "description": "What ADEME corrected in AGRIBALYSE 4.0, where the rebuild differs from ADEME's results, and the cause where it is known."
     }
   ],
   "assessments": {},
@@ -196,7 +185,10 @@
     "contributions/index.html": "contributions.html",
     "releases/index.html": "findings.html",
     "feedback/index.html": "feedback.html",
-    "about/index.html": "about/data.html"
+    "about/index.html": "about/data.html",
+    "build-3.2.html": "build.html",
+    "releases/3.2.html": "releases/4.0.html",
+    "earlier-reports.html": "known-points.html"
   },
   "run": {
     "name": "Import run",
@@ -206,21 +198,21 @@
   "build_navigation": {
     "parent": "build.html",
     "labels": {
-      "build.html": "AGRIBALYSE 4.0",
-      "build-3.2.html": "AGRIBALYSE 3.2"
+      "build.html": "AGRIBALYSE 4.0"
     },
     "comparison": "Comparison",
     "pages": {
+      "known-points.html": "Known points",
       "mapping.html": "Mapping",
       "about/checks.html": "Quality",
       "runs.html": "Runs"
     },
     "on_home": false,
     "order": [
-      "build-3.2.html",
+      "before-after.html",
+      "known-points.html",
       "mapping.html",
       "about/checks.html",
-      "before-after.html",
       "runs.html"
     ]
   },
@@ -248,35 +240,33 @@
   ],
   "case_review": true,
   "comparison_page": {
-    "intro": "Compare ADEME’s published food results with AGRIBALYSE 3.2 rebuilt from the distributable export on ecoinvent 3.9.1.",
-    "run_url": "runs.html",
+    "intro": "Compare ADEME’s published food results with AGRIBALYSE 4.0 rebuilt from the distributable export on ecoinvent 3.11.",
+    "run_url": "build.html#the-last-run",
     "sources_url": "sources.html",
     "headline_indicator": "climate",
-    "reference_url": "browse.html?release=3.2&kind=results",
+    "reference_url": "browse.html?kind=results",
     "reference_label": "ADEME’s results by food",
     "public_scores": {
-      "file": "food-scores.json",
-      "sha256": "36790bbadc25b30838158dc1284a9464915151ffc9e5caf1d5dc14b470ac1b9b",
-      "chain_sha256": "ebb46e9c682dcf3ef0f22e4acf05cd9750183e1d7ee329a5fc08cb1f4d52a29c",
-      "note": "site/water-use.md"
-    },
-    "scores_download_url": "https://github.com/mklarmann/sentier-agribalyse/releases/download/agribalyse-3.2-review-2026-11-19/food-comparison.csv"
+      "file": "food-scores-4.0.json",
+      "sha256": "aff0275cfdeca8729cfcb6c582708d6d0f1fa6d598e8b27aff8e9cd94a693027",
+      "chain_sha256": "a7dd9cc7787cffad49c9c274a307e69505f26f5846965186652600768c0a7cd9",
+      "note": "site/comparison.md"
+    }
   },
   "nav_parents": {
     "contributions.html": "cases.html",
-    "earlier-reports.html": "sources.html",
     "findings.html": "cases.html",
     "feedback.html": "cases.html",
     "about/terms.html": "sources.html",
     "about/data.html": "sources.html",
     "housekeeping.html": "take-part.html",
     "application.html": "take-part.html",
-    "existing-work.html": "take-part.html"
+    "existing-work.html": "take-part.html",
+    "known-points.html": "build.html"
   },
   "section_navigation": {
     "sources.html": {
       "sources.html": "Source register",
-      "earlier-reports.html": "Earlier reports",
       "about/terms.html": "Access and terms",
       "about/data.html": "Public records"
     },
@@ -293,5 +283,5 @@
       "housekeeping.html": "Maintainer checks"
     }
   },
-  "finding_submission_url": "https://github.com/sentier-dev/sentier-agribalyse/issues/new?title=%5BFinding%5D+&body=%23%23%23+What+kind+of+finding+is+it%3F%0AQuestion%0A%0A%23%23%23+ADEME+release+it+was+observed+in%0A4.0%0A%0A%23%23%23+What+else+it+concerns%0A%5BFood+or+process+code%2C+flow+or+parameter%5D%0A%0A%23%23%23+What+the+data+says%0A%5BWhat+you+noticed%2C+with+units+where+relevant%5D%0A%0A%23%23%23+How+you+measured+it%0A%5BFile%2C+field+and+steps+another+person+can+follow%5D"
+  "finding_submission_url": "https://github.com/sentier-dev/sentier-agribalyse/issues/new?title=%5BFinding%5D+&body=%23%23%23+What+kind+of+finding+is+it%3F%0AQuestion%0A%0A%23%23%23+AGRIBALYSE+release+it+was+observed+in%0A4.0%0A%0A%23%23%23+What+else+it+concerns%0A%5BFood+or+process+code%2C+flow+or+parameter%5D%0A%0A%23%23%23+What+the+data+says%0A%5BWhat+you+noticed%2C+with+units+where+relevant%5D%0A%0A%23%23%23+How+you+measured+it%0A%5BFile%2C+field+and+steps+another+person+can+follow%5D"
 }

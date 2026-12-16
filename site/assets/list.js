@@ -142,18 +142,18 @@
     var id = "F" + r[0], status = index.statuses[r[6]], stage;
     var releases = r[5].map(function (i) { return index.releases[i][1]; }).join(", ");
     if (r[7] === "") {
-      stage = '<div class="record-stage off"><span class="stage-label">' + esc(status[1]) + '</span><span class="stage-sub">' +
+      stage = '<div class="record-status off"><span class="status-label">' + esc(status[1]) + '</span><span class="status-sub">' +
         '<span class="off-mark ' + esc(status[0]) + '" aria-hidden="true"></span><span class="tag">off the path</span></span></div>';
     } else {
       var cells = r[7].split("").map(function (c) { return SEGMENT[c] ? '<i class="' + SEGMENT[c] + '"></i>' : "<i></i>"; }).join("");
       var tags = (r[8] >= 0 ? '<span class="tag">' + esc(index.outcomes[r[8]]) + "</span>" : "") +
         r[9].map(function (p) { return '<span class="tag">patch ' + esc(p) + "</span>"; }).join("");
-      stage = '<div class="record-stage' + (status[0] === "filed" ? " help" : "") + '"><span class="stage-label">' + esc(status[1]) +
-        '</span><span class="stage-sub"><span class="meter" aria-hidden="true">' + cells + "</span>" + tags + "</span></div>";
+      stage = '<div class="record-status' + (status[0] === "filed" ? " help" : "") + '"><span class="status-label">' + esc(status[1]) +
+        '</span><span class="status-sub"><span class="meter" aria-hidden="true">' + cells + "</span>" + tags + "</span></div>";
     }
     var link = /^https:\/\//.test(r[11]) ? '<a class="ext" href="' + esc(r[11]) + '">' + esc(r[10]) + "</a>" : "";
     var said = r[12] < 0 ? "" : '<span class="comments">' + (r[12] === 0 ? "no comments yet" : fmt(r[12]) + (r[12] === 1 ? " comment" : " comments")) + "</span>";
-    return '<li class="record" data-stage="' + esc(status[0]) + '"><span class="record-id">' + id + "</span>" +
+    return '<li class="record" data-status="' + esc(status[0]) + '"><span class="record-id">' + id + "</span>" +
       '<div class="record-main"><a class="record-title" href="' + esc(base) + "findings/" + id + '.html" dir="auto">' + esc(r[1]) + "</a>" +
       '<p class="record-meta"><span class="meta-what">' + esc(r[2]) + "</span>" +
       (releases ? '\u00a0· <span class="meta-release">' + esc(releases) + "</span>" : "") + "</p></div>" + stage +
@@ -190,7 +190,7 @@
     if (domRows) {
       var words = tokens(), found = 0;
       domRows.forEach(function (el, i) {
-        var ok = (!state.status.length || state.status.indexOf(el.dataset.stage) >= 0) &&
+        var ok = (!state.status.length || state.status.indexOf(el.dataset.status) >= 0) &&
           words.every(function (w) { return domText[i].indexOf(w) >= 0; });
         if (ok) found += 1;
         var hide = !ok || found > limit;

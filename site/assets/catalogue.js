@@ -8,11 +8,10 @@
   const more = document.querySelector("#catalogue-more");
   const here = document.currentScript.src;
   // Each release names its files, the newest first. The names of the flows and parameters come
-  // from ADEME's export of each release in the repository. The foods of 3.2 are in its
-  // catalogue; those of 4.0 are in its reference, which 4.0 then cannot do without.
+  // from ADEME's export in the repository. The foods of 4.0 are in its reference, which 4.0 then
+  // cannot do without.
   const releases = {
-    "4.0": { catalogue: new URL("agribalyse-catalogue-4.0.json", here), reference: new URL("ademe-reference-4.0.json", here), foodsInReference: true, inventory: true },
-    "3.2": { catalogue: new URL("agribalyse-catalogue.json", here), reference: new URL("ademe-reference.json", here), inventory: true }
+    "4.0": { catalogue: new URL("agribalyse-catalogue-4.0.json", here), reference: new URL("ademe-reference-4.0.json", here), foodsInReference: true, inventory: true }
   };
   const settings = {
     foods: { example: "e.g. lentil, yaourt or 26232", singular: "food", plural: "foods" },

@@ -13,19 +13,19 @@ def second_measurement_list(site, up="", limit=5):
         key=lambda f: (f["waiting_since"] or "9999", f["id"]),
     )
     return findings.rows(
-        site, waiting, up, limit=limit, more=f"{up}findings.html?sort=waiting#stage-filed",
-        empty="No finding is awaiting verification.",
+        site, waiting, up, limit=limit, more=status.stage_url(site, "filed", up, "?sort=waiting"),
+        empty="No finding is awaiting verification.", cases=bool(site.config.get("case_review")),
     )
 
 
 def ways(site, up=""):
     """The three ways to take part."""
-    p = esc(site.provider)
+    d = esc(site.dataset)
     report = site.finding_submission()
     return (
         '<div class="ways">'
         f'<div class="card"><h3>Verify a finding</h3><p>Choose an open finding, check it on '
-        f"{p}'s files and write in its discussion what you got. A different result is as useful as the same one.</p>"
+        f"the {d} files and write in its discussion what you got. A different result is as useful as the same one.</p>"
         f'<a class="arrow" href="{up}take-part.html">How to take part</a></div>'
         '<div class="card"><h3>Report a finding</h3><p>Say which dataset and which release, what you found and how. '
         f'Reporting needs a free GitHub account.</p>{ext(report, "Report a finding")}</div>'
@@ -52,16 +52,19 @@ def overview(site):
         browse = (f'<a class="button primary" href="{esc(site.finding_submission())}">Report a finding</a> '
                   '<a class="button" href="cases.html">Browse cases</a>')
         compare_link = ""
-    heading = esc(intro.get("heading", f"Feedback on {site.provider}'s inventory data, from the people who use it"))
+    heading = esc(intro.get("heading", f"Feedback on the {site.dataset} inventory data, from the people who use it"))
     lead = esc(intro.get("lead",
         f"Users of the {site.dataset} life-cycle inventory database record here what they find in the data, "
-        f"check each other's measurements and report the findings to {site.provider}. "
-        f"The aim is a better database for everyone. {site.provider} decides what it changes."))
+        f"verify each other's findings and report them to {site.provider_full}. "
+        f"{site.provider} decides what it changes."))
     opening = (
         f'<section class="wrap hero"><p class="eyebrow">{d} life-cycle inventory database</p>'
         f'<h1>{heading}</h1><p class="lead">{lead}</p>'
         f'<div class="actions">{browse}{compare_link}</div>'
-        f"{shell.lookup(site)}</section>"
+        f"{shell.lookup(site)}"
+        # The office's position sits under the lookup, so that the button and the field keep their place.
+        + (f'<p class="note position">{esc(site.position)}</p>' if site.position else "")
+        + "</section>"
     )
     navigation = dict(site.config.get("nav", []))
     workflow = "".join(
@@ -87,7 +90,7 @@ def overview(site):
         '<section class="wrap section" aria-labelledby="part"><div class="section-head"><h2 id="part">Take part</h2></div>'
         + ways(site)
         + (f'<p class="aside">For those who need a change now, the <a href="{site.patched_page}">patched copy</a> '
-           f"applies community patches to a copy of {p}'s files. A community patch is not {p}'s correction.</p>"
+           f"applies community patches to a copy of the {d} files. A community patch is not {p}'s correction.</p>"
            if site.patched_page else "")
         + "</section>"
     )

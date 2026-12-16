@@ -10,7 +10,7 @@ This public Sentier project combines the existing AGRIBALYSE adapter with a cent
 
 ## Start with the existing adapter
 
-The adapter imports ADEME's SimaPro CSV, links through a tiered MappingRegistry, registers the 19 headline EF 3.1 methods, backtests against ADEME's published results of each release and exports a parity-checked Brightway package. Every command takes `--agribalyse-version 3.2` or `4.0`; the two releases never share a run folder. The detailed commands, prerequisites, solver setup, parameter tools and architecture are in [the import and application reference](IMPORT.md); what is specific to one release is in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md) and [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md).
+The adapter imports ADEME's SimaPro CSV, links through a tiered MappingRegistry, registers the 19 headline EF 3.1 methods, backtests against ADEME's published results of the same release and exports a parity-checked Brightway package. Every command takes `--agribalyse-version 3.2` or `4.0`; the two releases never share a run folder. The detailed commands, prerequisites, solver setup, parameter tools and architecture are in [the import and application reference](IMPORT.md); what is specific to one release is in [AGRIBALYSE-3.2.md](AGRIBALYSE-3.2.md) and [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md).
 
 ```sh
 git clone https://github.com/sentier-dev/sentier-agribalyse.git
@@ -46,7 +46,7 @@ Reuse the existing MappingRegistry, parameter overrides, dangling-edge auditor, 
 ```sh
 python3 scripts/community.py check
 python3 scripts/shared_files.py check
-uv run --no-project --python 3.12 --with markdown==3.7 python -m unittest discover -s community/tests
+uv run --no-project --python 3.12 --with markdown==3.7 --with 'sentier-diagnostics @ git+https://github.com/sentier-dev/sentier-diagnostics@4fa50c94cd364abf40503cbc43b6656609d2375a' --with 'sentier-quality @ git+https://github.com/sentier-dev/sentier-quality@bd09e615c793a9c3232761d618f8888be548931e' python -m unittest discover -s community/tests
 python3 scripts/build_checks.py path/to/build-audit.json
 uv run pytest -q
 ```
