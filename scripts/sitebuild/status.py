@@ -15,16 +15,16 @@ import community
 
 from .text import day, esc, thousands
 
-# (evidence key, name of the step, what happens). {p} is the provider's name, {a_p} the name
-# with its article ("A ..." or "An ...").
+# (evidence key, name of the step, what happens). {p} is the name of the office that publishes
+# the data, {d} the name of its database, {a_d} that name with its article ("A ..." or "An ...").
 # The feedback is continuous: the path ends when a release of the provider covers the point,
 # and nothing here frames it as waiting for a release.
 STEPS = (
     ("reported", "Identify", "Record what you found in the original files."),
     ("repeated", "Verify", "Someone else checks the finding on the same release."),
     ("sent", "Reported to {p}", "The finding is reported to {p}."),
-    ("answer", "Answered by {p}", "{p} answers."),
-    ("fixed_in", "Resolved", "A published release or file from {p} corrects the finding."),
+    ("answer", "Answered by {p}", "If {p} answers, its answer is recorded."),
+    ("fixed_in", "Resolved", "{a_d} release or file corrects the finding."),
 )
 # The status of the findings that wait after each step, and the words under their count.
 AFTER = {
@@ -64,28 +64,25 @@ def display_label(stage, provider):
     return community.status_label(stage, provider)
 
 
-def description(stage, provider):
+def description(stage, provider, dataset=None):
+    """One sentence, true of every finding with that status. {provider} is the office, {dataset}
+    the database: a release and its files are the database's."""
+    dataset = dataset or provider
     if stage == "filed":
-        return f"A second person can verify this finding on {provider}'s original files."
+        return f"A second person can verify this finding in the original {dataset} files."
     if stage == "confirmed":
         return f"A second person checked this finding and found the same; it has not been reported to {provider} yet."
     if stage == "fixed":
-        return f"The record identifies the published {provider} release or file that corrects this finding."
+        return f"The record identifies the published {dataset} release or file that corrects this finding."
     if stage == "withdrawn":
         return "The finding did not hold when it was checked again; it stays listed so that nobody reports it a second time."
-    return community.status_description(stage, provider)
+    return community.status_description(stage, provider, dataset)
 
 
 def marker(key):
     if key in TYPICAL:
         return meter(TYPICAL[key])
     return f'<span class="off-mark {esc(key)}" aria-hidden="true"></span>'
-
-
-def stage_link(site, stage, up=""):
-    if site.config.get("case_review"):
-        return f'{up}cases.html?{urlencode({"stage": site.label(stage)})}'
-    return f"{up}findings.html#stage-{stage}"
 
 
 def meter(states):
@@ -154,7 +151,7 @@ def finding_tracker(site, f, up=""):
         f'<section class="tracker{" is-off" if off else ""}" aria-label="Where this finding stands">'
         + path(steps, "The path of this finding")
         + f'<p class="stage-line"><strong>{esc(site.label(f["stage"]))}.</strong> '
-        f'{esc(description(f["stage"], p))}</p></section>'
+        f'{esc(description(f["stage"], p, site.dataset))}</p></section>'
     )
 
 
@@ -162,15 +159,15 @@ def status_cell(site, f):
     """A row's status: the words, the meter, and what stands beside the status (answer, patch)."""
     label = esc(site.label(f["stage"]))
     if f["closed"]:
-        return (f'<div class="record-stage off"><span class="stage-label">{label}</span>'
-                f'<span class="stage-sub">{marker(f["stage"])}<span class="tag">off the path</span></span></div>')
+        return (f'<div class="record-status off"><span class="status-label">{label}</span>'
+                f'<span class="status-sub">{marker(f["stage"])}<span class="tag">off the path</span></span></div>')
     tags = ""
     if f["answer"]:
         tags += f'<span class="tag">{esc(community.OUTCOMES[f["answer"]["outcome"]]["label"].lower())}</span>'
     tags += "".join(f'<span class="tag">patch {esc(x["id"])}</span>' for x in f["patches"])
     return (
-        f'<div class="record-stage{" help" if f["stage"] == "filed" else ""}"><span class="stage-label">{label}</span>'
-        f'<span class="stage-sub">{meter(s["state"] for s in f["steps"])}{tags}</span></div>'
+        f'<div class="record-status{" help" if f["stage"] == "filed" else ""}"><span class="status-label">{label}</span>'
+        f'<span class="status-sub">{meter(s["state"] for s in f["steps"])}{tags}</span></div>'
     )
 
 
@@ -178,7 +175,7 @@ def chips(site, counts, href="#stage-{}", label="Filter by status"):
     """The statuses as links. Without the script a link filters the rows on the page
     (the stylesheet hides the others); with it, the list script takes the click."""
     out = f'<div class="chips" role="group" aria-label="{esc(label)}">'
-    for status in community.statuses(site.provider):
+    for status in community.statuses(site.provider, site.dataset):
         key, n = status["key"], counts.get(status["key"], 0)
         if key == "not-a-defect":
             out += '<span class="chips-gap">Off the path</span>'
@@ -190,6 +187,13 @@ def chips(site, counts, href="#stage-{}", label="Filter by status"):
     return out + "</div>"
 
 
+def stage_url(site, stage, up="", legacy_query=""):
+    """Open this triage status in the register offered by the site."""
+    if site.config.get("case_review"):
+        return f"{up}cases.html?{urlencode({'stage': site.label(stage)})}"
+    return f"{up}findings.html{legacy_query}#stage-{stage}"
+
+
 def path_with_counts(site, up=""):
     """The five steps with the number of findings that wait after each; each number is a
     link to those findings. Then the two statuses off the path."""
@@ -199,8 +203,8 @@ def path_with_counts(site, up=""):
         stage, one, many = AFTER[key]
         n = counts.get(stage, 0)
         caption = esc((one if n == 1 else many).format(p=p))
-        box = f'<span class="path-desc">{esc(text.format(p=p, a_p=community.with_article(p)))}</span>' + (
-            f'<a class="path-count{" help" if stage == "filed" else ""}" href="{esc(stage_link(site, stage, up))}">'
+        box = f'<span class="path-desc">{esc(text.format(p=p, d=site.dataset, a_d=community.with_article(site.dataset)))}</span>' + (
+            f'<a class="path-count{" help" if stage == "filed" else ""}" href="{esc(stage_url(site, stage, up))}">'
             f"<strong>{thousands(n)}</strong> <span>{caption}</span></a>"
             if n else f'<span class="path-count none"><strong>0</strong> <span>{caption}</span></span>'
         )
@@ -209,7 +213,7 @@ def path_with_counts(site, up=""):
 
     def off(n, key, words):
         text = f"<strong>{thousands(n)}</strong> {words}"
-        return marker(key) + " " + (f'<a href="{esc(stage_link(site, key, up))}">{text}</a>' if n else text)
+        return marker(key) + " " + (f'<a href="{esc(stage_url(site, key, up))}">{text}</a>' if n else text)
 
     return (
         f'<div class="card pipeline">{path(steps, "How it works", "counts")}'
@@ -221,9 +225,9 @@ def path_with_counts(site, up=""):
 def vocabulary(site):
     """Every status with its meter and the one sentence that is true of every finding that has it."""
     rows = ""
-    for status in community.statuses(site.provider):
+    for status in community.statuses(site.provider, site.dataset):
         mark = marker(status["key"])
-        rows += f'<div><dt>{mark}{esc(site.label(status["key"]))}</dt><dd>{esc(description(status["key"], site.provider))}</dd></div>'
+        rows += f'<div><dt>{mark}{esc(site.label(status["key"]))}</dt><dd>{esc(description(status["key"], site.provider, site.dataset))}</dd></div>'
     return f'<dl class="panel vocabulary">{rows}</dl>'
 
 

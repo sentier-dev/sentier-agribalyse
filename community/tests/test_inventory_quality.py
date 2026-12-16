@@ -47,6 +47,6 @@ class InventoryQuality(unittest.TestCase):
         record = json.loads((ROOT / "site/licensed-run.json").read_text())
         page = quality.render(evidence, record)
         self.assertIn("Rated 0 of 3", page)
-        self.assertIn("88.3%", page)
+        self.assertIn("98.8%", page)
         with self.assertRaises(ValueError):
             quality.render(evidence | {"commit": "earlier"}, record)

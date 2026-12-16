@@ -240,13 +240,14 @@ classes. A site with a frame of its own defines these, and nothing else is neede
 
 - tokens: `--index`, `--ink`, `--muted`, `--surface`, `--paper-deep`, `--line`,
   `--line-strong`, `--wait`, `--wait-ink`, `--wait-tint`, `--fail`, `--fail-tint`, `--good`,
-  `--radius`, the sizes `--t-xs`, `--t-sm`, `--t-md`, `--t-lg` and the spaces
+  `--radius`, `--gutter`, the sizes `--t-xs`, `--t-sm`, `--t-md`, `--t-lg` and the spaces
   `--s2` to `--s6`;
 - classes: `button`, `primary`, `linklike`, `card`, `card-label`, `card-meta`, `chip`,
   `chips`, `tag`, `quiet`, `note`, `eyebrow`, `lead`, `crumb`, `plain`, `num`, `table-wrap`,
   `list-none`, `empty`, `field`, `filter-row`, `grow` and `visually-hidden`.
 
-The optional case selector on a full site uses the `sentier-comparison` frame.
+The optional case selector on a full site uses the `sentier-comparison` frame, and the note
+beside published scores the class `comparison-note`.
 
 A test holds this list against the stylesheet, the two page builders and the two scripts.
 

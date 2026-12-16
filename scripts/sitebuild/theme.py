@@ -20,7 +20,13 @@ is computed here and not judged by eye.
     dark    the dark surface, strong text      the stage's text on it: 7 to 1 or more;
                                                on the tint: 4.5 to 1 or more
     tint    a quiet fill behind dark text
-    soft    marks and underlines, never text   on the dark surface: 3 to 1 or more
+    soft    marks and underlines, never text   on the dark surface: 3 to 1 or more;
+            and the ground of a done step's    the darkest grey of the stage on it:
+            number                             4.5 to 1 or more
+
+The greys of the stage are worked out from the dark colour, each against the ground it stands
+on: the quiet grey against the dark surface, the time on a tab against a tab under the pointer
+(white at 12 percent over the dark surface), the dim grey against the terminal.
 
 The hue of the colour is not where the two signals of the site are (amber for waiting,
 red-brown for failed): a reader must not take the site's colour for a status.
@@ -32,26 +38,32 @@ import colorsys
 import re
 
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
-PAPER, SURFACE, WHITE, BLACK = "#f0eee1", "#fbfaf5", "#ffffff", "#000000"
-ON = "#f0eee1"                       # the text of the dark surface
+PAPER, SURFACE, WHITE, BLACK = "#f0ebe1", "#ffffff", "#ffffff", "#000000"
+ON = "#f0ebe1"  # the text of the dark surface
+TAB = 0.12  # white over the dark surface: a tab under the pointer
 KEYS = ("color", "dark", "tint", "soft")
-SIGNAL_HUES = (345.0, 60.0)          # from red-brown through amber, in degrees
-GREY_BELOW = 0.12                    # a colour this weak has no hue to mistake
-TEXT, STRONG, MARK = 4.5, 7.0, 3.0   # contrast ratios: text, the stage's text, a mark
-ARROW = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath "
-         "d='M3.5 1.5h7v7M10 2 1.8 10.2' fill='none' stroke='%23{hex}' stroke-width='1.7' "
-         "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-CHEVRON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath "
-           "d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23{hex}' stroke-width='1.8' "
-           "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+SIGNAL_HUES = (345.0, 60.0)  # from red-brown through amber, in degrees
+GREY_BELOW = 0.12  # a colour this weak has no hue to mistake
+TEXT, STRONG, MARK = 4.5, 7.0, 3.0  # contrast ratios: text, the stage's text, a mark
+ARROW = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath "
+    "d='M3.5 1.5h7v7M10 2 1.8 10.2' fill='none' stroke='%23{hex}' stroke-width='1.7' "
+    "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+)
+CHEVRON = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath "
+    "d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23{hex}' stroke-width='1.8' "
+    "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+)
 
 
 def channels(colour):
-    return tuple(int(colour[n:n + 2], 16) for n in (1, 3, 5))
+    return tuple(int(colour[n : n + 2], 16) for n in (1, 3, 5))
 
 
 def luminance(colour):
     """Relative luminance, as WCAG 2 defines it."""
+
     def linear(value):
         value /= 255
         return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
@@ -69,7 +81,8 @@ def contrast(one, other):
 def mix(colour, other, share):
     """`share` of `colour` with the rest of `other`."""
     return "#" + "".join(
-        f"{round(a * share + b * (1 - share)):02x}" for a, b in zip(channels(colour), channels(other))
+        f"{round(a * share + b * (1 - share)):02x}"
+        for a, b in zip(channels(colour), channels(other), strict=True)
     )
 
 
@@ -107,7 +120,9 @@ def read(config):
     if isinstance(value, str):
         value = {"color": value}
     if not isinstance(value, dict) or "color" not in value or set(value) - set(KEYS):
-        raise ValueError('site/config.json: "index" is a colour, or {"color", "dark", "tint", "soft"}')
+        raise ValueError(
+            'site/config.json: "index" is a colour, or {"color", "dark", "tint", "soft"}'
+        )
     for key, colour in value.items():
         if not isinstance(colour, str) or not HEX.fullmatch(colour):
             raise ValueError(f'site/config.json: index.{key} is a colour written as "#rrggbb"')
@@ -122,7 +137,9 @@ def read(config):
     def needs(text, ground, least, what):
         ratio = contrast(text, ground)
         if ratio < least:
-            wrong.append(f"{what}: {text} on {ground} is {ratio:.2f} to 1, and {least:g} to 1 is needed")
+            wrong.append(
+                f"{what}: {text} on {ground} is {ratio:.2f} to 1, and {least:g} to 1 is needed"
+            )
 
     needs(colour, PAPER, TEXT, "text in the index colour on the paper")
     needs(colour, SURFACE, TEXT, "text in the index colour on a card")
@@ -130,6 +147,8 @@ def read(config):
     needs(ON, dark, STRONG, "the text of the dark surface")
     needs(dark, tint, TEXT, "dark text on the tint")
     needs(soft, dark, MARK, "a mark on the dark surface")
+    well = mix(dark, BLACK, 0.62)
+    needs(well, soft, TEXT, "the number of a done step, on the soft colour")
     degrees, strength = hue(colour)
     low, high = SIGNAL_HUES
     if strength >= GREY_BELOW and (degrees >= low or degrees <= high):
@@ -138,13 +157,18 @@ def read(config):
             f"({low:g} to {high:g} degrees): a reader would take the site's colour for a status"
         )
     if wrong:
-        raise ValueError("site/config.json: the index colour can't be used.\n  " + "\n  ".join(wrong))
+        raise ValueError(
+            "site/config.json: the index colour can't be used.\n  " + "\n  ".join(wrong)
+        )
 
-    well = mix(dark, BLACK, 0.62)
     return {
-        "index": colour, "index-dark": dark, "index-soft": soft, "index-tint": tint,
+        "index": colour,
+        "index-dark": dark,
+        "index-soft": soft,
+        "index-tint": tint,
         "stage-soft": grey(dark, STRONG, dark),
         "stage-quiet": grey(dark, TEXT, dark),
+        "stage-tab": grey(dark, TEXT, mix(WHITE, dark, TAB)),
         "stage-dim": grey(dark, TEXT, well),
         "stage-clock": grey(dark, MARK + 0.5, well),
         "stage-well": well,

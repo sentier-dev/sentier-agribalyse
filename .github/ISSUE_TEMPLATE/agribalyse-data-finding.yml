@@ -26,12 +26,11 @@ body:
   - type: dropdown
     id: releases
     attributes:
-      label: ADEME release it was observed in
+      label: AGRIBALYSE release it was observed in
       description: Choose every release in which you saw it.
       multiple: true
       # releases:start (written by `python3 scripts/intake.py form` from site/config.json)
       options:
-        - "3.2"
         - "4.0"
       # releases:end
     validations:

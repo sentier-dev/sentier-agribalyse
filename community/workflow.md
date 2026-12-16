@@ -20,7 +20,7 @@ The record names the kind in its field `class`.
 | `variant` | **Variant.** A method variant or a data variant, such as a parameter scenario. |
 | `model` | **Model.** A model or a rebuilt inventory: a new inventory with its own tests. |
 
-The record format is shared with sentier-bafu and knows three more kinds, `import-fix`, `linking-repair` and `re-declaration`. There they can enter a patched release. This workspace serves no release, because AGRIBALYSE 3.2 is built on a licensed ecoinvent background: a change of that sort is a change to the import, proposed as an ordinary pull request.
+The record format is shared with sentier-bafu and knows three more kinds, `import-fix`, `linking-repair` and `re-declaration`. There they can enter a patched release. This workspace serves no release, because AGRIBALYSE is built on a licensed ecoinvent background: a change of that sort is a change to the import, proposed as an ordinary pull request.
 
 A contribution says what it replaces, how, and how well. It can be excellent and still not be ADEME's number, so it keeps its own name and users choose it knowingly. A workaround in one user's own inventory does not belong in this repository.
 

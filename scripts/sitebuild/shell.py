@@ -72,16 +72,19 @@ def shell(site, title, body, current, up="", page=None, description=None, head="
     home = page == "index.html"
     full = c["home_title"] if home else f'{title} · {c["title_suffix"]}'
     described = description or c["description"]
-    build_section = site.build_sections.get(page)
-    section = current
-    current = c.get("nav_parents", {}).get(section, section)
-    views = c.get("section_navigation", {}).get(current, {})
-    parent = current
+    nav_owner = c.get("nav_parents", {}).get(current, current)
+    views = c.get("section_navigation", {}).get(nav_owner, {})
+    section = current if current in views else nav_owner
+    build_section = site.build_sections.get(page) if not home else None
+    # The build's row hangs under its parent, the first page of the row (build_views).
     build_parent = next(iter(site.build_views), None)
-    if build_section:
-        current = build_parent
     if build_section or (home and site.build_views and c["build_navigation"].get("on_home")):
-        parent, views, section = build_parent, site.build_views, build_section
+        views, section = site.build_views, build_section
+        nav_parent = build_parent
+        if build_section:
+            nav_owner = build_parent
+    else:
+        nav_parent = nav_owner
     subnav = ""
     if views:
         links = "".join(
@@ -89,10 +92,10 @@ def shell(site, title, body, current, up="", page=None, description=None, head="
             + (' aria-current="page"' if section and href == page else ' aria-current="location"' if href == section else "")
             + f'>{esc(label)}</a>' for href, label in views.items()
         )
-        label = dict(c["nav"])[parent]
-        subnav = f'<nav class="subnav" aria-label="{esc(label)}: its parts"><div class="wrap subnav-in">{links}</div></nav>'
+        parent = dict(c["nav"])[nav_parent]
+        subnav = f'<nav class="subnav" aria-label="{esc(parent)}: its parts"><div class="wrap subnav-in">{links}</div></nav>'
     nav = "".join(
-        f'<a href="{up}{href}"' + (' aria-current="page"' if href == current else "") + f">{esc(label)}</a>"
+        f'<a href="{up}{href}"' + (' aria-current="page"' if href == nav_owner else "") + f">{esc(label)}</a>"
         for href, label in c["nav"]
     )
     footer = "".join(f'<a href="{up}{href}">{esc(label)}</a>' for href, label in c["footer"])
@@ -116,6 +119,12 @@ def shell(site, title, body, current, up="", page=None, description=None, head="
     if site.issues_source:
         built += " Comment counts were read from GitHub at that time."
     p = esc(site.provider)
+    # Who publishes the data, and what this site is to them: the office's own position where it
+    # has given one (site/config.json, "position"), else that the site is not theirs.
+    office = site.provider_full[:1].upper() + site.provider_full[1:]
+    owner = (f"{esc(office)} publishes the {esc(site.dataset)} inventory database under its own Terms of Use. "
+             + (esc(site.position_short or site.position) if site.position
+                else f"This site is not run by {p}, and nothing on it implies {p}'s endorsement."))
     canonical = f'<link rel="canonical" href="{esc(c["site_url"] + page)}"><meta property="og:url" content="{esc(c["site_url"] + page)}">' if page else ""
     # A site with an index colour of its own says so on every page: the stylesheet is the same
     # file on every dataset site, and this one rule sets its tokens.
@@ -124,11 +133,11 @@ def shell(site, title, body, current, up="", page=None, description=None, head="
     tokens = f"<style>{theme.rule(colours)}</style>" if colours else ""
     tint = colours["index"] if colours else "#3c5343"
     return f'''<!doctype html>
-<html lang="en"{marked}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(full)}</title><meta name="description" content="{esc(described)}"><meta name="theme-color" content="{tint}">{canonical}<meta property="og:title" content="{esc(title if not home else full)}"><meta property="og:description" content="{esc(described)}"><meta property="og:type" content="website"><link rel="icon" href="{up}assets/favicon-32x32.png" type="image/png"><link rel="preload" href="{up}assets/nunito-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{up}style.css">{tokens}<link rel="alternate" type="application/atom+xml" title="Changes to the findings" href="{up}feed.xml">{head}</head><body>
+<html lang="en"{marked}><head><meta charset="utf-8"><meta name="color-scheme" content="light"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(full)}</title><meta name="description" content="{esc(described)}"><meta name="theme-color" content="{tint}">{canonical}<meta property="og:title" content="{esc(title if not home else full)}"><meta property="og:description" content="{esc(described)}"><meta property="og:type" content="website"><link rel="icon" href="{up}assets/favicon-32x32.png" type="image/png"><link rel="preload" href="{up}assets/nunito-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{up}style.css">{tokens}<link rel="alternate" type="application/atom+xml" title="Changes to the findings" href="{up}feed.xml">{head}</head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead"><div class="wrap masthead-in"><a class="logo" href="https://www.d-d-s.ch/"><img src="{up}assets/dds-logo.svg" alt="Départ de Sentier" width="120" height="56"></a><a class="site-name" href="{up}index.html"><strong>{esc(site.dataset)}</strong><span>Community workspace</span></a><nav class="nav" aria-label="Main navigation">{nav}</nav>{ext(site.repo, "GitHub", "repo ext")}</div></header>
 {subnav}{notice}<main id="main">{body}</main>
-<footer class="footer"><div class="wrap footer-in"><p class="footer-about"><strong>A Sentier community workspace.</strong> This site is not run by {p}, and nothing on it implies {p}'s endorsement. {p} publishes the {esc(site.dataset)} inventory database under its own Terms of Use.</p><nav class="footer-links" aria-label="Footer">{footer}</nav><p class="footer-build">{built} <a href="https://github.com/Depart-de-Sentier/dds-logo">Logo</a> by Sylvain Prevost · <a href="https://www.d-d-s.ch/">Départ de Sentier</a></p></div></footer>
+<footer class="footer"><div class="wrap footer-in"><p class="footer-about"><strong>A Sentier community workspace.</strong> {owner}</p><nav class="footer-links" aria-label="Footer">{footer}</nav><p class="footer-build">{built} <a href="https://github.com/Depart-de-Sentier/dds-logo">Logo</a> by Sylvain Prevost · <a href="https://www.d-d-s.ch/">Départ de Sentier</a>, Dorfsteig 8, 5223 Riniken AG, Switzerland · <a href="https://www.zefix.ch/en/search/entity/list/firm/1550430">UID CHE-329.638.515</a></p></div></footer>
 {NAV_SCRIPT}
 </body></html>
 '''
@@ -171,8 +180,9 @@ def lookup(site, up="", field="lookup"):
     """The lookup field: a dataset code (where the datasets have one), a finding number or a
     word, answered by the findings list."""
     what = "a dataset code, a finding number or a word" if site.code_pattern else "a finding number or a word"
+    register = "cases.html" if site.config.get("case_review") else "findings.html"
     return (
-        f'<form class="lookup" action="{up}findings.html" method="get" role="search">'
+        f'<form class="lookup" action="{up}{register}" method="get" role="search">'
         f'<label for="{field}">Look up {what}</label>'
         f'<div class="lookup-row"><input id="{field}" name="q" type="search" placeholder="For example {esc(site.lookup_example)}" '
         'autocomplete="off" spellcheck="false"><button class="button" type="submit">Look up</button></div></form>'

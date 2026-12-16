@@ -1,8 +1,34 @@
 """Case selection and the recorded scope of the current build comparison."""
 
+import hashlib
+import json
+
 from . import findings
 from .cases import patch_key
 from .text import esc, plural, thousands
+
+
+def measured_sets(site, record, data, diagnostics):
+    """A case-set snapshot can only accompany the exact reviewed comparison and step chain."""
+    from .lastrun import reviewed_steps
+
+    config = reviewed_steps(site, data) or {}
+    source = config.get("case_sets")
+    if not (source and data and diagnostics):
+        return None
+    step_bytes = (site.root / config["snapshot"]).read_bytes()
+    if json.loads(step_bytes) != diagnostics:
+        return None
+    content = (site.root / source["snapshot"]).read_bytes()
+    if hashlib.sha256(content).hexdigest() != source["sha256"]:
+        raise ValueError("Case measurements differ from the reviewed snapshot")
+    sets = json.loads(content)
+    if (sets["step_snapshot_sha256"] != hashlib.sha256(step_bytes).hexdigest()
+            or sets["datasets"] != data["items"]["compared"]
+            or sets["indicators"] != [i["id"] for i in data["indicators"]]
+            or any(set(outcome["rows"]) - {r["id"] for r in data["moved"]} for outcome in sets["outcomes"].values())):
+        raise ValueError("Case measurements do not cover the published comparison")
+    return sets
 
 
 def whole_result(data, diagnostics, config):
@@ -25,7 +51,7 @@ def whole_result(data, diagnostics, config):
     return summary
 
 
-def case_result(site, case, data):
+def case_result(site, case, data, measured=False):
     rid = esc(case["id"])
     registered = {patch_key(p) for p in case["patches"]}
     causes = [c for c in (data or {}).get("causes", []) if c["id"] in registered]
@@ -39,7 +65,7 @@ def case_result(site, case, data):
             items = data["items"]
             changes.append(f'{esc(plural(cause["moved"], items["one"], items["many"]))} with changed impact results')
         parts.append(f'<p>{esc(cause["title"])} {" · ".join(changes)}</p>')
-    if not causes:
+    if not causes and not measured:
         parts.append('<p>This build records no separate impact measurement for this case.</p>')
     record = f'cases/{rid}.html'
     evidence = (case.get("closed") or {}).get("reason") or case.get("observation")
@@ -50,9 +76,25 @@ def case_result(site, case, data):
     return "".join(parts)
 
 
-def opening(site, data, diagnostics, back, config, said):
+def step_selector(sets):
+    options = "".join(
+        f'<label><input type="checkbox" value="{esc(s["id"])}"> <span>{n}. {esc(s["label"])}</span></label>'
+        for n, s in enumerate(sets["step_sets"]["steps"], 1)
+    )
+    return ('<div data-step-sets hidden><button type="button" class="button" data-step-chain>Back to build order</button>'
+            '<fieldset><legend>Combine build steps</legend><div class="comparison-options">'
+            + options + '</div></fieldset><div data-step-set-result aria-live="polite"></div>'
+            '<label data-step-dataset-label hidden>Dataset <select data-step-dataset></select></label>'
+            '<details data-step-categories><summary>Results by impact category</summary>'
+            '<div class="table-wrap"><table class="ba-table ba-values" data-step-table></table></div></details></div>')
+
+
+def opening(site, data, diagnostics, back, config, said, sets=None):
     cases = findings.recent(site)
-    options = "".join(f'<option value="{esc(f["id"])}">{esc(f["id"])} · {esc(f["title"])}</option>' for f in cases)
+    options = "".join(
+        f'<label><input type="checkbox" name="case" value="{esc(f["id"])}"> '
+        f'<span><strong>{esc(f["id"])}</strong> · {esc(f["title"])}</span></label>' for f in cases
+    )
     sides = (data["before"], data["after"]) if data else (diagnostics["states"][0], diagnostics["states"][-1])
     pair = "".join(
         f'<div class="comparison-state"><p class="comparison-state-label">{label}</p>'
@@ -70,13 +112,19 @@ def opening(site, data, diagnostics, back, config, said):
     if config.get("scores_download_url"):
         links.append(f'<a href="{esc(config["scores_download_url"])}">Download the compared scores (CSV)</a>')
     whole = whole_result(data, diagnostics, config) + '<p>' + " · ".join(links) + '</p>'
-    templates = "".join(f'<template data-result-case="{esc(f["id"])}">{case_result(site, f, data)}</template>' for f in cases)
+    templates = "".join(f'<template data-result-case="{esc(f["id"])}">{case_result(site, f, data, sets and f["id"] in sets["cases"])}</template>' for f in cases)
+    from .beforeafter import as_data
+    payload = ('<script type="application/json" data-case-measurements>'
+               + as_data(json.dumps(sets, ensure_ascii=False, separators=(",", ":"))) + "</script>") if sets else ""
     intro = config.get("intro") or (data or diagnostics)["title"]
     return (f'<div class="comparison-opening"><p class="comparison-crumb"><a href="{esc(build)}">Build</a></p>'
             f'<h1 class="comparison-title">Comparison</h1><p class="comparison-intro">{esc(intro)}</p>'
-            '<div class="comparison-filter" data-review-filter hidden><label for="review-case">Review case</label>'
-            f'<select id="review-case" name="case"><option value="">All cases</option>{options}</select></div>'
+            '<details class="comparison-filter" data-review-filter id="review-cases" hidden>'
+            '<summary>Review cases <span data-case-count>All cases</span></summary>'
+            '<fieldset id="review-case"><legend class="visually-hidden">Select review cases</legend>'
+            '<button type="button" data-clear-cases>Clear selection</button>'
+            f'<div class="comparison-options">{options}</div></fieldset></details>'
             '<noscript><p><a href="cases.html">Browse the case register</a></p></noscript>'
-            f'<div class="comparison-pair">{pair}</div><h2 class="comparison-results-title">Results</h2>'
-            f'<div data-review-result aria-live="polite">{whole}</div>'
+            f'<div class="comparison-pair">{pair}</div><h2 class="comparison-results-title" id="case-results">Results</h2>'
+            f'<div data-review-result aria-live="polite">{whole}</div>{payload}'
             f'<template data-result-case="">{whole}</template>{templates}</div>')

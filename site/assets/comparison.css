@@ -39,21 +39,6 @@
   letter-spacing: normal;
   text-transform: none;
 }
-.sentier-comparison .comparison-filter select {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 2.875rem;
-  padding: .55rem 2rem .55rem .75rem;
-  border: 1px solid #79786d;
-  border-radius: .375rem;
-  background-color: #fbfaf5;
-  color: #292a29;
-  font: inherit;
-  font-weight: 650;
-  text-overflow: ellipsis;
-}
 .sentier-comparison .comparison-opening :is(a, select, button):focus-visible {
   outline: 3px solid #245c77;
   outline-offset: 3px;
@@ -103,6 +88,36 @@
   .sentier-comparison .comparison-pair { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .sentier-comparison .comparison-state { padding: .75rem .875rem; }
 }
+.sentier-comparison .comparison-filter {
+  border: 1px solid #aaa89a;
+  border-radius: .5rem;
+  background: #fbfaf5;
+}
+.comparison-filter summary { padding: .75rem 1rem; cursor: pointer; font-weight: 750; }
+.comparison-filter summary span { margin-inline-start: .6rem; font-weight: 500; }
+.comparison-filter fieldset { min-width: 0; border: 0; padding: 0 1rem .75rem; }
+.comparison-options { max-height: 19rem; overflow-y: auto; margin-top: .5rem; }
+.sentier-comparison .comparison-options label {
+  display: flex;
+  align-items: baseline;
+  gap: .65rem;
+  padding: .5rem .25rem;
+  margin: 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+.comparison-options input { width: 1.15rem; height: 1.15rem; flex: none; align-self: start; margin-top: .15rem; }
+.comparison-filter :is(input, summary):focus-visible { outline: 3px solid #245c77; outline-offset: 2px; }
+.comparison-case-result { margin-block: .75rem; border-top: 1px solid #ceccbd; }
+[data-step-sets] fieldset { margin-block: 1rem; padding: .75rem 1rem; }
+[data-step-sets] legend { padding-inline: .4rem; font-weight: 750; }
+[data-step-sets] .comparison-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); max-height: none; }
+[data-step-sets] .comparison-options label { display: flex; gap: .5rem; align-items: baseline; padding: .55rem .2rem; cursor: pointer; }
+[data-step-sets] select { max-width: 100%; }
+[data-step-sets] details { margin-block: .75rem; }
+[data-combine-steps] { margin-block: .4rem; }
+
+.comparison-step-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; scroll-margin-top: 1rem; }
 
 .sentier-comparison .comparison-note {
   box-sizing: border-box;

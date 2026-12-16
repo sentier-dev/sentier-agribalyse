@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["sentier-diagnostics"]
+# dependencies = ["sentier-quality"]
 # [tool.uv.sources]
-# sentier-diagnostics = { git = "https://github.com/sentier-dev/sentier-diagnostics", rev = "4fa50c94cd364abf40503cbc43b6656609d2375a" }
+# sentier-quality = { git = "https://github.com/sentier-dev/sentier-quality", rev = "bd09e615c793a9c3232761d618f8888be548931e" }
 # ///
 """Record safe quality evidence from a licensed run and render its rows in the review site."""
 
@@ -16,9 +16,9 @@ import lzma
 from collections import Counter
 from pathlib import Path
 
-from sentier_diagnostics.quality import ef
-from sentier_diagnostics.quality.contract import Absence, Observation, Result, Verdict
-from sentier_diagnostics.quality.engine import combine, read_rules
+from sentier_quality import ef
+from sentier_quality.contract import Absence, Observation, Result, Verdict
+from sentier_quality.engine import combine, read_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FIELDS = (
@@ -87,7 +87,7 @@ def collect(tree, record):
     ).strip()
     if commit != record["local"]["commit"]:
         raise ValueError("The working tree and the reviewed run have different revisions")
-    with lzma.open(tree / "source/AGB32_ecoinvent_free.CSV.xz", "rb") as stream:
+    with lzma.open(tree / "source/AGB40_ecoinvent_free.CSV.xz", "rb") as stream:
         raw = stream.read()
     sha = hashlib.sha256(raw).hexdigest()
     if not any(sha in line for _, line in record["transcript"]["lines"]):
@@ -122,8 +122,8 @@ def collect(tree, record):
     )
     if expected != processes:
         raise ValueError("The source metadata scan missed a process")
-    stages = read_json(tree / "dashboard/run_report.json")["stages"]
-    audit = read_json(tree / "dashboard/characterization_audit.json")
+    stages = read_json(tree / "dashboard/4.0/run_report.json")["stages"]
+    audit = read_json(tree / "dashboard/4.0/characterization_audit.json")
     if audit["candidate_content_hash"] != stages["scoring_package"]["content_hash"]:
         raise ValueError("The inventory and factor coverage audit refer to different packages")
     return {

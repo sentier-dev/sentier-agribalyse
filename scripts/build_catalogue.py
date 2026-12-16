@@ -1,15 +1,14 @@
-"""Refresh the public browse index using ADEME's open food tables and foreground metadata.
+"""Refresh the public browse index of AGRIBALYSE 4.0 from ADEME's food table and foreground metadata.
 
-    python3 scripts/build_catalogue.py                      # AGRIBALYSE 3.2 (ADEME's API and the export)
-    uv run --with pandas --with pyarrow python -I scripts/build_catalogue.py --release 4.0
+    uv run --with pandas --with pyarrow python -I scripts/build_catalogue.py
 
-Each release gives the foods, their results, and the names of the flows and parameters of its
+The release gives the foods, their results, and the names of the flows and parameters of its
 foreground inventory. The names are read from ADEME's export as the repository ships it, without
 the ecoinvent datasets it carried: names, compartments and units only, never an amount or a
-parameter value. For AGRIBALYSE 4.0, whose public release holds no inventory, the foods and
-results are read from the committed copy of the sheet "Synthese 4.0"
-(scripts/agribalyse_release.py synthese) and written to site/assets/ademe-reference-4.0.json;
-the names go to site/assets/agribalyse-catalogue-4.0.json.
+parameter value. AGRIBALYSE 4.0's public release holds no inventory, so the foods and results are
+read from the committed copy of the sheet "Synthese 4.0" (scripts/agribalyse_release.py synthese)
+and written to site/assets/ademe-reference-4.0.json; the names go to
+site/assets/agribalyse-catalogue-4.0.json.
 """
 
 import csv
@@ -20,19 +19,15 @@ import math
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-API = "https://data.ademe.fr/data-fair/api/v1/datasets/agribalyse-31-synthese"
-FIELDS = ("Nom_du_Produit_en_Français", "LCI_Name", "Code_AGB", "Code_CIQUAL", "Groupe_d'aliment")
 SECTIONS = re.compile(
     r"^(Resources|Emissions to air|Emissions to water|Emissions to soil|Input parameters|Calculated parameters)\n"
     r"((?:[^\n]+\n)+)", re.MULTILINE
 )
 
 
-# Stable indicator IDs shared with the step explorer and the corresponding ADEME API fields.
+# Stable indicator IDs shared with the step explorer, in the order of ADEME's results.
 IMPACTS = {
     "climate": "Changement_climatique",
     "ozone": "Appauvrissement_de_la_couche_d'ozone",
@@ -56,67 +51,18 @@ IMPACTS = {
 }
 
 
-def published_foods():
-    with urlopen(API, timeout=30) as response:
-        metadata = json.load(response)
-    if "3.2" not in metadata["description"] or "Open Licence" not in metadata["license"]["title"]:
-        raise ValueError("Check the release and terms of ADEME’s food table")
-    schema = {field["key"]: field for field in metadata["schema"]}
-    fields = [*FIELDS, *IMPACTS.values()]
-    query = urlencode({"size": 1000, "select": ",".join(fields), "sort": "Code_AGB"})
-    url = f"{API}/lines?{query}"
-    rows = []
-    scores = {}
-    total = None
-    while url:
-        with urlopen(url, timeout=30) as response:
-            page = json.load(response)
-        if total is None:
-            total = page["total"]
-        for record in page["results"]:
-            food = [str(record[key]).strip() for key in FIELDS]
-            rows.append(food)
-            values = [record.get(key) for key in IMPACTS.values()]
-            if any(v is not None and not math.isfinite(v) for v in values):
-                raise ValueError(f"Invalid public score for {food[2]}")
-            scores[food[2]] = values
-        url = page.get("next")
-    if len(rows) != total or len(scores) != total:
-        raise ValueError("Incomplete food table or duplicate AGRIBALYSE identifier")
-    # Use the same English labels that readers see in the build comparison.
-    run = json.loads((ROOT / "site/licensed-run.json").read_text())["diagnostics"]
-    methods = {field["id"]: field for field in run["indicators"]}
-    indicators = [
-        {
-            "id": key, "name": methods[key]["name"],
-            "unit": schema[field]["description"].split("/kg de produit")[0].strip()
-            or methods[key]["unit"],
-        }
-        for key, field in IMPACTS.items()
-    ]
-    return sorted(rows, key=lambda row: (row[1].casefold(), row[2])), {
-        "edition": "3.2", "updated": metadata["dataUpdatedAt"][:10], "source": API,
-        "indicators": indicators, "scores": scores
-    }
-
-
-# ADEME's export of each release as the repository ships it, and the checksum it must have: for
-# 3.2 that of the reviewed build, for 4.0 the one its manifest records.
+# ADEME's export as the repository ships it; it must have the checksum its manifest records.
 EXPORTS = {
-    "3.2": "source/AGB32_ecoinvent_free.CSV.xz",
     "4.0": "source/AGB40_ecoinvent_free.CSV.xz",
 }
 
 
 def recorded_checksum(release):
-    if release == "3.2":
-        evidence = json.loads((ROOT / "site/inventory-quality-evidence.json").read_text())
-        return evidence["source_sha256"], "the reviewed build"
     manifest = json.loads((ROOT / f"source/agribalyse-{release}-stripped-ecoinvent-processes.json").read_text())
     return manifest["stripped_csv"]["sha256"], "the file its manifest records"
 
 
-def foreground_labels(release="3.2"):
+def foreground_labels(release="4.0"):
     flows = set()
     parameters = set()
     with lzma.open(ROOT / EXPORTS[release], "rb") as stream:
@@ -203,20 +149,13 @@ def write(name, data):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--release", "4.0"]:
-        reference_40 = published_foods_40()
-        flow_rows, parameter_rows = foreground_labels("4.0")
-        write("ademe-reference-4.0", reference_40)
-        # the foods of 4.0 are in its reference file already; this file adds the names
-        write("agribalyse-catalogue-4.0", {"flows": flow_rows, "parameters": parameter_rows})
-        print(f"{len(reference_40['foods']):,} foods, {len(flow_rows):,} flows, "
-              f"{len(parameter_rows):,} parameters of AGRIBALYSE 4.0")
-        sys.exit(0)
-    if sys.argv[1:]:
+    # --release 4.0 is still accepted; 4.0 is the only release the site shows
+    if sys.argv[1:] not in ([], ["--release", "4.0"]):
         sys.exit("usage: build_catalogue.py [--release 4.0]")
-    flow_rows, parameter_rows = foreground_labels()
-    food_rows, reference = published_foods()
-    catalogue = {"foods": food_rows, "flows": flow_rows, "parameters": parameter_rows}
-    for name, data in [("agribalyse-catalogue", catalogue), ("ademe-reference", reference)]:
-        write(name, data)
-    print(", ".join(f"{len(rows):,} {name}" for name, rows in catalogue.items()))
+    reference_40 = published_foods_40()
+    flow_rows, parameter_rows = foreground_labels("4.0")
+    write("ademe-reference-4.0", reference_40)
+    # the foods of 4.0 are in its reference file already; this file adds the names
+    write("agribalyse-catalogue-4.0", {"flows": flow_rows, "parameters": parameter_rows})
+    print(f"{len(reference_40['foods']):,} foods, {len(flow_rows):,} flows, "
+          f"{len(parameter_rows):,} parameters of AGRIBALYSE 4.0")

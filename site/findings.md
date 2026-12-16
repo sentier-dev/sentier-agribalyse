@@ -2,7 +2,7 @@
 
 Did you see an unexpected unit, a missing input or a result you cannot explain? Find the AGRIBALYSE release and product in the list below. Each finding links to the evidence and its GitHub discussion.
 
-For issues already documented by ADEME, including egg products, quinoa and seven packaging corrections, see [earlier reports and release notes](earlier-reports.md).
+For issues already documented by ADEME, including egg products, quinoa and seven packaging corrections, see [Known points in AGRIBALYSE 4.0](known-points.md).
 
 <!-- findings-list -->
 

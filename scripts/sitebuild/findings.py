@@ -50,15 +50,16 @@ def thread_cell(site, f):
     return f'<div class="record-thread"><span class="thread-line">{link}{said}</span>{changed}</div>'
 
 
-def finding_row(site, f, up="", extra=""):
+def finding_row(site, f, up="", extra="", *, cases=False):
     """One finding as a row: number, what it is, where it stands, where it is discussed.
     The title is the only link to the finding; the discussion link stays its own target."""
     rid = esc(f["id"])
+    folder = "cases" if cases else "findings"
     releases = community.release_names(f, site.records_config) if f["releases"] else ""
     return (
-        f'<li class="record" data-stage="{esc(f["stage"])}">'
+        f'<li class="record" data-status="{esc(f["stage"])}">'
         f'<span class="record-id">{rid}</span>'
-        f'<div class="record-main"><a class="record-title" href="{up}findings/{rid}.html" dir="auto">{esc(f["title"])}</a>'
+        f'<div class="record-main"><a class="record-title" href="{up}{folder}/{rid}.html" dir="auto">{esc(f["title"])}</a>'
         f'<p class="record-meta"><span class="meta-what">{esc(shorten(concerns_text(site, f)))}</span>'
         + (f'\u00a0· <span class="meta-release">{esc(releases)}</span>' if releases else "")
         + f"</p>{extra}</div>"
@@ -66,16 +67,17 @@ def finding_row(site, f, up="", extra=""):
     )
 
 
-def rows(site, findings, up="", limit=None, more="", empty="", extra=None):
+def rows(site, findings, up="", limit=None, more="", empty="", extra=None, *, cases=False):
     """A list of findings as rows. Above `limit` the rest is one link to the filtered list."""
     if not findings:
         return f'<p class="list-none">{empty}</p>' if empty else ""
     shown = findings[:limit] if limit else findings
     out = '<ul class="records">' + "".join(
-        finding_row(site, f, up, extra(f) if extra else "") for f in shown
+        finding_row(site, f, up, extra(f) if extra else "", cases=cases) for f in shown
     ) + "</ul>"
     if limit and len(findings) > limit and more:
-        out += f'<p class="list-more"><a class="arrow" href="{more}">All {thousands(len(findings))} in the findings list</a></p>'
+        listing = "case register" if cases else "findings list"
+        out += f'<p class="list-more"><a class="arrow" href="{esc(more)}">All {thousands(len(findings))} in the {listing}</a></p>'
     return out
 
 
@@ -153,7 +155,7 @@ def findings_list(site, up=""):
     total = len(ordered)
     anchors = "".join(f'<span class="status-target" id="stage-{s["key"]}"></span>' for s in community.STATUSES)
     statuses = [("", "All statuses")] + [
-        (s["key"], f'{site.label(s["key"])} ({thousands(counts.get(s["key"], 0))})') for s in community.statuses(p)
+        (s["key"], f'{site.label(s["key"])} ({thousands(counts.get(s["key"], 0))})') for s in community.statuses(p, site.dataset)
     ]
     controls = (
         '<form class="filter-row" id="controls" role="search" hidden>'
@@ -162,7 +164,7 @@ def findings_list(site, up=""):
         + select("status", "Status", statuses, "field for-status")
         # On a narrow screen the four fields below open with this button; on a wide one they are always there.
         + '<button type="button" class="button more-filters" id="more-filters" aria-expanded="false">More filters</button>'
-        + select("release", f"{esc(p)} release", [("", "All releases")] + [(r["id"], r["name"]) for r in config["releases"]], "field extra")
+        + select("release", f"{esc(site.dataset)} release", [("", "All releases")] + [(r["id"], r["name"]) for r in config["releases"]], "field extra")
         + select("kind", "Kind", [("", "All kinds")] + [(k, v["label"]) for k, v in community.KINDS.items()], "field extra")
         + (select("patch", "Community patch", [("", "With or without"), ("1", "Has a patch")], "field extra")
            if (site.patches or {}).get("patches") else "")
@@ -199,7 +201,7 @@ def findings_list(site, up=""):
         '<noscript><p class="note">Search, filters and sorting need JavaScript. Without it this page shows the '
         f"{min(PAGE, total)} most recently changed of {plural(total, 'finding')}, and a status link above filters those. "
         f'Every finding is in the <a href="{up}ledger.md">findings table</a> and in '
-        f'<a href="{up}api/v1/findings.json">findings.json</a>; the page of each {esc(p)} release lists its findings '
+        f'<a href="{up}api/v1/findings.json">findings.json</a>; the page of each {esc(site.dataset)} release lists its findings '
         f"by status: {release_links}.</p></noscript>"
         f'<script src="{up}assets/list.js" defer></script>'
     )
@@ -256,7 +258,7 @@ def verification(site, f, up):
     url, _, _ = discussion(site, f)
     action = ext(url, "Comment with your result", "button ext") if url else f'<a href="{up}take-part.html">How to submit your check</a>'
     method = ' <a href="#method">See the original check.</a>' if f["method"].strip() else ""
-    return (f'<section class="card help"><h2>Verify this finding</h2><p>Use the original {esc(site.provider)} release. '
+    return (f'<section class="card help"><h2>Verify this finding</h2><p>Use the original {esc(site.dataset)} release. '
             f'Check the reported value and its unit.{method} In the discussion, give the release, dataset or file, '
             'where you looked, and what you found. A different result is welcome.</p>'
             f'<p>{action}</p><p class="note">A maintainer records your check with your public username and a link to your comment.</p></section>')
@@ -335,7 +337,7 @@ def finding_page(site, f, case_panel=""):
     kind = community.KINDS[f["kind"]]
     facts = (
         f'<div><dt>Concerns</dt><dd>{"<br>".join(concerns)}</dd></div>'
-        + (f"<div><dt>{esc(p)} release</dt><dd>{releases}</dd></div>" if releases else "")
+        + (f"<div><dt>{esc(site.dataset)} release</dt><dd>{releases}</dd></div>" if releases else "")
         + f'<div><dt>Kind</dt><dd>{esc(kind["label"])}</dd></div>'
     )
     retained = "".join(

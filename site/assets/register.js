@@ -14,7 +14,7 @@ document.querySelectorAll('[data-register]').forEach(function (register) {
       const exactCase = noun === 'case' && /^f[1-9][0-9]*$/.test(query);
       const matchesText = exactCase ? row.dataset.case.toLowerCase() === query : text.includes(query);
       row.hidden = !matchesText || fields.some(field =>
-        field.name !== 'q' && field.value && row.dataset[field.name] !== field.value);
+        field.name !== 'q' && field.value && row.dataset[field.dataset.facet || field.name] !== field.value);
       if (!row.hidden) matches++;
     }
     status.textContent = matches ? matches + ' of ' + rows.length + ' ' + noun + (rows.length === 1 ? '' : 's') :

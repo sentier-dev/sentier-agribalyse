@@ -47,7 +47,7 @@ jobs:
       - name: Check that the shared files are the ones named in site/shared.json
         run: uv run --no-project --python 3.12 python scripts/shared_files.py check
       - name: Run the unit tests
-        run: uv run --no-project --python 3.12 --with markdown==3.7 --with 'sentier-diagnostics @ git+https://github.com/sentier-dev/sentier-diagnostics@4fa50c94cd364abf40503cbc43b6656609d2375a' python -m unittest discover -s community/tests
+        run: uv run --no-project --python 3.12 --with markdown==3.7 --with 'sentier-diagnostics @ git+https://github.com/sentier-dev/sentier-diagnostics@4fa50c94cd364abf40503cbc43b6656609d2375a' --with 'sentier-quality @ git+https://github.com/sentier-dev/sentier-quality@bd09e615c793a9c3232761d618f8888be548931e' python -m unittest discover -s community/tests
       - name: Check the build audit template
         run: uv run --no-project --python 3.12 python scripts/build_checks.py community/templates/build-audit.json
 
@@ -73,3 +73,7 @@ jobs:
         run: uv run --no-project --python 3.12 --with markdown==3.7 --with 'sentier-diagnostics @ git+https://github.com/sentier-dev/sentier-diagnostics@4fa50c94cd364abf40503cbc43b6656609d2375a' python scripts/build_site.py --last-run site/licensed-run.json --offline --out _site
       - name: Check links, assets and published file types
         run: uv run --no-project --python 3.12 python scripts/check_site.py _site
+      - name: Check that the built site keeps the shared frame
+        # The frame comes from sentier-bafu (site/shared.json). If this fails, the frame was
+        # lost: put it back there, never loosen the check.
+        run: uv run --no-project --python 3.12 python scripts/check_frame.py _site
