@@ -5,9 +5,9 @@
   "title": "Where to get the elementary flow list for the AGRIBALYSE import",
   "kind": "question",
   "datasets": [],
-  "scope": "The harmonised-flows-simple.json.gz input to the AGRIBALYSE 3.2 Brightway import.",
+  "scope": "The harmonised-flows-simple.json.gz input to the AGRIBALYSE Brightway import. The import of 4.0 reads the same file.",
   "releases": [
-    "3.2"
+    "4.0"
   ],
   "observation": "A user preparing a Brightway 2.5 import found the flow list described as a local file and asked where to obtain it.",
   "exposure": "",

@@ -31,7 +31,6 @@ body:
       multiple: true
       # releases:start (written by `python3 scripts/intake.py form` from site/config.json)
       options:
-        - "3.2"
         - "4.0"
       # releases:end
     validations:

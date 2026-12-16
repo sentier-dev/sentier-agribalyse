@@ -19,4 +19,4 @@ Use separate baseline and candidate working checkouts with independent local sou
 
 Attach parameter/flow-level regression checks, counts, unresolved links, expected score deltas and equivalent-scope backtests to the contribution. Normalize public aggregate summaries using community/templates/run-summary.json, and compare them with scripts/community.py. Private inventories stay local; authorized aggregate results and reproducible metadata support public review.
 
-No source import or new 3.2 scores were computed as part of adding this workflow. It documents the existing hooks and provides coordination/comparison checks; missing licensed inputs must remain explicit. Partner approval and dataset-provider response require their own evidence.
+No source import was run and no scores were computed as part of adding this workflow. It documents the existing hooks and provides coordination/comparison checks; missing licensed inputs must remain explicit. Partner approval and dataset-provider response require their own evidence.

@@ -2,27 +2,27 @@
 
 How well does the rebuilt inventory represent one kilogram of the product it describes? A link identifies a supplier. The resulting inventory also depends on the amount purchased, the unit conversion, the choice of geography, any added or amended exchanges and the factors applied to emissions.
 
-The measurements below cover the build from the distributable AGRIBALYSE source. A separate run checks how closely ADEME’s full licensed input reproduces the published climate scores. [Compare both inputs](../site/build-3.2.md).
+The measurements below cover the build from the distributable AGRIBALYSE source. A separate run checks how closely ADEME’s full licensed input reproduces the published climate scores. [Compare both inputs](../site/build.md).
 
 <!-- inventory quality measurements -->
 
 ## Measured inventory checks
 
-Revision `2f7f8f3`. The review has evidence for 2 of 3 equally weighted checks.
+Revision `a1b4a7d`. The review has evidence for 2 of 3 equally weighted checks.
 
 | Check | Result | Observation |
 |---|---|---|
 | Required climate factors | Pass | 1 of 1 audited climate methods covered the required greenhouse-gas flows. |
-| Reproduction of climate results | Fail | 2,163 of 2,450 climate scores fall within 5% of ADEME (88.3%). The acceptance target is 99%. |
+| Reproduction of climate results | Fail | 2,423 of 2,452 climate scores fall within 5% of ADEME (98.8%). The acceptance target is 99%. |
 | Evidence for an EF data-quality rating | Absent | Rated 0 of 3 own criteria. |
 
 ### Reference outputs in the source inventories
 
-Of 17,966 source processes, 16,168 have at least one named product or waste-treatment output with a unit and an explicit, finite, nonzero quantity. 0 fail this check and 1,798 have insufficient evidence. Co-products are assessed together within their process. A parameter or formula requires its evaluated quantity before it can pass. The unit’s suitability and the amount’s accuracy require further evidence.
+Of 19,118 source processes, 17,207 have at least one named product or waste-treatment output with a unit and an explicit, finite, nonzero quantity. 0 fail this check and 1,911 have insufficient evidence. Co-products are assessed together within their process. A parameter or formula requires its evaluated quantity before it can pass. The unit’s suitability and the amount’s accuracy require further evidence.
 
 ### What the AGRIBALYSE source documents
 
-Across 17,966 source processes, 482 declare geography, 459 declare technology and 478 declare a time period. 2,491 describe collection methods and 383 include a representativeness statement.
+Across 19,118 source processes, 574 declare geography, 551 declare technology and 570 declare a time period. 3,110 describe collection methods and 436 include a representativeness statement.
 
 These counts locate evidence for a reviewer. Assigning a product rating requires a documented sampling or estimation basis, independently assessed fit to the product, and the modelling basis of the included datasets. The current review record has no verified ratings for those inputs.
 
@@ -30,13 +30,13 @@ These counts locate evidence for a reviewer. Assigning a product rating requires
 
 ## Which reference value was checked?
 
-ADEME published corrected spreadsheet rows for seven packaging cases while the 3.2 software retained the earlier values. For a product-level comparison, identify the food, edition and row on both sides. Explaining the overall climate gap requires checking the affected products individually. [Release notice and CIQUAL codes](../site/earlier-reports.md#packaging-for-seven-foods).
+The scores are compared with the sheet *Synthese 4.0* of ADEME's food workbook, as published on 2 December 2026. Explaining a gap means checking the affected foods one by one: [Known points](../site/known-points.md) lists the causes found so far.
 
 ## Trace the results
 
 - [Mapping](../site/mapping.md) shows how many supplier links were resolved, where unit conversions were used and how many exchanges were dropped.
-- The [Score stage](../site/build-3.2.md#run-step-5) records the climate acceptance test. Open Comparison in the Build navigation to follow differences across 19 EF 3.1 indicators.
-- The [Export stage](../site/build-3.2.md#run-step-6) shows whether refilling the stripped package reproduces the original matrices and scores.
+- The [Score stage](../site/build.md#run-step-5) records the climate acceptance test. Open Comparison in the Build navigation to follow differences across 19 EF 3.1 indicators.
+- The [Export stage](../site/build.md#run-step-6) shows whether refilling the stripped package reproduces the original matrices and scores.
 
 ## What an Inventory Quality Score would assess
 
@@ -89,4 +89,4 @@ The audit emits a **summary_sha256** over the dataset, scope, counts, changes, c
 - **Disaggregation/reconstruction:** give the new inventory its own identity. Compare against the aggregated original; even a high mass-coverage ratio does not imply matching impacts.
 - **Scenario or forecast:** hold scope fixed and record assumptions, uncertainty and held-out validation. A scenario is not automatically a correction of the provider's source dataset.
 
-The published evidence includes scores for each food and the [AGRIBALYSE foreground inventory](../site/build-3.2.md#download-and-reproduce-the-inventories). Reviewers supply the ecoinvent background locally. Confidential partner evidence stays with its contributors. A passing technical check is not partner consensus; [the review workflow](workflow.md) records those decisions separately.
+The published evidence includes the scores for each food. Reviewers rebuild the inventory with their own ecoinvent background. Confidential partner evidence stays with its contributors. A passing technical check is not partner consensus; [the review workflow](workflow.md) records those decisions separately.

@@ -87,7 +87,7 @@ def collect(tree, record):
     ).strip()
     if commit != record["local"]["commit"]:
         raise ValueError("The working tree and the reviewed run have different revisions")
-    with lzma.open(tree / "source/AGB32_ecoinvent_free.CSV.xz", "rb") as stream:
+    with lzma.open(tree / "source/AGB40_ecoinvent_free.CSV.xz", "rb") as stream:
         raw = stream.read()
     sha = hashlib.sha256(raw).hexdigest()
     if not any(sha in line for _, line in record["transcript"]["lines"]):
@@ -122,8 +122,8 @@ def collect(tree, record):
     )
     if expected != processes:
         raise ValueError("The source metadata scan missed a process")
-    stages = read_json(tree / "dashboard/run_report.json")["stages"]
-    audit = read_json(tree / "dashboard/characterization_audit.json")
+    stages = read_json(tree / "dashboard/4.0/run_report.json")["stages"]
+    audit = read_json(tree / "dashboard/4.0/characterization_audit.json")
     if audit["candidate_content_hash"] != stages["scoring_package"]["content_hash"]:
         raise ValueError("The inventory and factor coverage audit refer to different packages")
     return {

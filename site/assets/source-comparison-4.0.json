@@ -1,0 +1,24 @@
+{
+  "runs": [
+    {
+      "input": "ecoinvent-free",
+      "date": "2026-12-03",
+      "revision": "90d5b3944dda0b5a6d5ae2464cc867e18dba58ab",
+      "compared": 2452,
+      "within_5pct": 2423
+    },
+    {
+      "input": "full",
+      "date": "2026-12-03",
+      "revision": "90d5b3944dda0b5a6d5ae2464cc867e18dba58ab",
+      "compared": 2452,
+      "within_5pct": 2427
+    }
+  ],
+  "methods": {
+    "file": "EF v3.1_mapped_3.11.csv",
+    "source": "https://github.com/ecoinvent/lcia/blob/60e188cb948944cd8466cd4dfdf2757a9d4df8b5/3.11/methods_mapped/EF%20v3.1_mapped_3.11.csv",
+    "licence": "CC BY-NC 4.0",
+    "sha256": "6363f98a9a930da09a9d8e56c4dd5bcc8aa34215cfed0756b42265fb53ba383e"
+  }
+}
