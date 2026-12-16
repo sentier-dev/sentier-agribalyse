@@ -6,7 +6,8 @@ addressed scoring package on disk, run the extractor, and verify:
 * ecoinvent columns are zero in both technosphere + biosphere.
 * AGB columns are untouched (full numerical equality).
 * characterization / corrections / ids.json are byte-equivalent copies.
-* ``ecoinvent_slot_index.parquet`` carries exactly the ecoinvent cols.
+* ``ecoinvent_slot_index.parquet``, written only when asked for (debugging),
+  carries exactly the ecoinvent cols; by default the skeleton holds none.
 
 The fixture mimics the on-disk layout :class:`ScoringPackageStore`
 writes, with a 4×4 technosphere and a 3×4 biosphere — two AGB
@@ -235,10 +236,11 @@ class TestSkeletonExtractor:
         return catalog_path.with_name("exchanges.parquet")
 
     @classmethod
-    def _extractor(cls, catalog_path: Path) -> SkeletonExtractor:
+    def _extractor(cls, catalog_path: Path, **kwargs) -> SkeletonExtractor:
         return SkeletonExtractor(
             ecoinvent_catalog_path=catalog_path,
             ecoinvent_exchanges_path=cls._snapshot_path(catalog_path),
+            **kwargs,
         )
 
     @staticmethod
@@ -300,7 +302,7 @@ class TestSkeletonExtractor:
         empty."""
         pkg_dir, catalog_path, *_ = setup_package
         out = tmp_path / "skel"
-        self._extractor(catalog_path).extract(pkg_dir, out)
+        self._extractor(catalog_path, write_ecoinvent_slot_index=True).extract(pkg_dir, out)
         slot = pd.read_parquet(out / "ecoinvent_slot_index.parquet")
         rebuilt = pd.read_parquet(out / "rebuilt_slot_index.parquet")
         assert rebuilt["col_idx"].tolist() == [4]
@@ -308,10 +310,23 @@ class TestSkeletonExtractor:
             [*slot["col_idx"].tolist(), *rebuilt["col_idx"].tolist()]
         )
 
+    def test_the_ecoinvent_slot_index_is_not_written_by_default(
+        self, setup_package, tmp_path: Path
+    ):
+        """No filler reads it, and it would carry ecoinvent's codes, names and
+        locations: by default the skeleton has the slot list and nothing of
+        ecoinvent's metadata."""
+        pkg_dir, catalog_path, *_ = setup_package
+        out = tmp_path / "skel"
+        self._extractor(catalog_path).extract(pkg_dir, out)
+        assert not (out / SkeletonExtractor.ECOINVENT_SLOT_INDEX).exists()
+        assert (out / "ecoinvent_slot_cols.json").exists()
+        assert not list(out.glob("*.partial"))
+
     def test_slot_index_lists_only_present_ecoinvent_cols(self, setup_package, tmp_path: Path):
         pkg_dir, catalog_path, _all_codes, col_map, _, _, _ = setup_package
         out = tmp_path / "skel"
-        self._extractor(catalog_path).extract(pkg_dir, out)
+        self._extractor(catalog_path, write_ecoinvent_slot_index=True).extract(pkg_dir, out)
         slot = pd.read_parquet(out / "ecoinvent_slot_index.parquet")
         # ei_z_extra is in the catalog but not in the technosphere → skipped.
         assert sorted(slot["code"].tolist()) == ["ei_x", "ei_y"]
@@ -484,11 +499,11 @@ class TestRebuiltEcoinventProcesses:
         )
         return pkg, catalog_path, col_map, keys, tech, bio, snapshot
 
-    def _extract(self, package, tmp_path: Path) -> Path:
+    def _extract(self, package, tmp_path: Path, **kwargs) -> Path:
         pkg, catalog_path, *_, snapshot = package
         out = tmp_path / "skel"
         SkeletonExtractor(
-            ecoinvent_catalog_path=catalog_path, ecoinvent_exchanges_path=snapshot
+            ecoinvent_catalog_path=catalog_path, ecoinvent_exchanges_path=snapshot, **kwargs
         ).extract(pkg, out)
         return out
 
@@ -514,7 +529,7 @@ class TestRebuiltEcoinventProcesses:
         from transforms.unit_copy_rebuilder import UnitCopyRebuilder
 
         _, _, _col_map, keys, *_ = package
-        out = self._extract(package, tmp_path)
+        out = self._extract(package, tmp_path, write_ecoinvent_slot_index=True)
         slots = pd.read_parquet(out / "ecoinvent_slot_index.parquet")
         assert sorted(slots["code"]) == ["ei_x", "ei_y"]
         rebuilt = pd.read_parquet(out / "rebuilt_slot_index.parquet")
@@ -793,7 +808,7 @@ class TestPackageBuiltFromTheFullExport:
             stripped_processes_path=manifest,
             ecoinvent_exchanges_path=snapshot,
         ).extract(pkg, out)
-        assert (out / "ecoinvent_slot_index.parquet").exists()
+        assert (out / "ecoinvent_slot_cols.json").exists()
 
     def test_an_adapted_mix_brought_back_by_its_recipe_is_not_a_copied_block(
         self, manifest, recipes, names, tmp_path: Path
@@ -920,12 +935,14 @@ class TestBuildSkeletonCli:
         bundle.mkdir()
         return settings, bundle
 
-    def _run(self, settings, bundle: Path) -> None:
+    def _run(self, settings, bundle: Path, *extra: str) -> None:
         from cli.build_skeleton import BuildSkeletonCli
 
         cli = BuildSkeletonCli(settings=settings)
         cli.execute(
-            cli.parser().parse_args(["--content-hash", self.HASH, "--bundle-root", str(bundle)])
+            cli.parser().parse_args(
+                ["--content-hash", self.HASH, "--bundle-root", str(bundle), *extra]
+            )
         )
 
     def test_it_finds_rebuilt_processes_under_the_configured_database(
@@ -945,7 +962,19 @@ class TestBuildSkeletonCli:
         assert rebuilt.to_dict("records") == [{"col_idx": 1, "kind": "unit_copy"}]
         recipe = pd.read_parquet(skeleton / RebuiltRecipe.FILENAME)
         assert recipe["col_idx"].tolist() == [1, 1]
-        slots = pd.read_parquet(skeleton / "ecoinvent_slot_index.parquet")
+        assert json.loads((skeleton / "ecoinvent_slot_cols.json").read_text()) == [1, 2]
+        assert not (skeleton / SkeletonExtractor.ECOINVENT_SLOT_INDEX).exists()
+
+    def test_the_debug_flag_writes_the_ecoinvent_slot_index(self, tmp_path: Path, version: str):
+        from transforms.unit_copy_rebuilder import UnitCopyRebuilder
+
+        settings, bundle = self._settings(
+            tmp_path, ["agb_a", UnitCopyRebuilder.PROCESS_PREFIX + "ei_x"], [], version
+        )
+        self._run(settings, bundle, "--with-ecoinvent-slot-index")
+        slots = pd.read_parquet(
+            bundle / "skeleton" / self.HASH / SkeletonExtractor.ECOINVENT_SLOT_INDEX
+        )
         assert slots["col_idx"].tolist() == [2]
 
     def test_it_refuses_a_package_built_from_the_full_export(self, tmp_path: Path, version: str):

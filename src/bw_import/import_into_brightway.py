@@ -413,9 +413,12 @@ def _ensure_parquet_engine() -> None:
     ``read_parquet`` instead of a one-line instruction.
 
     An engine that is installed but fails on import is reported as such, with
-    its error: pyarrow 26 needs NumPy 2 without declaring it, so pip installs it
-    next to the NumPy 1 that legacy bw2data 3.x needs, and "install pyarrow"
-    would then be answered with "already satisfied".
+    its error: a recent pyarrow (26 when this was written) needs NumPy 2 without
+    declaring it, so pip installs it next to the NumPy 1 that legacy bw2data 3.x
+    needs, and "install pyarrow" would then be answered with "already
+    satisfied". The messages name no pyarrow version, which would age: the
+    export's README.md (section B) gives the pins, and the real import error is
+    printed with the message.
     """
     broken = []
     for engine in ("pyarrow", "fastparquet"):
@@ -434,11 +437,10 @@ def _ensure_parquet_engine() -> None:
             "a parquet engine is installed in this Python environment but cannot be "
             "imported:\n"
             + "".join(f"    {line}\n" for line in broken)
-            + "pyarrow 26 needs NumPy 2, and legacy bw2data 3.x needs NumPy 1. If that is "
-            "the error above, install an older pyarrow into the SAME environment, then "
-            "re-run:\n"
-            '    conda install "pyarrow<26"   # conda / mamba environments (Activity Browser)\n'
-            '    pip install "pyarrow<26"     # plain virtualenvs'
+            + "A recent pyarrow may need NumPy 2, while legacy bw2data 3.x needs NumPy 1. "
+            "If that is the error above, install an older pyarrow into the SAME "
+            "environment and re-run; section B of this export's README.md gives the "
+            "versions to pin."
         )
     raise ImportError_(
         "no parquet engine is installed in this Python environment (the export's "
@@ -446,7 +448,8 @@ def _ensure_parquet_engine() -> None:
         "as Activity Browser / Brightway, then re-run:\n"
         "    conda install pyarrow      # conda / mamba environments (Activity Browser)\n"
         "    pip install pyarrow        # plain virtualenvs with NumPy 2\n"
-        '    pip install "pyarrow<26"   # plain virtualenvs with NumPy 1 (legacy bw2data 3.x)'
+        "With NumPy 1 (legacy bw2data 3.x) a recent pyarrow may not import: section B "
+        "of this export's README.md gives the versions to pin."
     )
 
 
