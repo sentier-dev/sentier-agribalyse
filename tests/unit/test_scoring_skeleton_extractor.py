@@ -26,6 +26,7 @@ from scipy import sparse as sp
 from config import AgribalyseRelease, Settings
 from scoring.ecoinvent_exchanges import EcoinventExchangesIngester
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
+from scoring.method_slug import MethodSlug
 from scoring.rebuilt_recipe import RebuiltRecipe
 from scoring.skeleton_extractor import SkeletonExtractor
 
@@ -319,6 +320,58 @@ class TestSkeletonExtractor:
         for _, row in slot.iterrows():
             flow_id = ExchangeFrameBuilder.flow_id_for(("ecoinvent-3.9.1-cutoff", row["code"]))
             assert col_map[flow_id] == row["col_idx"]
+
+    #: Two correction rows a real package carries: water use, and a method
+    #: with regionalised factors of its own.
+    CORRECTED_METHODS = (
+        (
+            "ecoinvent-3.9.1",
+            "EF v3.1",
+            "water use",
+            "user deprivation potential (deprivation-weighted water consumption)",
+        ),
+        (
+            "ecoinvent-3.11",
+            "EF v3.1",
+            "ecotoxicity: freshwater",
+            "comparative toxic unit for ecosystems (CTUe)",
+        ),
+    )
+
+    @pytest.mark.parametrize("method", CORRECTED_METHODS)
+    def test_a_correction_value_of_an_emptied_column_is_refused(
+        self, setup_package, tmp_path: Path, method: tuple[str, ...]
+    ):
+        """The value is a sum over the column's elementary-flow amounts, which are ecoinvent's."""
+        pkg_dir, catalog_path, _, col_id_to_idx, *_ = setup_package
+        rows = pkg_dir / "corrections"
+        rows.mkdir()
+        self._save_csr(
+            rows / f"{MethodSlug.encode(method)}.csr.npz",
+            sp.csr_matrix(np.ones((1, len(col_id_to_idx)))),
+        )
+
+        with pytest.raises(ValueError, match="columns the skeleton empties"):
+            self._extractor(catalog_path).extract(pkg_dir, tmp_path / "skeleton")
+
+        assert not (tmp_path / "skeleton").exists()
+
+    @pytest.mark.parametrize("method", CORRECTED_METHODS)
+    def test_a_correction_row_of_agribalyse_columns_alone_is_copied(
+        self, setup_package, tmp_path: Path, method: tuple[str, ...]
+    ):
+        pkg_dir, catalog_path, _, col_id_to_idx, *_ = setup_package
+        out = self._extractor(catalog_path).extract(pkg_dir, tmp_path / "first")
+        emptied = json.loads((out / "ecoinvent_slot_cols.json").read_text())
+        row = np.ones((1, len(col_id_to_idx)))
+        row[0, emptied] = 0.0
+        name = f"{MethodSlug.encode(method)}.csr.npz"
+        (pkg_dir / "corrections").mkdir()
+        self._save_csr(pkg_dir / "corrections" / name, sp.csr_matrix(row))
+
+        out = self._extractor(catalog_path).extract(pkg_dir, tmp_path / "second")
+
+        assert (self._load_csr(out / "corrections" / name).toarray() == row).all()
 
     def test_refuses_to_overwrite_existing_output(self, setup_package, tmp_path: Path):
         pkg_dir, catalog_path, _, _, _, _, _ = setup_package
