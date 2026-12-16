@@ -1,0 +1,351 @@
+{
+  "about": "ADEME's public release of AGRIBALYSE 4.0 (doi:10.57745/8DDAKF, 2 December 2026) and the five companion datasets ADEME published the day before, all under the Licence Ouverte / Etalab 2.0. The files are not in the repository: `python3 -I scripts/agribalyse_release.py fetch` downloads them into source/agribalyse-4.0/files/, which git ignores, and checks each against the sha256 here. The release holds results, metadata and reports, and no inventory.",
+  "retrieved": "2026-12-02T14:44:02Z",
+  "repository": "https://entrepot.recherche.data.gouv.fr",
+  "datasets": [
+    {
+      "doi": "doi:10.57745/8DDAKF",
+      "title": "AGRIBALYSE® version 4.0",
+      "folder": "agribalyse-4.0",
+      "version": "3.0",
+      "release_time": "2026-12-02T11:15:51Z",
+      "licence": "etalab 2.0",
+      "licence_uri": "https://spdx.org/licenses/etalab-2.0.html",
+      "files": [
+        {
+          "id": 790279,
+          "name": "AGB 4.0 Tableur Produits Agricoles Biologiques.xlsx",
+          "size": 1711417,
+          "md5": "26ebf5cf273961f09b157e0d2b4095ef",
+          "sha256": "73e12e29e5001748ad188afc97cfb854d4c1c4445dd57287fa6658cb3e5e3a61",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790281,
+          "name": "AGB 4.0 Tableur Produits Agricoles Conventionnels.xlsx",
+          "size": 1760347,
+          "md5": "e9cdc9a0fc2b4ab2b8ee37c5cd1e9bea",
+          "sha256": "36fb35e58408b99cc8a1f2fbb13c6651ddda6be717e767e3bccfcd6042fa323b",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790280,
+          "name": "AGB 4.0 Tableur Produits Alimentaires.xlsx",
+          "size": 7766688,
+          "md5": "7e66b086d32688ff4f9ae52b403e16ee",
+          "sha256": "f2df009801de2dd278ff75c98b036df533d987f960e999b7a77a55734985a79d",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790284,
+          "name": "Metadata_Allocations_Proxies_ConsumptionMix_AGB4.xlsx",
+          "size": 317941,
+          "md5": "0f9861b1207d1df8954a6341f94dbede",
+          "sha256": "d0283a1f840da2ca4035ff843b27fd25fc0703083b1f81523b0b84536c70ca80",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790251,
+          "name": "Metadata_CropProduction_AGB4.xlsx",
+          "size": 943305,
+          "md5": "f1da82c6f3b3621862f483a83afd053b",
+          "sha256": "73023e2d644d1cb35bfeff279a6ce0b1d01229d660041fe24ccf3737ae5de4ba",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790204,
+          "name": "Metadata_DQI Food chain_AGB4.xlsx",
+          "size": 6599606,
+          "md5": "6c6811d6728a390ab8da85e3f3299b34",
+          "sha256": "d3585de3b02476b8930c949f16d4ccfb8d2625efd12f5e439da6f2d015b4fde4",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790203,
+          "name": "Metadata_Livestock_AGB4.tab",
+          "size": 68360,
+          "md5": "b31dfc1fbb990af245f4849eedd1fc39",
+          "sha256": "c31fa71b2e0024433614b5894ffcc2cbdcaf9ed61db24f6523616ceccd996e6d",
+          "md5_matches_repository": false,
+          "content_type": "text/tab-separated-values",
+          "original": {
+            "name": "AGB4_Metadata_Livestock.xlsx",
+            "size": 1528171,
+            "md5": "2a622a53303c2033192a30347047ca23",
+            "sha256": "0437c79bfb3bbacb0d2df68c8fb2e93cfdc79675d2e613474d961d2f15db1b12",
+            "md5_matches_repository": true
+          },
+          "note": "The repository serves an ingested tab-separated copy (this file); its md5 describes the original upload, kept beside it."
+        },
+        {
+          "id": 790208,
+          "name": "Note_Soja_Agribalyse40.pdf",
+          "size": 558437,
+          "md5": "aa504e0a66630f11c4986309400ce22c",
+          "sha256": "88a395756fae26d85152793bf0f13da773be06215c96994da066d90c1f449e5a",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790200,
+          "name": "Rapport de changement_AGB4.0.pdf",
+          "size": 1463231,
+          "md5": "b482700957e794bb6f1945b5f01df328",
+          "sha256": "5804a7b1481394fca1891f294bd7153672308862c3b367fbed8d0f7f5c96250c",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790355,
+          "name": "Rapport Méthodologique Agricole_AGB 4.0..pdf",
+          "size": 6298360,
+          "md5": "c4c0adaa9bc509789245fd99886ee250",
+          "sha256": "0e86feda4421e39dccef1b0b1b2e2e045f0a25670d5f5f6ccd9401f0add5b941",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790198,
+          "name": "Rapport Méthodologique Agricole_Annexes_AGB 4.0.xlsx.xlsx",
+          "size": 545729,
+          "md5": "80afb6121da81c1c36d4dfe50aacdb81",
+          "sha256": "f86a6ce31217d8274444087e3906c3bdd6fd0ebb1e4ab7a61999116b503c2a4a",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        },
+        {
+          "id": 790201,
+          "name": "Rapport Méthodologique Alimentation AGB 4.0.pdf",
+          "size": 2990687,
+          "md5": "7bdd07702ddd430d88d9e4b5dd5c299f",
+          "sha256": "7daf42218e9959056bb3e8a6bae37eaa2bcb806917f5f83b8eaca9167d0c6c91",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790199,
+          "name": "Rapport Méthodologique Alimentation_Annexes_AGB 4.0.xlsx",
+          "size": 878011,
+          "md5": "5312983e682c9ebda4a108fcf28728e5",
+          "sha256": "712cc9be776f796a0985af592044e02664468d50a531a0c6d165754d2d7e2748",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        }
+      ]
+    },
+    {
+      "doi": "doi:10.57745/ENHA9P",
+      "title": "DQI Matrix for AGRIBALYSE",
+      "folder": "dqi-matrix",
+      "version": "2.0",
+      "release_time": "2026-12-01T15:59:31Z",
+      "licence": "etalab 2.0",
+      "licence_uri": "https://spdx.org/licenses/etalab-2.0.html",
+      "files": [
+        {
+          "id": 773488,
+          "name": "DQI_Matrix_AGB4_2026.xlsx",
+          "size": 1171019,
+          "md5": "ba39d7b0a88c0602e91422e930279d93",
+          "sha256": "37c68b0e6a5b6876620de2494af35ec7163223923f8822113d308157f95cd0e7",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        }
+      ]
+    },
+    {
+      "doi": "doi:10.57745/RNDHXP",
+      "title": "AGB40_Règles de nomenclature",
+      "folder": "nomenclature-rules",
+      "version": "1.0",
+      "release_time": "2026-12-01T15:58:24Z",
+      "licence": "etalab 2.0",
+      "licence_uri": "https://spdx.org/licenses/etalab-2.0.html",
+      "files": [
+        {
+          "id": 761045,
+          "name": "AGB40_Règles de nomenclature.pdf",
+          "size": 184878,
+          "md5": "be0e8ecda00860ca5916e7f2ba939d4a",
+          "sha256": "b00c7c144c027c5c00b6de5e753dfdcb805cf31059fd026a737c364ffc5f1373",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        }
+      ]
+    },
+    {
+      "doi": "doi:10.57745/K0ANDM",
+      "title": "Rapport de mise à jour \"Brandy\" pour AGRIBALYSE 4.0",
+      "folder": "brandy-update-report",
+      "version": "1.0",
+      "release_time": "2026-12-01T15:58:01Z",
+      "licence": "etalab 2.0",
+      "licence_uri": "https://spdx.org/licenses/etalab-2.0.html",
+      "files": [
+        {
+          "id": 775407,
+          "name": "Rapport_miseAjour_Brandy_2026.pdf",
+          "size": 1486939,
+          "md5": "5efe0fbb6166d5f2d77ca6cbe56b3790",
+          "sha256": "90be64d32e0487fbe6b7f71a46ecd3a529d6db931aee17fdd72786b53b7baa35",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        }
+      ]
+    },
+    {
+      "doi": "doi:10.57745/9XNBIX",
+      "title": "Guides De Collecte et Modélisation GDCM",
+      "folder": "gdcm-guides",
+      "version": "1.0",
+      "release_time": "2026-12-01T15:57:36Z",
+      "licence": "etalab 2.0",
+      "licence_uri": "https://spdx.org/licenses/etalab-2.0.html",
+      "files": [
+        {
+          "id": 777309,
+          "name": "Guide de Collecte et Modélisation Agricole GDCMA_2026.pdf",
+          "size": 2096982,
+          "md5": "617250d452676ca5bc6c3116e66b070d",
+          "sha256": "cbc3018fb1c97c81f1e4c9822ba0afb4923f8ebdc6bbc06703ba14cfe61b39aa",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 777302,
+          "name": "Guide de Collecte et Modélisation Transformation GDCMT_2026.pdf",
+          "size": 2626534,
+          "md5": "7e8a610d264e19ffcb24ebbddb247161",
+          "sha256": "808677f4d19825ec104765e70ccc69a3c810b90972dd8524fe94985d30d14bd7",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 777303,
+          "name": "Recommended Background LCI for AGRIBALYSE",
+          "size": 77827,
+          "md5": "bb5d0e0fc35ebf71366c4d195fe7e193",
+          "sha256": "c28e34ca3bf7689de2125187820c0d55c2cad88f8d4deadc5e233a216a5277a1",
+          "md5_matches_repository": true,
+          "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        }
+      ]
+    },
+    {
+      "doi": "doi:10.57745/SSFACJ",
+      "title": "Fiches Filières Agribalyse 4.0",
+      "folder": "fiches-filieres",
+      "version": "1.0",
+      "release_time": "2026-12-01T15:56:53Z",
+      "licence": "etalab 2.0",
+      "licence_uri": "https://spdx.org/licenses/etalab-2.0.html",
+      "files": [
+        {
+          "id": 790268,
+          "name": "Avicole_Fiche_Filiere_V1.0.pdf",
+          "size": 1487547,
+          "md5": "994d5d139b012c7bf2455d4a7e22730a",
+          "sha256": "a83fc1ab16fc098b932e53dc636a2b7a72093f7f42611d68c97ee11189c1a14d",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790269,
+          "name": "Boissons_Alcoolisees_Fiche_Filiere_V1.0.pdf",
+          "size": 1615003,
+          "md5": "76e2effe91d5f52745f8094b8aa19c9f",
+          "sha256": "4a3a259200113604172801b70ed44595f1d9629b41f8dc16863c9b4b0d793333",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790270,
+          "name": "Bovine_Fiche_Filiere_V1.0.pdf",
+          "size": 2264680,
+          "md5": "dd227994c9e6e712a719cdbc135a3c63",
+          "sha256": "5507b44929398e6221ba5bcd777767467020ddbda00bbbbae2d9463b3c9a885b",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790219,
+          "name": "Legumineuse_Fiche_Filiere_V1.0.pdf",
+          "size": 798135,
+          "md5": "d5144e120aa31009ab3504d2507316eb",
+          "sha256": "6abb509699408313c9a8c926fa0a4a471e9c408f73a453623e2ad41c3cfc6cdf",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790271,
+          "name": "Maraichage_Fiche_Filiere_V1.0.pdf",
+          "size": 1820294,
+          "md5": "9eb8d55c201e944e14d262edc5667b5a",
+          "sha256": "00a247add1c1c2b66442365b8944c788d09021459bf718e22859926e77e95186",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790272,
+          "name": "Oleagineux_Fiche_Filiere_V1.0.pdf",
+          "size": 960227,
+          "md5": "b969d96f55efb52c1ac39d63f75f9ca2",
+          "sha256": "3777100b6dcc230c1c64e06557fd6ac0890bc189e6ad7bd3ad0f7d2028878cf1",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790273,
+          "name": "Ovine_Caprine_Fiche_Filiere_v1.0.pdf",
+          "size": 1313666,
+          "md5": "f5bf45707bb79e46aafba85c847c1a6b",
+          "sha256": "e4b722550b0306509d4c6d6f716fecc1bf6aa0e84e1f788fc55c69c23c053c85",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790274,
+          "name": "Porcine_Fiche_Filiere_v1.0.pdf",
+          "size": 1463422,
+          "md5": "072ab1033f8ef2aa06eff4c312764a7b",
+          "sha256": "d124858a7cd6ebb19224997d11d65709d9fefb7d489034c5a659bf7e53bae64f",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790275,
+          "name": "Produits_Laitiers_Fiche_Filiere_V1.0.pdf",
+          "size": 1664261,
+          "md5": "f1f7296b0177bea4afe7be7d3c6d5397",
+          "sha256": "4f13b9c3a7cfeefaa1cf8105ab158c437cbf79b37a40f15e009ed549de95d6ca",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790276,
+          "name": "Produits_Peche_Conserve_Semiconserve_Fiche_Filiere_V1.0.pdf",
+          "size": 1274668,
+          "md5": "8b8e6ed8ca01b60da0e8eb47806ed4f1",
+          "sha256": "4e12645d94454db09636437c25260c17f17c72bf9409f3e08ef478b2d66be716",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        },
+        {
+          "id": 790277,
+          "name": "Vergers_Fiche_Filiere_V1.0.pdf",
+          "size": 1559384,
+          "md5": "5767cb1d62b51ab2ca671e64977ad3df",
+          "sha256": "b166f5fe3d054689b41c4e38db6da0b0bde3d1b00428cabd33b963de302d773c",
+          "md5_matches_repository": true,
+          "content_type": "application/pdf"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "C000",
+  "issue": null,
+  "title": "",
+  "class": "",
+  "status": "proposed",
+  "baseline": {
+    "dataset": "",
+    "release": "",
+    "import_repository": "",
+    "import_revision": "",
+    "input_hashes": {}
+  },
+  "layer": {
+    "kind": "",
+    "implementation_url": "",
+    "implementation_revision": "",
+    "payloads": [],
+    "file": null
+  },
+  "evidence": [],
+  "required_checks": [],
+  "runs": [],
+  "required_reviewers": [],
+  "approvals": [],
+  "objections": [],
+  "upstream_project": "",
+  "validation_scope": "",
+  "next_action": "",
+  "review_role": "",
+  "evidence_url": "",
+  "retained": []
+}

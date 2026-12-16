@@ -4,6 +4,7 @@ from scoring.activity_location_overrides import ActivityLocationOverrides
 from scoring.activity_location_parser import ActivityLocationParser
 from scoring.allocator import Allocator
 from scoring.aware_consumption_correction import AwareConsumptionCorrectionBuilder
+from scoring.characterization_audit import CharacterizationAuditor
 from scoring.dangling_edge_auditor import (
     DanglingEdgeAuditor,
     FrameSnapshot,
@@ -24,6 +25,7 @@ from scoring.native_scorer import NativeLciaScorer, NativeScoreWorker, NativeWor
 from scoring.perennial_lifecycle_filter import PerennialLifecycleFilter
 from scoring.product_catalog import ProductCatalog, ProductCatalogBuilder
 from scoring.product_deduplicator import ProductDeduplicator
+from scoring.rebuilt_recipe import RebuiltRecipe
 from scoring.scorer import ScoringResult
 from scoring.scoring_package import (
     ScoringPackage,
@@ -38,6 +40,7 @@ __all__ = [
     "AwareConsumptionCorrectionBuilder",
     "BiosphereBuilder",
     "BuiltMatrix",
+    "CharacterizationAuditor",
     "CharacterizationBuilder",
     "DanglingEdgeAuditor",
     "DanglingEdgePruner",
@@ -54,6 +57,7 @@ __all__ = [
     "ProductCatalog",
     "ProductCatalogBuilder",
     "ProductDeduplicator",
+    "RebuiltRecipe",
     "ScoringPackage",
     "ScoringPackageBuilder",
     "ScoringPackageStore",
