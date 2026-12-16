@@ -1,0 +1,11 @@
+version = 1
+revision = 3
+requires-python = ">=3.12"
+
+[manifest]
+requirements = [{ name = "sentier-diagnostics", git = "https://github.com/sentier-dev/sentier-diagnostics?rev=4fa50c94cd364abf40503cbc43b6656609d2375a" }]
+
+[[package]]
+name = "sentier-diagnostics"
+version = "0.1.0"
+source = { git = "https://github.com/sentier-dev/sentier-diagnostics?rev=4fa50c94cd364abf40503cbc43b6656609d2375a#4fa50c94cd364abf40503cbc43b6656609d2375a" }

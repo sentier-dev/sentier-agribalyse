@@ -11,6 +11,7 @@ import pytest
 
 from transforms.importer import SimaProImporter
 from transforms.sp_csv_parser import ParsedSimaProCsv
+from transforms.stable_codes import StableCodeAssigner
 
 
 class _CountingParser:
@@ -23,7 +24,12 @@ class _CountingParser:
 
     def parse(self):
         _CountingParser.parsed.append(self.csv_path.name)
-        return ParsedSimaProCsv(db_name="agb", data=[{"name": self.csv_path.name}], parameters=[])
+        return ParsedSimaProCsv(
+            db_name="agb",
+            data=[{"name": self.csv_path.name}],
+            parameters=[],
+            code_scheme=StableCodeAssigner.SCHEME,
+        )
 
 
 @pytest.fixture
@@ -85,7 +91,11 @@ def test_a_cache_that_records_no_csv_is_reparsed(settings, parsed):
     _write_both(settings)
     cache = settings.paths.importer_cache_pkl
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(pickle.dumps(ParsedSimaProCsv(db_name="agb", data=[], parameters=[])))
+    # Current code scheme, so that only the missing stamp makes it stale.
+    old = ParsedSimaProCsv(
+        db_name="agb", data=[], parameters=[], code_scheme=StableCodeAssigner.SCHEME
+    )
+    cache.write_bytes(pickle.dumps(old))
 
     SimaProImporter(settings=settings).load()
 

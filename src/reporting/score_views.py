@@ -215,7 +215,7 @@ class VsEveaCsvEmitter(CrossVersionCsvEmitter):
     dashboard labels them per view)."""
 
     BASELINE_LABEL: ClassVar[str] = (
-        "EVEA official AGB 4.0 results (Impacts AGB40 final.xlsx, export 2026-10-20, pre-publication)"
+        "EVEA official AGB 4.0 results (Impacts AGB40 final.xlsx, export 2026-10-20)"
     )
 
     def emit(self, scores_40: pd.DataFrame, scores_ref: pd.DataFrame) -> int:

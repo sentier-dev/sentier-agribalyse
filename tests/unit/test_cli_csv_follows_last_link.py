@@ -27,6 +27,7 @@ from transforms.agribalyse_csv_source import AgribalyseCsvSource
 from transforms.importer import SimaProImporter
 from transforms.linked_cache import LinkedSpCache
 from transforms.sp_csv_parser import ParsedSimaProCsv
+from transforms.stable_codes import StableCodeAssigner
 
 
 class _Parser:
@@ -67,6 +68,7 @@ class _Parser:
                     "comment": "",
                 }
             ],
+            code_scheme=StableCodeAssigner.SCHEME,
         )
 
 

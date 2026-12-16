@@ -87,7 +87,7 @@ class BuildScoreViewsCli(BaseCli):
             meta_path=paths.dashboard_cross_version_meta,
         ).emit(scores_40, scores_32)
 
-        # View 3 — vs EVEA's official 4.0 results (licensed-local, optional).
+        # View 3 — vs EVEA's official 4.0 results (shipped sheet).
         n_evea = 0
         if paths.evea_40_synthese_xlsx.exists():
             scores_evea = Evea40ReferenceScores(path=paths.evea_40_synthese_xlsx).read()
@@ -97,7 +97,7 @@ class BuildScoreViewsCli(BaseCli):
             ).emit(scores_40, scores_evea)
             log.info("score_views.vs_evea", n=n_evea)
         else:
-            log.info("score_views.vs_evea_skipped", reason="EVEA xlsx absent (licensed-local)")
+            log.info("score_views.vs_evea_skipped", reason="EVEA xlsx absent")
 
         report = ScoreViewsReport(
             n_emission_rows=n_emissions, n_cross_version_rows=n_cross, n_vs_evea_rows=n_evea

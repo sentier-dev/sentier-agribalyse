@@ -1,10 +1,10 @@
-"""EVEA official AGB 4.0 results reader (licensed-local).
+"""EVEA official AGB 4.0 results reader.
 
 ``Impacts AGB40 final.xlsx`` (EVEA share 2026-10-21, export 2026-10-20)
 carries ADEME/EVEA's own per-product AGB 4.0 impact results, the true
-reference for a same-version backtest (spec O1). The file is pre-publication
-and gitignored; the pipeline treats it like every licensed-local artifact:
-the vs-EVEA view is emitted only when the file is present.
+reference for a same-version backtest (spec O1). The file ships with the
+repository since the public release of AGRIBALYSE 4.0; the vs-EVEA view is
+emitted when it is present.
 
 Layout (sheet ``Compil AGB4.0``): row 0 = impact-category labels, row 1 =
 units, then one row per product keyed by the full 4.0 process name, which

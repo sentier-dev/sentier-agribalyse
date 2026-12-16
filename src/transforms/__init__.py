@@ -44,6 +44,7 @@ from transforms.production_reclassifier import ProductionReclassifier
 from transforms.regional_source_name_snapshotter import RegionalSourceNameSnapshotter
 from transforms.simapro_blocks import SimaproBlock, SimaproBlockReader
 from transforms.sp_csv_parser import ParsedSimaProCsv, SimaProCsvParser
+from transforms.stable_codes import StableCodeAssigner
 from transforms.unit_copy_rebuilder import (
     RebuiltWithoutProductionError,
     UnitCopyRebuild,
@@ -91,6 +92,7 @@ __all__ = [
     "SimaproBlock",
     "SimaproBlockReader",
     "SourceRow",
+    "StableCodeAssigner",
     "StandardLabelNormaliser",
     "StripResult",
     "StrippedProcess",
