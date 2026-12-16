@@ -1,6 +1,6 @@
 # AGRIBALYSE catalogue<span id="browse-agribalyse-32"></span>
 
-Search the foods of AGRIBALYSE by French or English name, AGRIBALYSE code or CIQUAL code. Choose **ADEME impact results** for the published indicators per kilogram of food. Choose **Elementary flows** or **Parameters** to explore the names in the foreground inventory of either release. You can bookmark or share a search using the address in your browser.
+Search the foods of AGRIBALYSE by French or English name, AGRIBALYSE code or CIQUAL code. Choose **ADEME impact results** for the published indicators per kilogram of food. Choose **Elementary flows** or **Parameters** to explore the names in the foreground inventory of AGRIBALYSE 4.0. You can bookmark or share a search using the address in your browser.
 
 <div id="catalogue"><span id="reference-results"></span>
 <form id="catalogue-controls" hidden>

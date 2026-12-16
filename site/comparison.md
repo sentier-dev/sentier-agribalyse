@@ -1,6 +1,6 @@
 ## Where the rebuild differs from ADEME
 
-Share of the 2,452 foods within 5% of ADEME's published score. The first import is the one of 3 December. The current import is the build of 16 December, at the code of this repository.
+Share of the 2,452 foods within 5% of ADEME's published score, from the comparison file of this page: a food counts when its rebuilt score differs from ADEME's by at most 5% of ADEME's score. The first import is the one of 3 December. The current import is the build of 16 December, at the code of this repository. The view above divides by the larger of the two scores instead, so for climate change it counts 2,424 foods within 5% where this table counts 2,423.
 
 | Indicator | First import | Current import |
 |---|---:|---:|
@@ -8,7 +8,7 @@ Share of the 2,452 foods within 5% of ADEME's published score. The first import 
 | Human toxicity, carcinogenic | 30.8% | 83.8% |
 | Ecotoxicity, freshwater | 58.8% | 79.2% |
 | Human toxicity, non-carcinogenic | 90.3% | 96.9% |
-| Water use | 9.1% | 9.2% |
+| Water use | 9.0% | 9.2% |
 | Ozone depletion | 64.2% | 63.8% |
 | Acidification | 85.2% | 85.2% |
 | Eutrophication, terrestrial | 92.8% | 92.8% |

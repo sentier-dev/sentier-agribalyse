@@ -1,13 +1,13 @@
 # AGRIBALYSE 4.0: import and build
 
-ADEME released AGRIBALYSE 4.0 on 2 December 2026. It is built on ecoinvent 3.11. The import reads it since 3 December: ADEME's export of the inventory ships in the repository without the ecoinvent datasets it carried, so a clone and an ecoinvent 3.11 licence are enough. On 3 December we ran the import on two source files: the one in the repository, and ADEME's full export, which is licensed. The climate check asks whether at least 99% of the foods fall within 5% of ADEME’s published result.
+ADEME released AGRIBALYSE 4.0 on 2 December 2026. It is built on ecoinvent 3.11. The import has read it since 3 December: ADEME's export of the inventory ships in the repository without the ecoinvent datasets it carried, so a clone and an ecoinvent 3.11 licence are enough. On 3 December we ran the import on two source files: the one in the repository, and ADEME's full export, which is licensed. The climate check asks whether at least 99% of the foods fall within 5% of ADEME’s published result.
 
 <!-- source comparison 4.0 -->
 
 | AGRIBALYSE 4.0 input | Foods within 5% of ADEME | Outside tolerance | 99% target |
 |---|---|---:|---|
-| Distributable source | 2,423 of 2,452 (98.8%) | 29 | Missed |
-| Full licensed source | 2,427 of 2,452 (99.0%) | 25 | Missed |
+| Distributable source | 2,423 of 2,452 (98.82%) | 29 | Missed |
+| Full licensed source | 2,427 of 2,452 (98.98%) | 25 | Missed |
 
 The 99% target needs 2,428 of the 2,452 foods. Both builds ran on 3 December 2026, on revision `90d5b39` and the ecoinvent 3.11 cut-off release. Their characterisation factors of EF 3.1 came from ecoinvent's published mapping of EF 3.1 to ecoinvent 3.11, as in the run below, [EF v3.1_mapped_3.11.csv](https://github.com/ecoinvent/lcia/blob/60e188cb948944cd8466cd4dfdf2757a9d4df8b5/3.11/methods_mapped/EF%20v3.1_mapped_3.11.csv) (CC BY-NC 4.0), not from the methods workbook that `dds-bootstrap-ecoinvent` downloads with a licence. The two were not compared for 3.11.
 
@@ -21,9 +21,9 @@ The replay below is the build of 16 December 2026: all six stages, on a licensed
 
 <!-- generated: last-run -->
 
-## Download and reproduce the inventories
+## Reproduce the inventories
 
-No files of a build are offered here yet. Run the import yourself as described below.
+This site offers no files of a build. The files a run writes stay on the licensed machine it ran on, because they are joined with ecoinvent there. Run the import yourself as described below.
 
 ADEME's results by food are in the repository: `source/AGRIBALYSE4.0_reference_synthese_raw.parquet`, the sheet “Synthese 4.0” of ADEME's food workbook, every cell as published. Source: ADEME, AGRIBALYSE 4.0, last updated 2 December 2026, [Licence Ouverte / Etalab Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence).
 

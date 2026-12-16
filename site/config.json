@@ -249,7 +249,7 @@
     "public_scores": {
       "file": "food-scores-4.0.json",
       "sha256": "aff0275cfdeca8729cfcb6c582708d6d0f1fa6d598e8b27aff8e9cd94a693027",
-      "chain_sha256": "25c0be254131ea711ec3637d56e9bc6ecb0a0d3a2aae0fa7ba5d9af2527f7ab8",
+      "chain_sha256": "a7dd9cc7787cffad49c9c274a307e69505f26f5846965186652600768c0a7cd9",
       "note": "site/comparison.md"
     }
   },

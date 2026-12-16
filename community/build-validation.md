@@ -50,7 +50,7 @@ Report process, production, technosphere and biosphere counts at the source, imp
 
 Keep declared supplier geography separately from resolved target geography. Stable dataset identifiers should determine links where available; a link resolved by identifier does not erase contradictory source metadata. Preserve raw lifecycle and aggregation signals rather than burying them in comments or assuming a sector folder captures retirement.
 
-AGRIBALYSE already records pre/post link coverage and matrix drops through its dangling-edge auditor. Keep those reports, the curated mapping revisions, parameter overrides and export-parity results with each candidate. The BAFU issue counts are not AGRIBALYSE thresholds; reproduce AGRIBALYSE's own source and served exchange identities.
+AGRIBALYSE already records pre/post link coverage and matrix drops through its dangling-edge auditor. Keep those reports, the curated mapping revisions, parameter overrides and export-parity results with each candidate. The issue counts of the sibling BAFU workspace (sentier-bafu) are not AGRIBALYSE thresholds; reproduce AGRIBALYSE's own source and served exchange identities.
 
 ## Check characterization, not just linking
 

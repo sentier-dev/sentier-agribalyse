@@ -23,7 +23,9 @@ def table_row(label, hits, total):
     if not (type(hits) is int and type(total) is int and 0 <= hits <= total and total > 0):
         raise ValueError("Invalid climate result counts")
     verdict = "Passed" if 100 * hits >= 99 * total else "Missed"
-    return f"| {label} | {hits:,} of {total:,} ({hits / total:.1%}) | {total - hits:,} | {verdict} |"
+    # Two decimals, so that a share just under the target never prints as the target itself
+    # (2,427 of 2,452 is 98.98%, not "99.0%").
+    return f"| {label} | {hits:,} of {total:,} ({hits / total:.2%}) | {total - hits:,} | {verdict} |"
 
 
 def collect(trees, provenance):

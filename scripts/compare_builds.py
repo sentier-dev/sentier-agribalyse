@@ -50,8 +50,14 @@ def main():
     args = parser.parse_args()
     data = {key: load(getattr(args, key)) for key, _, _ in STATES}
     base, _, export = data["first"]
-    # The indicators carry the names, the short names and the units of the recorded comparison.
+    # The indicators carry the names and the short names of the recorded comparison, and the units
+    # of ADEME's 4.0 sheet (the recorded ones came from the 3.2 sheet, which writes "kg CVC11 eq").
     recorded = json.loads((ROOT / "site/licensed-run.json").read_text(encoding="utf-8"))["diagnostics"]["indicators"]
+    sheet = json.loads((ROOT / "site/assets/ademe-reference-4.0.json").read_text(encoding="utf-8"))["indicators"]
+    units = {i["id"]: i["unit"] for i in sheet}
+    if {i["id"] for i in recorded} - set(units):
+        raise ValueError("ADEME's 4.0 sheet lacks an indicator of the recorded comparison")
+    recorded = [i | {"unit": units[i["id"]]} for i in recorded]
     methods = {c.removeprefix("reference_").capitalize(): c.removeprefix("reference_") for c in base if c.startswith("reference_")}
     indicators = [(i["id"], i["name"], i["short"], i["unit"]) for i in recorded]
     if set(methods) != {name for _, name, _, _ in indicators}:

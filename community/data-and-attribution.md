@@ -27,4 +27,4 @@ The public comparison covers the published and rebuilt impact scores for all 2,4
 
 ## Recommendations to ADEME
 
-Use evidence from the named AGRIBALYSE release. A BAFU finding is not automatically an ADEME finding. Record reviewer agreement, objections and their disposition before preparing a recommendation; a draft is not a sent message or an endorsed dataset correction. Provider responses need a public evidence link or an authorized summary.
+Use evidence from the named AGRIBALYSE release. A finding about the BAFU database in the sibling workspace is not automatically an ADEME finding. Record reviewer agreement, objections and their disposition before preparing a recommendation; a draft is not a sent message or an endorsed dataset correction. Provider responses need a public evidence link or an authorized summary.

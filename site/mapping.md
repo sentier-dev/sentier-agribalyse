@@ -6,7 +6,7 @@ In the [foreground catalogue](browse.md), try “peat”. An energy resource ent
 
 ## What changed during linking
 
-In the recorded build of 4.0, the import linked 178,906 of 180,279 supplier inputs at the matching stage, and converted the unit of 1,098 of them. It points 2,137 inputs straight at the ecoinvent dataset that ADEME's own mapping names. It also rebuilds 237 datasets that ADEME adapted from ecoinvent. The final system keeps 500,438 exchanges, ecoinvent included, and drops 4,211. These counts come from different stages, so they do not add up to one another.
+In the recorded build of 4.0, the import linked 178,906 of 180,279 supplier inputs at the matching stage, and converted the unit of 1,098 of them. It points 2,137 inputs straight at the ecoinvent dataset that ADEME's own mapping names. Of ADEME's 293 recipes for datasets it adapted from ecoinvent, the run rebuilt 237, deleted 49 empty shells and built 7 mixes. The final system keeps 500,438 exchanges, ecoinvent included, and drops 4,211. These counts come from different stages, so they do not add up to one another.
 
 [Open the Link stage of the run](build.md#run-step-4).
 

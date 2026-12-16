@@ -165,9 +165,9 @@
   "command": [
    "python",
    "record_build.py",
-   "tree",
-   "agribalyse-after-26",
-   "agribalyse-40-run"
+   "BUILD_TREE",
+   "SITE_TREE",
+   "FIRST_IMPORT"
   ],
   "started": "2026-12-16T11:09:55+00:00",
   "seconds": 249.5,
@@ -408,7 +408,7 @@
     "id": "ozone",
     "name": "Ozone depletion",
     "short": "Ozone depletion",
-    "unit": "kg CVC11 eq"
+    "unit": "kg CFC11 eq"
    },
    {
     "id": "radiation",
