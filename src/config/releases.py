@@ -51,6 +51,20 @@ class AgribalyseRelease:
     """Rewrite a ``biosphere3`` hit onto the ecoinvent biosphere database when
     that database carries the same code."""
 
+    reference_synthese_name: str
+    """ADEME's published results by food for this release, under ``source/``:
+    the sheet "Synthese" of ADEME's food workbook, every cell kept as text.
+    ``dds-backtest`` compares the scores with it."""
+
+    reference_indicator_column: int
+    """Column of climate change, the first of the 19 indicators, in that sheet.
+    The 19 follow in the same order in both releases. The 4.0 sheet has no
+    season code and no single score, so its indicators start two columns
+    earlier than in 3.2."""
+
+    reference_delivery_column: int
+    """Column of the delivery mode (``Livraison``: ``Glacé``, ``Ambiant (long)``, …)."""
+
     ENV_VAR: ClassVar[str] = "DDS_AGRIBALYSE_VERSION"
     LATEST: ClassVar[str] = "4.0"
     KNOWN: ClassVar[Mapping[str, AgribalyseRelease]]
@@ -88,6 +102,9 @@ AgribalyseRelease.KNOWN = MappingProxyType(
             simapro_form_matching="resolver",
             self_loop_rule="per_row",
             canonical_biosphere_db=False,
+            reference_synthese_name="AGRIBALYSE3.2_reference_synthese_raw.parquet",
+            reference_indicator_column=13,
+            reference_delivery_column=8,
         ),
         "4.0": AgribalyseRelease(
             version="4.0",
@@ -100,6 +117,9 @@ AgribalyseRelease.KNOWN = MappingProxyType(
             simapro_form_matching="decomposition",
             self_loop_rule="netted_pair",
             canonical_biosphere_db=True,
+            reference_synthese_name="AGRIBALYSE4.0_reference_synthese_raw.parquet",
+            reference_indicator_column=11,
+            reference_delivery_column=7,
         ),
     }
 )
