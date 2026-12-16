@@ -32,6 +32,7 @@ on GitHub is shown marked as such.
 """
 
 import datetime
+import hashlib
 import json
 import re
 
@@ -315,9 +316,19 @@ def worked(record):
     here = [s for s in steps if s["status"] == "not run here"]
     wrong = [s for s in steps if s["status"] not in NO_FAILURE]
     if account["status"] == "completed" and conclusion == "success":
-        counted = f"All {len(done)} steps completed" if len(done) == len(steps) else f"{len(done)} of {len(steps)} steps completed, and none failed"
+        # a run can complete with a failed step: one that is for information and that the result does not depend on
+        aside = [s for s in steps if s["status"] == "failed"]
+        if len(done) == len(steps):
+            counted = f"All {len(done)} steps completed"
+        else:
+            counted = f"{len(done)} of {len(steps)} steps completed" + ("" if aside else ", and none failed")
         elsewhere = f" {plural(len(here), 'step was', 'steps were')} not run here." if here else ""
-        return "yes", f"<strong>Yes.</strong> {counted}" + (f", in {time}." if time else ".") + elsewhere
+        said = (
+            f" {plural(len(aside), 'step')} failed that the result does not depend on: "
+            + ", ".join(f"<strong>{esc(s['name'])}</strong>" for s in aside) + "."
+            if aside else ""
+        )
+        return "yes", f"<strong>Yes.</strong> {counted}" + (f", in {time}." if time else ".") + said + elsewhere
     if account["status"] == "completed":
         return "no", (f"<strong>No.</strong> The {plural(len(done), 'step')} of the run completed, "
                       f"but GitHub records that the run {ended}{at}.")
@@ -511,12 +522,14 @@ def showcase(site, record, up, title="The last run", ids="", file=RECORD_FILE):
             f'<span class="run-tab-n">{n}</span><span class="run-tab-name">{esc(words["short"])}</span>'
             f'<span class="run-tab-time">{esc(time or step["status"])}</span>{bar}</a></li>'
         )
+        verified = verified_build(site, record) if name == "exports" else None
         shown = "".join(
             f'<div><dt>{esc(one["label"])}</dt><dd>{esc(figure(one["value"]))}</dd></div>' for one in step.get("figures") or ()
+            if not (verified and one["label"] == "read back the same")
         )
         reason = f'<p class="run-reason">{sentence(site, step["reason"], up)}</p>' if step.get("reason") else ""
         more = "".join(f"<li>{inline(site, note, up, files)}</li>" for note in step.get("notes") or ())
-        about = f'<p>{esc(words["text"])}</p>' if words.get("text") else ""
+        about = f'<p>{esc(verified["summary"] if verified else words["text"])}</p>' if verified or words.get("text") else ""
         panels += (
             f'<article class="run-panel" id="{ids}run-step-{n}" data-step="{n - 1}">'
             f'<p class="run-step">Step {n} of {total} · <span class="run-result is-{esc(state)}">{result}</span></p>'
@@ -731,6 +744,56 @@ def offered(record):
     }
 
 
+def verified_build(site, record):
+    """Only use the independent review for the tagged files the visitor can download."""
+    review = getattr(site, "config", {}).get("verified_build")
+    if not review or for_tag(record or {}) != review["tag"]:
+        return None
+    files = {name: f["sha256"] for name, f in offered(record).items()}
+    expected = review["files"]
+    reported = (record.get("summary") or {}).get("files") or []
+    if expected and files == expected and len(reported) == len(expected):
+        return review
+    return None
+
+
+def reviewed_steps(site, pair):
+    """The settings of the reviewed step measurement, when it reproduces exactly this comparison.
+
+    The checksum of the comparison decides, not the tag: a later build without a tag (the
+    scheduled one) that compares to the same numbers has the same steps."""
+    source = (getattr(site, "config", {}).get("verified_build") or {}).get("step_diagnostics")
+    if not source or not pair:
+        return None
+    content = json.dumps(pair, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return source if hashlib.sha256(content).hexdigest() == source["comparison_sha256"] else None
+
+
+def add_reviewed_steps(site, record):
+    """Attach a reviewed public measurement only to the precise comparison it reproduces."""
+    from last_run import public_diagnostics_errors
+
+    pair = record.get("before_after")
+    source = reviewed_steps(site, pair)
+    if not source:
+        return
+    data = json.loads((site.root / source["snapshot"]).read_bytes())
+    errors = public_diagnostics_errors(data)
+    if errors:
+        raise ValueError("Invalid reviewed step measurements: " + ", ".join(errors))
+    allowed = {row["id"] for row in pair["moved"]}
+    if ({item["id"] for item in data["items"]} != allowed
+            or data["items_count"]["all"] != pair["items"]["compared"]
+            or [i["id"] for i in data["indicators"]] != [i["id"] for i in pair["indicators"]]):
+        raise ValueError("Reviewed step measurements do not cover the published comparison")
+    record["diagnostics"] = data
+
+
+def verified_summary(site):
+    review = verified_build(site, site.last_run)
+    return f'<p class="lead">{esc(review["summary"])}</p>' if review else ""
+
+
 def download(site, url, name, size, label, up=""):
     """A link to a file kept under a tag. Where the site hands its files out under terms
     (site/config.json "download"), the link leads to the terms and carries the file's address:
@@ -818,7 +881,8 @@ def packages(site, up=""):
                 f"{TAG['not read']}</p></div>")
     releases = record.get("releases") or []
     rows = package_rows(record)
-    # a file the table below offers is not listed a second time under its tag
+    verified = verified_build(site, record)
+    # a file the table offers is not listed a second time under its tag
     below = {row["url"] for row in rows if row["url"]}
     if releases:
         listed_ = '<ul class="plain releases">'
@@ -831,7 +895,7 @@ def packages(site, up=""):
                 + "".join(f'<br>{download(site, asset["url"], asset["name"], megabytes(asset["size"]), "<code>" + esc(asset["name"]) + "</code>", up) if asset.get("url") else "<code>" + esc(asset["name"]) + "</code>"}'
                           f' <span class="quiet">{megabytes(asset["size"])}</span>'
                           for asset in own)
-                + (f'<br><span class="quiet">{TAG["listed below"].format(files=plural(shared, "file"))}</span>' if shared else "")
+                + (f'<br><span class="quiet">{TAG["listed below"].format(files=plural(shared, "file"))}</span>' if shared and not verified else "")
                 + "</li>"
             )
         listed_ += "</ul>"
@@ -861,6 +925,11 @@ def packages(site, up=""):
             + "".join(f'<th role="columnheader" scope="col">{label}</th>' for label in head)
             + f'</tr></thead><tbody role="rowgroup">{lines}</tbody></table></div>'
         )
+    if verified:
+        formats = ' · '.join(esc(row['label']) for row in rows if row['label'] in verified.get('checked_formats', ()))
+        heading = f'<strong>{formats}</strong><br>' if formats else ''
+        note = f'<p id="verified-downloads">{heading}{esc(verified["downloads"])}</p>'
+        return f'<div class="packages" id="build-files" data-packages>{note}{table}{listed_}</div>'
     return f'<div class="packages" id="build-files" data-packages>{listed_}{table}</div>'
 
 

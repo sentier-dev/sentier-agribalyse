@@ -470,11 +470,11 @@ class Site(unittest.TestCase):
     def test_comparison_picker_uses_the_case_register_and_keeps_the_recorded_diagnostics(self):
         html = self.pages["before-after.html"]
         register = json.loads((self.out / "api/v1/cases.json").read_text())["cases"]
-        picker = re.findall(r'<select\b[^>]*\bid="review-case"[^>]*>(.*?)</select>', html, re.S)
+        # one box per case of the register; no box ticked means every case
+        picker = re.findall(r'<fieldset\b[^>]*\bid="review-case"[^>]*>(.*?)</fieldset>', html, re.S)
         self.assertEqual(len(picker), 1)
-        options = re.findall(r'<option\b[^>]*\bvalue="([^"]*)"', picker[0])
-        self.assertEqual(options[0], "")
-        self.assertCountEqual(options[1:], [case["id"] for case in register])
+        options = re.findall(r'<input\b[^>]*\btype="checkbox"[^>]*\bvalue="([^"]*)"', picker[0])
+        self.assertCountEqual(options, [case["id"] for case in register])
         payload = re.search(r'<script[^>]*data-sd="data"[^>]*>(.*?)</script>', html, re.S)
         diagnostics = json.loads(payload[1])
         record = json.loads((ROOT / "site/licensed-run.json").read_text())

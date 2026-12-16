@@ -1,4 +1,4 @@
-"""Build views of the quality measurements of the identified inventory."""
+"""Build views of the formal checks of the identified inventory."""
 
 from pathlib import Path
 import subprocess
@@ -43,24 +43,36 @@ def measure(site, archive, download):
     return None
 
 
+def not_ours(site):
+    """One sentence that keeps these checks apart from the provider's own validation."""
+    return (f'These are checks of this workspace. They are not {esc(site.provider)}\'s assessment of its data, '
+            f'and they say nothing about {esc(site.provider)}\'s own validation.')
+
+
+def not_passed(q):
+    """The checks that at least one dataset does not pass, as "label: count", in the order of CHECKS."""
+    return [f'{label.lower()} {q["criteria"][key].get("fail", 0):,}'
+            for key, (label, _) in CHECKS.items() if q["criteria"][key].get("fail", 0)]
+
+
 def overview(site):
     q = site.quality
     if not q:
-        return '<p>No inventory assessment is available for this build. <a href="quality.html">Inventory quality criteria</a></p>'
-    return (f'<p><strong>{q["mean"]:.2f} / 1</strong> average inventory quality score across '
-            f'{q["graded"]:,} graded datasets. {q["bands"].get("poor", 0):,} received a poor grade. <a href="quality.html">See the grades and measured criteria</a>.</p>')
+        return '<p>No formal checks were run on the inventories of this build. <a href="quality.html">The checks</a></p>'
+    failed = not_passed(q)
+    counts = ('Datasets that do not pass a check: ' + ', '.join(failed) + '. ') if failed else 'Every dataset passes every check. '
+    return (f'<p>Five formal checks were run on the {q["graded"]:,} datasets of this build. {counts}'
+            f'{not_ours(site)} <a href="quality.html">See the checks and what each one counts</a>.</p>')
 
 
 def detail(site):
     q = site.quality
-    intro = (f'<p>The {esc(site.provider)} inventory quality score (IQS) measures five properties of each inventory in the patched '
-             'ecoSpold build. The score describes the structure and '
-             'documentation of the inventory. A field measurement or an independent study is needed to judge whether '
-             'an exchange amount represents real production.</p>')
+    intro = ('<p>This workspace runs five formal checks on each inventory in the patched ecoSpold build. '
+             'The checks describe the structure and documentation of an inventory: whether a field is filled in '
+             'and whether a link resolves. They do not judge whether an exchange amount represents real production; '
+             f'that needs a field measurement or an independent study. {not_ours(site)}</p>')
     if not q:
-        return intro + '<p>No matching inventory archive was assessed for this build.</p>'
-    band_rows = "".join(f'<tr><th scope="row">{label.capitalize()}</th><td>{q["bands"].get(label, 0):,}</td></tr>'
-                        for label in ("excellent", "very good", "good", "fair", "poor", "not enough evidence"))
+        return intro + '<p>No matching inventory archive was checked for this build.</p>'
     check_rows = ""
     for key, (label, why) in CHECKS.items():
         counts = q["criteria"][key]
@@ -71,24 +83,21 @@ def detail(site):
     tag = (record.get("summary") or {}).get("tag") or "Untagged build"
     identity = (f'<p><a href="{esc(site.walk_page)}">{esc(tag)}</a> · '
                 f'ecoSpold archive <code>{esc(q["archive_sha256"][:12])}</code></p>')
-    return (intro + identity + f'<div class="tally"><div><strong>{q["mean"]:.2f} / 1</strong> Average score</div>'
-            f'<div><strong>{q["graded"]:,} of {q["datasets"]:,}</strong> Datasets graded</div></div>'
-            '<h2>Grades across the build</h2><div class="table-wrap"><table><thead><tr><th>Grade</th><th>Datasets</th></tr>'
-            f'</thead><tbody>{band_rows}</tbody></table></div>'
-            '<p>The average uses each graded dataset once. Reference products and supplier links each carry twice the weight '
-            'of the other checks. A failing check caps the grade at poor. A warning caps it at good. '
-            'The displayed numerical score is the weighted mean before the cap.</p>'
-            '<h2>What the checks found</h2><div class="table-wrap"><table><thead><tr><th>Criterion</th><th>Evidence</th>'
-            '<th>Pass</th><th>Warning</th><th>Fail</th><th>Missing evidence</th><th>Inapplicable</th></tr></thead>'
+    return (intro + identity
+            + f'<div class="tally"><div><strong>{q["graded"]:,} of {q["datasets"]:,}</strong> Datasets checked</div></div>'
+            '<h2>What the checks counted</h2><div class="table-wrap"><table><thead><tr><th>Check</th><th>What it counts</th>'
+            '<th>Passed</th><th>Warning</th><th>Not passed</th><th>Missing evidence</th><th>Inapplicable</th></tr></thead>'
             f'<tbody>{check_rows}</tbody></table></div>'
-            '<h2>Environmental Footprint data quality</h2>'
+            '<p>A dataset is counted once in each row. A check that a dataset does not pass says that the files do not '
+            'hold what the check looks for, such as a declared uncertainty. It does not say that the dataset is wrong.</p>'
+            '<h2>Data period and geography</h2>'
             f'<p>Of {q["datasets"]:,} inventories, {q["periods"].get("dated",0):,} declare the end year of their data period. '
             f'For {q["periods"].get("past_end_year",0):,}, that year precedes the build year ({q["year"]}). '
             f'The stated geography matches the supplier in {q["supplier_geography"].get("match", 0):,} of '
             f'{q["supplier_geography"].get("comparable", 0):,} inputs with both locations recorded. '
-            'A date and location alone cannot establish technological and geographical fit for an intended use. '
-            'These checks have no independently graded construction methods, spread evidence or modelling bases '
-            'needed to rate precision and included datasets. A full Environmental Footprint rating is unavailable.</p>'
+            'A date and a location alone cannot establish technological and geographical fit for an intended use, '
+            'and these checks hold nothing on which precision could be rated. They are therefore not an '
+            'Environmental Footprint data quality rating.</p>'
             '<p><a href="cases.html">Inspect evidence by case</a> · <a href="api/v1/inventory-quality.json">Download the measurements</a></p>')
 
 
@@ -100,9 +109,12 @@ def case_summary(site, f):
         result = results.get(str(dataset["code"]))
         if not result or dataset.get("role", "subject") != "subject":
             continue
-        score = f'{result["score"]:.2f} / 1' if result["score"] is not None else "Unscored"
-        issues = [name for key, (name, _) in CHECKS.items() if result["criteria"][key] in ("fail", "warn")]
-        body.append(f'<li>{esc(dataset["name"])} ({esc(dataset["location"])}) · {score} · {esc(result["band"])}'
-                    + (f' · review {esc(", ".join(issues).lower())}' if issues else "") + '</li>')
-    return ('<h2>Inventory quality in the patched build</h2><ul>' + "".join(body) +
-            '</ul><p><a href="../quality.html">How the inventory grades were measured</a></p>') if body else ""
+        said = []
+        for state, words in (("fail", "not passed"), ("warn", "warning")):
+            names = [name.lower() for key, (name, _) in CHECKS.items() if result["criteria"][key] == state]
+            if names:
+                said.append(f'{words}: {esc(", ".join(names))}')
+        body.append(f'<li>{esc(dataset["name"])} ({esc(dataset["location"])}) · '
+                    + ("; ".join(said) if said else "passes the five checks") + '</li>')
+    return ('<h2>Formal checks in the patched build</h2><ul>' + "".join(body) +
+            f'</ul><p>{not_ours(site)} <a href="../quality.html">What the checks count</a></p>') if body else ""

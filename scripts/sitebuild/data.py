@@ -44,7 +44,7 @@ def write_data(site):
     site.write_json("api/v1/findings.json", {
         "schema": "sentier-bafu/findings/1",
         **identity,
-        "statuses": community.statuses(site.provider),
+        "statuses": community.statuses(site.provider, site.dataset),
         "findings": [finding_summary(site, f) for f in placed],
     }, one_per_line="findings")
     for f in placed:
@@ -73,7 +73,7 @@ def write_data(site):
         "schema": "sentier-bafu/contributions/1",
         **identity,
         "classes": [
-            {k: v.format(provider=site.provider) for k, v in c.items()} for c in community.CONTRIBUTION_CLASSES
+            {k: v.format(**community.names(site.provider, site.dataset)) for k, v in c.items()} for c in community.CONTRIBUTION_CLASSES
         ],
         "contributions": [
             {

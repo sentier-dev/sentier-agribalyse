@@ -42,6 +42,8 @@ ROOT = community.ROOT
 # What this repository calls its form and its label, and whose data it is about: site/config.json.
 NAMES = community.load_config()
 PROVIDER = NAMES["provider"]
+# The form names the database, whose releases are what a finding is observed in.
+DATASET = NAMES["dataset"]
 FORM_FILE = f".github/ISSUE_TEMPLATE/{NAMES['finding_form']}"
 FINDING_LABEL = NAMES["finding_label"]
 NEEDS_INFO = "needs-info"
@@ -50,7 +52,7 @@ TITLE_PREFIX = re.compile(r"\A\s*\[finding\]\s*", re.I)
 # The form: (field id, the heading GitHub writes for it, required).
 FORM = (
     ("kind", "What kind of finding is it?", True),
-    ("releases", f"{PROVIDER} release it was observed in", True),
+    ("releases", f"{DATASET} release it was observed in", True),
     ("datasets", "Datasets, one per line", False),
     ("scope", "What else it concerns", False),
     ("observation", "What the data says", True),
@@ -60,7 +62,7 @@ FORM = (
 )
 # The form as it was until November 2026. Issues filed with it stay readable.
 EARLIER_FORM = (
-    ("dataset", f"{PROVIDER} activity code(s), name, geography, unit", True),
+    ("dataset", f"{DATASET} activity code(s), name, geography, unit", True),
     ("release", "Release observed in", True),
     ("where", "Where you looked", True),
     ("measured", "What you measured, and how", True),
@@ -290,7 +292,7 @@ def record_from_issue(issue, config, known=None):
         problems.append("The title is empty. Say in one line what was observed.")
     problems += text_problems("The title", title, LIMITS["title"], one_line=True)
 
-    provider = config["provider"]
+    provider, dataset = config["provider"], config["dataset"]
     if version == 2:
         kind = fields["kind"].split(":", 1)[0].strip().lower()
         if fields["kind"] and kind not in community.KINDS:
@@ -366,7 +368,7 @@ def record_from_issue(issue, config, known=None):
         "related": [],
         "threads": [],
         "next": {
-            "action": f"A second person verifies the issue in {provider}'s release files. "
+            "action": f"A second person verifies the issue in the {dataset} release files. "
                       f"Then the finding is reported to {provider}.",
             "role": "reviewer",
         },
@@ -495,6 +497,17 @@ REPLIES = {
         "A verification of **{finding}** is already proposed in {pull}, and a maintainer decides "
         "there. Yours is welcome here in the discussion."
     ),
+    "declined": (
+        "A maintainer closed {pull}, which proposed your second measurement of **{finding}**, without "
+        "merging it. A further comment does not open it again: a maintainer reopens it if the "
+        "measurement is to be recorded. What you measured stays useful here in the discussion."
+    ),
+    "no-pull": (
+        "The record of **{finding}** is written on the branch `{branch}`, but the pull request could "
+        "not be opened: this repository does not let its workflows open pull requests (Settings → "
+        "Actions → General → Workflow permissions). A maintainer opens the pull request from that "
+        "branch, or allows it and comments `/record`."
+    ),
     "by-hand": (
         "The record proposed in {pull} was changed by hand after it was proposed, so the edit of this "
         "issue is not copied into it. A maintainer brings the two together in that pull request."
@@ -505,10 +518,10 @@ REPLIES = {
         "What happens next:\n\n"
         "1. Once the record is merged, the finding is listed on the [site]({site}) with the status "
         "\"{filed}\".\n"
-        "2. A second person verifies the issue in {provider}'s release files and comments here, "
+        "2. A second person verifies the issue in the {dataset} release files and comments here, "
         "beginning with the line `/repeated reproduced` or `/repeated not-reproduced`.\n"
-        "3. Findings are reported to {provider} together. {provider} decides what it changes; its "
-        "answer is recorded here.\n\n"
+        "3. Findings are reported to {provider} together. {provider} decides what it changes; if it "
+        "answers, its answer is recorded here.\n\n"
         "If you edit the issue before the record is merged, the proposed record follows."
     ),
     "reproposed": "The record of **{finding}** is proposed from this issue again in {pull}.",
@@ -522,8 +535,8 @@ PULL_BODY = {
         "Proposes the record of finding {finding} from the form of #{issue}. Written by the intake "
         "workflow; nobody has reviewed it yet.\n\n"
         "Before merging, a maintainer checks:\n\n"
-        "- Is it a finding: an observed issue in {provider}'s data?\n"
-        "- Names, numbers and single values only. No text pasted from {provider}'s reports.\n"
+        "- Is it a finding: an observed issue in the {dataset} data?\n"
+        "- Names, numbers and single values only. No text pasted from the reports of the {dataset} database.\n"
         "- Are the dataset numbers, names and locations right, and does the kind fit?\n\n"
         "{notes}"
         "This pull request adds one file. After the merge the finding is listed with the status "
@@ -540,7 +553,7 @@ PULL_BODY = {
         "Records a verification of finding {finding}: {result}, as said in "
         "[this comment]({url}) on #{issue}.\n\n"
         "Before merging, a maintainer reads the comment:\n\n"
-        "- Does it say what was checked, in {provider}'s release files, and what came out?\n"
+        "- Does it say what was checked, in the {dataset} release files, and what came out?\n"
         "- Is it by a second person, not by the reporter under another name?\n\n"
         "This pull request changes one file. After the merge the status of the finding follows "
         "from the record, and so do the labels of #{issue}."
@@ -603,6 +616,7 @@ def plan(event_name, event, root=ROOT):
         form=FORM_URL.format(repository=repository),
         site=config["site_url"],
         provider=provider,
+        dataset=config["dataset"],
         filed=community.status_label("filed", provider),
         first=config["older_numbering_until"] + 1,
         base=base,
@@ -744,6 +758,7 @@ def plan_repeat(asked, comment, number, here, findings, root, config, marker, va
         "why": "repeat",
         "kind": "repeat",
         "forced": True,
+        "by": changed["repeated"]["by"],
         "issue": number,
         "finding": rid,
         "base": values["base"],
@@ -753,12 +768,29 @@ def plan_repeat(asked, comment, number, here, findings, root, config, marker, va
         "commit": f"findings: record the second measurement of {rid} ({words})\n\n"
                   f"From a comment on issue #{number}. A person reads the comment and merges.",
         "title": f"findings: record the second measurement of {rid} ({words})",
-        "body": PULL_BODY["repeat"].format(finding=rid, issue=number, result=words, url=url, **values),
+        "body": PULL_BODY["repeat"].format(finding=rid, issue=number, result=words, url=url, **values)
+        + REPEATED_BY.format(login=changed["repeated"]["by"]),
         "marker": marker,
         "comment": REPLIES["repeated"].format(finding=rid, pull="{pull}", **values),
         "remove_labels": [],
         "notes": [],
     }
+
+
+#: Who measured, at the end of the body of a pull request for a second measurement: a later
+#: comment by the same person finds a proposal a maintainer closed, and does not repeat it.
+REPEATED_BY = "\n\n<!-- intake: repeated-by {login} -->"
+_REPEATED_BY = re.compile(r"<!-- intake: repeated-by (\S+) -->")
+
+
+def declined_for(pull, login):
+    """Whether a closed pull request for a second measurement was a maintainer's no to
+    `login`: it was not merged, and it proposed that person's measurement. One that does not
+    say whose measurement it proposed counts for everyone."""
+    if pull.get("state") != "closed" or pull.get("merged_at") or pull.get("merged"):
+        return False
+    named = _REPEATED_BY.search(pull.get("body") or "")
+    return named is None or community.same_person(named.group(1), login)
 
 
 # --------------------------------------------------------------------------------- publish
@@ -799,6 +831,15 @@ def publish(plan, api):
     if not opened and pulls and plan["kind"] == "new" and not plan["forced"]:
         # A maintainer closed the proposal. An edit of the issue does not bring it back.
         return dict(done, done="nothing", why="closed-before")
+    if not opened and plan["kind"] == "repeat":
+        # A maintainer closed the proposal of this person's measurement without merging it.
+        # Another comment by the same person does not bring it back, and is answered once.
+        declined = [pull["number"] for pull in pulls if declined_for(pull, plan["by"])]
+        if declined:
+            number = max(declined)
+            api.comment_once(issue, f"intake: declined {number}",
+                             REPLIES["declined"].format(pull=f"#{number}", **values))
+            return dict(done, done="reply", why="declined", pull=number)
     head = api.get(f"/git/ref/heads/{base}")["object"]["sha"]
     payload = {"message": plan["commit"], "content": base64.b64encode(content.encode()).decode(), "branch": branch}
     if opened:
@@ -829,7 +870,15 @@ def publish(plan, api):
         if current:
             payload["sha"] = current[0]
         sha = api.put(f"/contents/{path}", payload)["commit"]["sha"]
-        pull = api.post("/pulls", {"title": plan["title"], "head": branch, "base": base, "body": plan["body"]})["number"]
+        try:
+            pull = api.post("/pulls", {"title": plan["title"], "head": branch, "base": base, "body": plan["body"]})["number"]
+        except ApiError as error:
+            if error.status == 403:
+                # The repository does not let a workflow open pull requests. The record is on
+                # its branch; say so on the issue, once, and fail: the setting is to be put right.
+                api.comment_once(issue, f"intake: no-pull {branch}",
+                                 REPLIES["no-pull"].format(branch=branch, **values))
+            raise
     if not SHA.fullmatch(str(sha)) or not isinstance(pull, int):
         raise ApiError("PUT", f"/contents/{path}", 200, "no commit")
     api.comment_once(issue, plan["marker"], plan["comment"].replace("{pull}", f"#{pull}"))

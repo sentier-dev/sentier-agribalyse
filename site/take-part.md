@@ -18,7 +18,7 @@ For an existing case, open its discussion and add the public reference there. Fo
 
 Start with one sentence describing what you noticed. Choose question, defect or difference. Include the release, product or process identifier, file or field, and enough detail for another person to check it. Share public source references. Keep licensed ecoinvent exchanges in your local build.
 
-[Report a finding on GitHub](https://github.com/sentier-dev/sentier-agribalyse/issues/new?title=%5BFinding%5D+&body=%23%23%23+What+kind+of+finding+is+it%3F%0AQuestion%0A%0A%23%23%23+ADEME+release+it+was+observed+in%0A4.0%0A%0A%23%23%23+What+else+it+concerns%0A%5BFood+or+process+code%2C+flow+or+parameter%5D%0A%0A%23%23%23+What+the+data+says%0A%5BWhat+you+noticed%2C+with+units+where+relevant%5D%0A%0A%23%23%23+How+you+measured+it%0A%5BFile%2C+field+and+steps+another+person+can+follow%5D) · [Browse the existing GitHub discussions](https://github.com/sentier-dev/sentier-agribalyse/issues).
+[Report a finding on GitHub](https://github.com/sentier-dev/sentier-agribalyse/issues/new?title=%5BFinding%5D+&body=%23%23%23+What+kind+of+finding+is+it%3F%0AQuestion%0A%0A%23%23%23+AGRIBALYSE+release+it+was+observed+in%0A4.0%0A%0A%23%23%23+What+else+it+concerns%0A%5BFood+or+process+code%2C+flow+or+parameter%5D%0A%0A%23%23%23+What+the+data+says%0A%5BWhat+you+noticed%2C+with+units+where+relevant%5D%0A%0A%23%23%23+How+you+measured+it%0A%5BFile%2C+field+and+steps+another+person+can+follow%5D) · [Browse the existing GitHub discussions](https://github.com/sentier-dev/sentier-agribalyse/issues).
 
 ## Contribute a change
 

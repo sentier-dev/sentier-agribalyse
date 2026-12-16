@@ -20,7 +20,8 @@ def register(site):
 
     for f in site.by_id.values():
         rid = f["id"]
-        add(f"report-{rid}", "Finding", f["title"], f["reported"]["url"] or f"findings/{rid}.html", [rid])
+        source_url = (f["reported"] or {}).get("url") or f"findings/{rid}.html"
+        add(f"report-{rid}", "Finding", f["title"], source_url, [rid])
         if f["answer"]:
             add(f"answer-{rid}", "Provider feedback", f'{site.provider} response to {rid}',
                 f["answer"]["url"], [rid])
@@ -68,9 +69,12 @@ def case_link(rid, up=""):
 
 def table(noun, columns, filters, rows):
     controls = '<label class="field grow"><span>Search</span><input name="q" type="search" autocomplete="off"></label>'
-    for key, (label, values) in filters.items():
+    # A filter is (label, values) or (label, values, facet): `facet` names the data attribute of
+    # the rows it filters, where that is not the name the filter keeps in the address.
+    for key, (label, values, *facet) in filters.items():
         options = "".join(f'<option value="{esc(v)}">{esc(v)}</option>' for v in sorted(set(values)))
-        controls += f'<label class="field"><span>{esc(label)}</span><select name="{key}"><option value="">All</option>{options}</select></label>'
+        by = f' data-facet="{esc(facet[0])}"' if facet and facet[0] != key else ""
+        controls += f'<label class="field"><span>{esc(label)}</span><select name="{key}"{by}><option value="">All</option>{options}</select></label>'
     body = ""
     for facets, cells in rows:
         attrs = " ".join(f'data-{key}="{esc(value)}"' for key, value in facets.items())
@@ -94,6 +98,18 @@ def source_list(site):
     return table("source", ["Source", "Kind", "Cases"], {"kind": ("Source kind", [s["kind"] for s in sources(site).values()])}, rows)
 
 
+def dataset_list(site):
+    """Search the dataset metadata already cited publicly in cases."""
+    rows = []
+    for code, item in sorted(site.datasets.items(), key=lambda entry: (entry[1]["name"].casefold(), entry[0])):
+        name, location = item["name"], item["location"]
+        links = ", ".join(case_link(f["id"]) for f in item["findings"])
+        dataset = f'<a href="datasets/{int(code)}.html">{esc(name)}</a>'
+        rows.append(({"location": location, "search": str(code)}, [dataset, esc(str(code)), esc(location), links]))
+    locations = [item["location"] for item in site.datasets.values()]
+    return table("dataset", ["Dataset", "Code", "Location", "Cases"], {"location": ("Location", locations)}, rows)
+
+
 def case_list(site):
     rows = []
     for f in findings.recent(site):
@@ -105,10 +121,11 @@ def case_list(site):
                           + [patch_key(p) for p in f["patches"]] + [s["id"] for s in case_sources(site, rid)])
         url, label, _ = findings.discussion(site, f)
         on_github = ext(url, esc(label)) if url else "—"
-        rows.append(({"case": rid, "stage": stage, "patch": patch, "search": lookup},
+        rows.append(({"case": rid, "status": stage, "patch": patch, "search": lookup},
                      [f'<a href="cases/{rid}.html">{rid} · {esc(f["title"])}</a>', esc(stage), esc(ids), on_github]))
     return table("case", ["Case", "Triage status", "Community patch", "Discussion"],
-                 {"stage": ("Triage status", [r[0]["stage"] for r in rows]),
+                 # The address keeps `stage` (cases.html?stage=...); the rows carry data-status.
+                 {"stage": ("Triage status", [r[0]["status"] for r in rows], "status"),
                   "patch": ("Patch", [r[0]["patch"] for r in rows])}, rows)
 
 

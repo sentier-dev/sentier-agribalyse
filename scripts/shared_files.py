@@ -56,7 +56,9 @@ def expand(sets, names):
         if name in seen:
             continue
         if name not in sets:
-            raise ValueError(f"the source shares no set {name!r}; it has: {', '.join(sorted(sets))}")
+            raise ValueError(
+                f"the source shares no set {name!r}; it has: {', '.join(sorted(sets))}"
+            )
         seen.add(name)
         files |= set(sets[name].get("files", ()))
         folders |= set(sets[name].get("folders", ()))
@@ -66,7 +68,7 @@ def expand(sets, names):
 
 def in_folder(name, folder):
     """Whether a file lies directly in a folder (a shared folder is shared without its subfolders)."""
-    return name.startswith(folder + "/") and "/" not in name[len(folder) + 1:]
+    return name.startswith(folder + "/") and "/" not in name[len(folder) + 1 :]
 
 
 def problems(root=ROOT):
@@ -107,7 +109,9 @@ def source_problems(root=ROOT):
 
 
 def git(source, *arguments):
-    return subprocess.run(["git", "-C", str(source), *arguments], check=True, capture_output=True).stdout
+    return subprocess.run(
+        ["git", "-C", str(source), *arguments], check=True, capture_output=True
+    ).stdout
 
 
 def take(source, commit, root=ROOT, names=None):
@@ -121,7 +125,9 @@ def take(source, commit, root=ROOT, names=None):
     try:
         sets = json.loads(git(source, "show", f"{full}:{SETS}"))["sets"]
     except subprocess.CalledProcessError:
-        raise ValueError(f"commit {full[:7]} of the source has no {SETS}: it shares no sets yet") from None
+        raise ValueError(
+            f"commit {full[:7]} of the source has no {SETS}: it shares no sets yet"
+        ) from None
     files, folders = expand(sets, names)
     for folder in sorted(folders):
         # the files of a shared folder, not what lies in a folder below it
@@ -161,7 +167,9 @@ def main(argv=None):
     command = sub.add_parser("take", help="copy shared sets from a checkout of the source")
     command.add_argument("source", help="a checkout of the source repository")
     command.add_argument("--commit", required=True, help="the commit to take the files from")
-    command.add_argument("--set", action="append", dest="sets", metavar="NAME", help="a set to take (repeatable)")
+    command.add_argument(
+        "--set", action="append", dest="sets", metavar="NAME", help="a set to take (repeatable)"
+    )
     args = parser.parse_args(argv)
     source = (ROOT / SETS).is_file()
     if args.command == "sets":
@@ -172,7 +180,9 @@ def main(argv=None):
         for name in sorted(sets):
             files, folders = expand(sets, [name])
             print(f"{name}: {sets[name]['about']}")
-            for item in sorted(files) + [f"{folder}/ (every file in it)" for folder in sorted(folders)]:
+            for item in sorted(files) + [
+                f"{folder}/ (every file in it)" for folder in sorted(folders)
+            ]:
                 print(f"  {item}")
         return 0
     if args.command == "check":
@@ -180,13 +190,21 @@ def main(argv=None):
         for line in found:
             print(line)
         if source:
-            print(f"{len(found)} problem(s) in {SETS}." if found else f"Every file that {SETS} names is here.")
+            print(
+                f"{len(found)} problem(s) in {SETS}."
+                if found
+                else f"Every file that {SETS} names is here."
+            )
             return int(bool(found))
         if found:
-            print(f"{len(found)} shared file(s) differ. Change a shared file in the source, then take it again.")
+            print(
+                f"{len(found)} shared file(s) differ. Change a shared file in the source, then take it again."
+            )
             return 1
         manifest = read_manifest()
-        print(f"{len(manifest['files'])} shared files are those of commit {manifest['commit'][:7]}.")
+        print(
+            f"{len(manifest['files'])} shared files are those of commit {manifest['commit'][:7]}."
+        )
         return 0
     if source:
         print(f"This repository is the source ({SETS}): it takes its shared files from nowhere.")

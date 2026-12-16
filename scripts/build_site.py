@@ -99,6 +99,14 @@ class Site:
         self.elsewhere = self.built_by != own
         self.dataset = self.config["dataset"]
         self.provider = self.config["provider"]
+        # The provider is the office that publishes the data; `dataset` names its database.
+        # `provider_full` is the office's name where a page first gives it in full, and
+        # `position` what the office has said about this workspace, in this workspace's words.
+        self.provider_full = self.config.get("provider_full") or self.provider
+        self.position = self.config.get("position", "")
+        # `position_short` the same in one short sentence, for the foot of every page; the full text stays
+        # on the pages that carry it (the overview, and a page whose text gives it).
+        self.position_short = self.config.get("position_short", "")
         self.root_path = urlsplit(self.config["site_url"]).path.rstrip("/") + "/"
         self.records_config = community.load_config(self.root)
         self.docs = self.config["documents"]
@@ -147,6 +155,10 @@ class Site:
                 raise ValueError('a page shows the last run, and site/config.json has no "run" that says which workflow')
             self.run_reader = last_run
             self.last_run = last_run.load(self.built_by, self.run, last_run_snapshot, offline)
+            if self.last_run:
+                for record in (self.last_run, self.last_run.get("of_tag")):
+                    if record and not record.get("diagnostics"):
+                        lastrun.add_reviewed_steps(self, record)
         # The runs a page names, <!-- generated: last-run NAME -->: runs of the same workflow
         # that keep their files in an artifact of their own (last_run.of), read as the last run is.
         named = sorted({
@@ -342,6 +354,7 @@ class Site:
             "inventory-quality": (lambda: quality.detail(self), True),
             "inventory-quality-summary": (lambda: quality.overview(self), False),
             "build-case-register": (lambda: cases.build_register(self), False),
+            "case-datasets": (lambda: cases.dataset_list(self), True),
             "case-register": (lambda: cases.case_list(self), True),
             "findings-list": (lambda: findings.findings_list(self, up), True),
             "contributions-list": (lambda: contributions.contributions_list(self, up), True),
@@ -353,6 +366,7 @@ class Site:
             "patch-table": (lambda: pages.patch_table(self, up), False),
             "last-run": (lambda: lastrun.last_run(self, up), False),
             "build-files": (lambda: lastrun.packages(self, up), False),
+            "verified-build-summary": (lambda: lastrun.verified_summary(self), False),
             "data-files": (lambda: pages.data_files(self, up), False),
             "lookup": (lambda: shell.lookup(self, up), False),
         }
@@ -475,8 +489,12 @@ class Site:
                     self.page(review_page, sitebuild_review.page(self, shown, review_page, walk, current=back))
                     pages["review"] = review_page
             if comparison:
+                from sitebuild.comparison import measured_sets
+                case_sets = measured_sets(self, run, data, diagnostics) if comparison == "before-after.html" else None
+                if case_sets:
+                    self.write_json("api/v1/case-comparisons.json", case_sets)
                 self.page(comparison, beforeafter.page(self, data, comparison, walk, current=back,
-                                                       review_section=embedded, diagnostics=diagnostics))
+                                                       review_section=embedded, diagnostics=diagnostics, case_sets=case_sets))
                 if data is not None:
                     self.write_json(f"api/v1/{ids}before-after.json", data)
                 if diagnostics:
