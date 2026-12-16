@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGRIBALYSE 4.0 · ecoinvent vs BAFU background</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F0EEE1; --surf: #FFFFFF; --surf2: #e8e6d9; --bord: #d4d2c5;
+      --txt: #2B2B2B; --dim: #555555; --accent: #3C5343; --blue: #84AE99; --orange: #C1623F;
+      --cell-text: rgba(43, 43, 43, 0.82); --grid: rgba(43, 43, 43, 0.05);
+      --row-sep: rgba(43, 43, 43, 0.04); --sel-bg: rgba(60, 83, 67, 0.10);
+      --mono: 'JetBrains Mono', monospace;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--txt); font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+    #root { height: 100%; display: flex; flex-direction: column; }
+
+    .header { height: 130px; padding: 14px 22px 12px; background: var(--surf); border-bottom: 1px solid var(--bord); display: flex; align-items: center; gap: 28px; flex-shrink: 0; }
+    .header-text { flex: 1 1 auto; min-width: 0; max-height: 104px; overflow: hidden; }
+    .header h1 { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+    .header-sub { font-size: 10px; color: var(--dim); font-family: var(--mono); margin-top: 2px; }
+    .legend { display: flex; gap: 14px; row-gap: 3px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--dim); font-family: var(--mono); }
+    .swatch { width: 28px; height: 9px; border-radius: 2px; }
+    .swatch-blue { background: linear-gradient(to right, rgba(132,174,153,0.15), rgba(132,174,153,0.85)); }
+    .swatch-orange { background: linear-gradient(to right, rgba(193,98,63,0.15), rgba(193,98,63,0.85)); }
+    .header-stats { margin-left: auto; display: flex; gap: 22px; flex-shrink: 0; }
+    .stat-item { text-align: right; }
+    .stat-n { font-family: var(--mono); font-size: 20px; font-weight: 500; line-height: 1; }
+    .stat-lbl { font-size: 8.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+    .tabs { display: flex; gap: 4px; flex-shrink: 0; }
+    .tab { background: transparent; border: 1px solid var(--bord); color: var(--dim); cursor: pointer; font-family: var(--mono); font-size: 10px; padding: 5px 12px; border-radius: 3px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; transition: all 0.15s; }
+    .tab:hover { color: var(--txt); border-color: var(--dim); }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; padding: 7px 18px; background: var(--surf); border-bottom: 1px solid var(--bord); flex-shrink: 0; flex-wrap: wrap; }
+    .toolbar label { font-family: var(--mono); font-size: 9.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; }
+    .toolbar input, .toolbar select { font-family: var(--mono); font-size: 10.5px; padding: 4px 8px; border: 1px solid var(--bord); border-radius: 3px; background: var(--surf); color: var(--txt); }
+    .toolbar input { width: 260px; }
+    .toolbar .count { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+    .seg { display: flex; }
+    .seg button { font-family: var(--mono); font-size: 9.5px; padding: 4px 9px; border: 1px solid var(--bord); background: var(--surf); color: var(--dim); cursor: pointer; margin-left: -1px; }
+    .seg button:first-child { border-radius: 3px 0 0 3px; margin-left: 0; }
+    .seg button:last-child { border-radius: 0 3px 3px 0; }
+    .seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+    .table-wrap { flex: 1; overflow: auto; }
+    table.heat { border-collapse: separate; border-spacing: 0; width: 100%; }
+    table.heat thead th { position: sticky; top: 0; z-index: 10; background: var(--surf); border-bottom: 2px solid var(--bord); font-size: 9.5px; font-weight: 500; color: var(--dim); font-family: var(--mono); text-align: center; vertical-align: bottom; padding: 0 2px 6px; cursor: pointer; user-select: none; }
+    table.heat thead th:hover, table.heat thead th.sorted { color: var(--accent); }
+    .th-wrap { height: 138px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
+    .th-text { writing-mode: vertical-lr; transform: rotate(180deg); font-size: 10px; white-space: nowrap; color: var(--txt); }
+    .th-mean { font-size: 8.5px; color: var(--dim); }
+    table.heat th.name-col, table.heat td.name-col { position: sticky; left: 0; z-index: 5; background: var(--surf); border-right: 1px solid var(--bord); min-width: 300px; max-width: 300px; padding: 0 10px 0 14px; }
+    table.heat thead th.name-col { z-index: 20; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .pcode { font-family: var(--mono); font-size: 8px; color: var(--dim); display: block; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 276px; }
+    .pname { font-size: 11px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 276px; }
+    table.heat tbody tr { cursor: pointer; }
+    table.heat tbody tr:hover td.name-col { background: var(--surf2); }
+    table.heat tbody tr.sel td.name-col { background: #dfe6e0; border-right-color: var(--accent); }
+    td.data-cell { min-width: 52px; height: 34px; text-align: center; vertical-align: middle; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--row-sep); font-family: var(--mono); font-size: 8px; color: var(--cell-text); overflow: hidden; position: relative; }
+    td.data-cell:hover { filter: saturate(1.25) contrast(1.05); }
+    .xdot { position: absolute; top: 2px; right: 2px; width: 3px; height: 3px; border-radius: 50%; background: rgba(20,24,40,0.6); }
+
+    .tooltip { position: fixed; pointer-events: none; z-index: 1000; background: #fff; border: 1px solid var(--bord); border-radius: 6px; padding: 9px 12px; font-family: var(--mono); box-shadow: 0 12px 28px rgba(60,83,67,0.18), 0 2px 6px rgba(60,83,67,0.08); max-width: 340px; }
+    .tt-cat { font-size: 10px; color: var(--dim); margin-bottom: 2px; }
+    .tt-val { font-size: 15px; font-weight: 600; }
+    .tt-prod { font-size: 10px; margin-top: 5px; border-top: 1px solid var(--bord); padding-top: 5px; }
+    .tt-line { font-size: 9.5px; color: var(--dim); margin-top: 3px; }
+    .ver-tag { display: inline-block; font-family: var(--mono); font-size: 8px; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 3px; margin-right: 5px; }
+
+    .detail { background: var(--surf); border-top: 2px solid var(--accent); padding: 12px 20px 14px; flex-shrink: 0; }
+    .detail-hdr { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 12px; }
+    .detail-code { font-family: var(--mono); font-size: 10px; color: var(--accent); margin-right: 6px; }
+    .detail-name { font-size: 12px; font-weight: 600; }
+    .detail-sub { font-size: 10px; color: var(--dim); margin-bottom: 8px; font-family: var(--mono); }
+    .detail-close { background: none; border: 1px solid var(--bord); color: var(--dim); cursor: pointer; font-size: 10px; padding: 2px 10px; border-radius: 3px; font-family: var(--mono); white-space: nowrap; }
+    .bars { display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; row-gap: 3px; max-height: 200px; overflow-y: auto; }
+    .bar-row { display: flex; align-items: center; gap: 8px; height: 16px; }
+    .bar-lbl { font-family: var(--mono); font-size: 9.5px; width: 130px; text-align: right; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; height: 9px; background: rgba(20,24,40,0.06); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 2px; }
+    .bar-val { font-family: var(--mono); font-size: 9.5px; width: 66px; flex-shrink: 0; font-weight: 500; }
+    .bar-abs { font-family: var(--mono); font-size: 8.5px; width: 150px; flex-shrink: 0; color: var(--dim); white-space: nowrap; }
+
+    .page { flex: 1; overflow-y: auto; padding: 12px 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--surf); border: 1px solid var(--bord); border-radius: 4px; padding: 12px 16px; }
+    .card h2 { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+    .card .note { font-size: 10.5px; color: var(--dim); margin-bottom: 8px; line-height: 1.45; max-width: 980px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .kpi { background: var(--surf); border: 1px solid var(--bord); border-radius: 4px; padding: 10px 14px; }
+    .kpi-n { font-family: var(--mono); font-size: 22px; font-weight: 500; }
+    .kpi-l { font-size: 9.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+    svg text { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; fill: var(--dim); }
+    svg text.lbl { fill: var(--txt); font-size: 10px; }
+    table.list { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 10px; }
+    table.list th { text-align: left; padding: 4px 8px 6px; color: var(--dim); font-weight: 500; border-bottom: 1px solid var(--bord); white-space: nowrap; position: sticky; top: 0; background: var(--surf); cursor: default; }
+    table.list th.num, table.list td.num { text-align: right; }
+    table.list td { padding: 3px 8px; border-bottom: 1px solid var(--row-sep); vertical-align: top; }
+    table.list td.name { font-family: 'Nunito', system-ui, sans-serif; font-size: 11px; max-width: 430px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    table.list tr.click { cursor: pointer; }
+    table.list tr.click:hover td { background: var(--surf2); }
+    .scroll { max-height: 420px; overflow: auto; }
+    .pill { display: inline-block; font-size: 8.5px; border: 1px solid var(--bord); border-radius: 2px; padding: 1px 5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+    .banner { padding: 10px 18px; font-family: var(--mono); font-size: 13px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script src="../react.min.js"></script>
+<script src="../react-dom.min.js"></script>
+<script src="../babel.min.js"></script>
+<script type="text/babel">
+const { useState, useMemo, useEffect, useRef } = React;
+
+// Written by dds-compare-bafu-background (bafu_background.DashboardData).
+const DATA_URL = 'bafu_background/dashboard.json';
+// Product row layout in dashboard.json.
+const P = { code: 0, name: 1, ref: 2, unit: 3, group: 4, still: 5, eco: 6, bafu: 7, pct: 8 };
+const ROW_H = 35, OVERSCAN = 12;
+const SAT_PCT = 300, DOT_PCT = 300;
+const ORANGE = '193,98,63', BLUE = '132,174,153';
+
+function cellBg(v) {
+  if (v == null) return 'rgba(43,43,43,0.025)';
+  const alpha = 0.10 + Math.min(1, Math.sqrt(Math.abs(v) / SAT_PCT)) * 0.62;
+  if (v < -0.05) return `rgba(${BLUE},${alpha.toFixed(3)})`;
+  if (v > 0.05) return `rgba(${ORANGE},${alpha.toFixed(3)})`;
+  return 'rgba(43,43,43,0.025)';
+}
+const valColor = v => v == null ? '#555' : v < -0.05 ? '#3a7a60' : v > 0.05 ? '#8a3e25' : '#555';
+function fmtPct(v) {
+  if (v == null) return '—';
+  const a = Math.abs(v);
+  return `${v > 0 ? '+' : ''}${a >= 1000 ? v.toFixed(0) : a >= 100 ? v.toFixed(1) : v.toFixed(2)}%`;
+}
+function fmtAbs(v) {
+  if (v == null) return '—';
+  const a = Math.abs(v);
+  if (a === 0) return '0';
+  return (a >= 1000 || a < 0.001) ? v.toExponential(2) : v.toPrecision(3);
+}
+const fmtShare = v => v == null ? '—' : `${(100 * v).toFixed(0)}%`;
+// Symmetric log position: linear near 0, log beyond, for % shifts and ratios.
+const symlog = (v, k = 10) => Math.sign(v) * Math.log10(1 + Math.abs(v) / k);
+
+function Tooltip({ tip, children }) {
+  const w = 340, m = 10;
+  let left = tip.x + 14; if (left + w + m > window.innerWidth) left = Math.max(m, tip.x - w - 14);
+  let top = tip.y - 60; if (top < m) top = tip.y + 18;
+  if (top + 150 > window.innerHeight) top = window.innerHeight - 160;
+  return <div className="tooltip" style={{ left, top }}>{children}</div>;
+}
+
+// ── Heatmap ─────────────────────────────────────────────────────────────
+function Heatmap({ data }) {
+  const cats = data.categories;
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const [mode, setMode] = useState('pct');           // pct | eco | bafu
+  const [sortCol, setSortCol] = useState(null);
+  const [sortDir, setSortDir] = useState(-1);
+  const [selected, setSelected] = useState(null);
+  const [tip, setTip] = useState(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewH, setViewH] = useState(800);
+  const wrap = useRef(null);
+
+  useEffect(() => {
+    const measure = () => wrap.current && setViewH(wrap.current.clientHeight);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [selected]);
+  useEffect(() => { if (wrap.current) wrap.current.scrollTop = 0; setScrollTop(0); }, [query, group, sortCol, sortDir]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const g = group === '' ? -1 : data.groups.indexOf(group);
+    let out = data.products.filter(p =>
+      (g < 0 || p[P.group] === g) &&
+      (!q || p[P.name].toLowerCase().includes(q) || p[P.code].toLowerCase().includes(q)));
+    if (sortCol !== null) {
+      const key = mode === 'pct' ? P.pct : mode === 'eco' ? P.eco : P.bafu;
+      const val = p => p[key][sortCol];
+      out = [...out].sort((a, b) => {
+        const x = val(a), y = val(b);
+        if (x == null) return 1; if (y == null) return -1;
+        return sortDir * (x - y);
+      });
+    }
+    return out;
+  }, [data, query, group, sortCol, sortDir, mode]);
+
+  const medians = useMemo(() => cats.map((_, ci) => {
+    const v = rows.map(p => p[P.pct][ci]).filter(x => x != null).sort((a, b) => a - b);
+    return v.length ? v[Math.floor(v.length / 2)] : null;
+  }), [rows, cats]);
+
+  const first = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
+  const last = Math.min(rows.length, Math.ceil((scrollTop + viewH) / ROW_H) + OVERSCAN);
+  const sel = selected ? data.products.find(p => p[P.code] === selected) : null;
+  const detail = useMemo(() => !sel ? [] : cats.map((c, i) => ({
+    label: c.label, pct: sel[P.pct][i], eco: sel[P.eco][i], bafu: sel[P.bafu][i],
+  })).sort((a, b) => Math.abs(b.pct ?? 0) - Math.abs(a.pct ?? 0)), [sel, cats]);
+  const detailMax = Math.max(1, ...detail.map(r => Math.abs(r.pct ?? 0)));
+
+  function clickCol(ci) {
+    if (sortCol === ci) setSortDir(d => -d); else { setSortCol(ci); setSortDir(-1); }
+  }
+
+  return (
+    <>
+      <div className="toolbar">
+        <label>Search</label>
+        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="dataset name or code" />
+        <label>Group</label>
+        <select value={group} onChange={e => setGroup(e.target.value)}>
+          <option value="">all groups</option>
+          {data.groups.filter(g => g).map(g => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <label>Show</label>
+        <div className="seg">
+          {[['pct', 'Δ% BAFU vs ecoinvent'], ['eco', 'score · ecoinvent'], ['bafu', 'score · BAFU']].map(([k, l]) =>
+            <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}
+        </div>
+        <span className="count">{rows.length} of {data.products.length} datasets · click a column to sort</span>
+      </div>
+      <div className="table-wrap" ref={wrap} onScroll={e => setScrollTop(e.currentTarget.scrollTop)}>
+        <table className="heat">
+          <thead>
+            <tr>
+              <th className="name-col">Agribalyse dataset</th>
+              {cats.map((c, ci) => (
+                <th key={c.short} className={sortCol === ci ? 'sorted' : ''} onClick={() => clickCol(ci)}>
+                  <div className="th-wrap">
+                    <span className="th-text">{c.label}</span>
+                    <span className="th-mean" title="median shift of the rows shown">{medians[ci] == null ? '—' : `m=${medians[ci].toFixed(0)}`}</span>
+                    {sortCol === ci && <span>{sortDir > 0 ? '↑' : '↓'}</span>}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {first > 0 && <tr style={{ height: first * ROW_H }}><td colSpan={cats.length + 1} /></tr>}
+            {rows.slice(first, last).map(p => (
+              <tr key={p[P.code]} className={selected === p[P.code] ? 'sel' : ''}
+                  onClick={() => setSelected(s => s === p[P.code] ? null : p[P.code])}>
+                <td className="name-col">
+                  <span className="pcode">{data.groups[p[P.group]] || '—'} · {p[P.unit]}</span>
+                  <span className="pname" title={`${p[P.name]}\n${p[P.ref]}\n${p[P.code]}`}>{p[P.name]}</span>
+                </td>
+                {cats.map((c, ci) => {
+                  const pct = p[P.pct][ci];
+                  const shown = mode === 'pct' ? fmtPct(pct) : fmtAbs(p[mode === 'eco' ? P.eco : P.bafu][ci]);
+                  return (
+                    <td key={ci} className="data-cell" style={{ background: cellBg(pct) }}
+                        onMouseEnter={e => setTip({ x: e.clientX, y: e.clientY, p, ci })}
+                        onMouseMove={e => setTip(t => t ? { ...t, x: e.clientX, y: e.clientY } : null)}
+                        onMouseLeave={() => setTip(null)}>
+                      {pct != null && Math.abs(pct) > DOT_PCT && <div className="xdot" />}
+                      {shown}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            {last < rows.length && <tr style={{ height: (rows.length - last) * ROW_H }}><td colSpan={cats.length + 1} /></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      {sel && (
+        <div className="detail">
+          <div className="detail-hdr">
+            <div><span className="detail-code">{sel[P.code]}</span><span className="detail-name">{sel[P.name]}</span></div>
+            <button className="detail-close" onClick={() => setSelected(null)}>✕ close</button>
+          </div>
+          <div className="detail-sub">
+            {sel[P.ref]} · per {sel[P.unit]}
+            {sel[P.still] != null && ` · ${sel[P.still].toFixed(1)}% of the BAFU-background climate score still comes from ecoinvent datasets without a mapping line`}
+          </div>
+          <div className="bars">
+            {detail.map(r => (
+              <div className="bar-row" key={r.label}>
+                <span className="bar-lbl">{r.label}</span>
+                <div className="bar-track"><div className="bar-fill" style={{ width: `${Math.min(100, Math.sqrt(Math.abs(r.pct ?? 0) / detailMax) * 100)}%`, background: cellBg(r.pct) }} /></div>
+                <span className="bar-val" style={{ color: valColor(r.pct) }}>{fmtPct(r.pct)}</span>
+                <span className="bar-abs">{fmtAbs(r.eco)} → {fmtAbs(r.bafu)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tip && (
+        <Tooltip tip={tip}>
+          <div className="tt-cat">{cats[tip.ci].label}</div>
+          <div className="tt-val" style={{ color: valColor(tip.p[P.pct][tip.ci]) }}>{fmtPct(tip.p[P.pct][tip.ci])}</div>
+          <div className="tt-line"><span className="ver-tag">ecoinvent</span>{fmtAbs(tip.p[P.eco][tip.ci])}</div>
+          <div className="tt-line"><span className="ver-tag">BAFU</span>{fmtAbs(tip.p[P.bafu][tip.ci])}</div>
+          <div className="tt-prod">{tip.p[P.name]}</div>
+        </Tooltip>
+      )}
+    </>
+  );
+}
+
+// ── Distributions: one box per category ────────────────────────────────
+function BoxChart({ cats, boxes }) {
+  const W = 1180, LEFT = 150, RIGHT = 250, ROW = 24, TOP = 26;
+  const H = TOP + cats.length * ROW + 8;
+  const LIM = 1000;                                   // axis runs to ±1000 %
+  const x = v => LEFT + (W - LEFT - RIGHT) * (symlog(Math.max(-LIM, Math.min(LIM, v))) + symlog(LIM)) / (2 * symlog(LIM));
+  const ticks = [-1000, -100, -50, -25, -10, 0, 10, 25, 50, 100, 1000];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', display: 'block' }}>
+      {ticks.map(t => (
+        <g key={t}>
+          <line x1={x(t)} x2={x(t)} y1={TOP - 4} y2={H - 6} stroke={t === 0 ? 'rgba(43,43,43,0.45)' : 'rgba(43,43,43,0.08)'} />
+          <text x={x(t)} y={12} textAnchor={t === 1000 ? 'end' : t === -1000 ? 'start' : 'middle'}>{t > 0 ? '+' : ''}{t}%</text>
+        </g>
+      ))}
+      <text x={W - RIGHT + 14} y={12}>median</text>
+      <text x={W - RIGHT + 78} y={12}>within ±10%</text>
+      <text x={W - RIGHT + 166} y={12}>±25%</text>
+      <text x={W - RIGHT + 214} y={12}>n</text>
+      {cats.map((c, i) => {
+        const b = boxes[i]; const y = TOP + i * ROW + ROW / 2;
+        if (!b || !b.n) return <text key={c.short} className="lbl" x={LEFT - 8} y={y + 3} textAnchor="end">{c.label}</text>;
+        const col = b.median > 0.05 ? ORANGE : b.median < -0.05 ? BLUE : '120,120,120';
+        return (
+          <g key={c.short} >
+            <rect x={0} y={y - ROW / 2} width={W} height={ROW} fill={i % 2 ? 'rgba(43,43,43,0.018)' : 'transparent'} />
+            <text className="lbl" x={LEFT - 8} y={y + 3} textAnchor="end">{c.label}</text>
+            <line x1={x(b.p5)} x2={x(b.p95)} y1={y} y2={y} stroke={`rgba(${col},0.9)`} strokeWidth="1.2" />
+            <line x1={x(b.p5)} x2={x(b.p5)} y1={y - 4} y2={y + 4} stroke={`rgba(${col},0.9)`} />
+            <line x1={x(b.p95)} x2={x(b.p95)} y1={y - 4} y2={y + 4} stroke={`rgba(${col},0.9)`} />
+            <rect x={x(b.q1)} y={y - 7} width={Math.max(1, x(b.q3) - x(b.q1))} height={14} fill={`rgba(${col},0.45)`} stroke={`rgba(${col},1)`} rx="2" />
+            <line x1={x(b.median)} x2={x(b.median)} y1={y - 8} y2={y + 8} stroke="#2B2B2B" strokeWidth="2" />
+            <text x={W - RIGHT + 14} y={y + 3} style={{ fill: valColor(b.median) }}>{fmtPct(b.median)}</text>
+            <text x={W - RIGHT + 78} y={y + 3}>{fmtShare(b.within_10)}</text>
+            <text x={W - RIGHT + 166} y={y + 3}>{fmtShare(b.within_25)}</text>
+            <text x={W - RIGHT + 214} y={y + 3}>{b.n}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Distributions({ data }) {
+  const [group, setGroup] = useState('');
+  const boxes = group ? data.boxes.by_group[group] : data.boxes.all;
+  return (
+    <>
+      <div className="toolbar">
+        <label>Group</label>
+        <select value={group} onChange={e => setGroup(e.target.value)}>
+          <option value="">all groups</option>
+          {data.groups.filter(g => g).map(g => <option key={g} value={g}>{g}</option>)}
+        </select>
+      </div>
+      <div className="page">
+        <div className="card">
+          <h2>Shift per impact category{group ? ` · ${group}` : ''}</h2>
+          <div className="note">Δ% = 100 × (BAFU background − ecoinvent background) / |ecoinvent background|, per dataset. Box = middle half of the datasets, whiskers = 5th to 95th percentile, black bar = median. The axis is compressed beyond ±10%.</div>
+          <BoxChart cats={data.categories} boxes={boxes} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Coverage ────────────────────────────────────────────────────────────
+const STATUS_LABEL = {
+  ok: 'applied as written',
+  duplicate_of_earlier_line: 'same dataset and same replacement as an earlier line',
+  other_replacement_than_earlier_line: 'same dataset as an earlier line, other replacement',
+  replaced_unresolved: 'dataset to replace not found in our AGB 4.0',
+  replaced_ambiguous: 'dataset to replace ambiguous',
+  target_unresolved: 'replacement not found',
+  unit_unexplained: 'unit change without a factor',
+};
+const HARMLESS = ['ok', 'duplicate_of_earlier_line'];
+function Coverage({ data }) {
+  const { checks, line_status, context } = data.meta;
+  const total = Object.values(line_status).reduce((a, b) => a + b, 0);
+  const order = Object.entries(line_status).sort((a, b) => b[1] - a[1]);
+  const shade = s => s === 'ok' ? 'rgba(60,83,67,0.9)' : s.startsWith('duplicate') ? 'rgba(150,150,150,0.7)' : 'rgba(193,98,63,0.85)';
+  const open = data.lines_not_applied.filter(r => !HARMLESS.includes(r.status));
+  return (
+    <div className="page">
+      <div className="cards">
+        <div className="kpi"><div className="kpi-n">{checks.n_lines}</div><div className="kpi-l">mapping lines in the workbook</div></div>
+        <div className="kpi"><div className="kpi-n">{checks.n_lines_usable}</div><div className="kpi-l">applied as written</div></div>
+        <div className="kpi"><div className="kpi-n">{line_status.duplicate_of_earlier_line || 0}</div><div className="kpi-l">repeat an earlier line</div></div>
+        <div className="kpi"><div className="kpi-n">{open.length}</div><div className="kpi-l">not applied</div></div>
+        <div className="kpi"><div className="kpi-n">{checks.n_unmapped_ecoinvent_inputs}</div><div className="kpi-l">ecoinvent inputs without a line</div></div>
+      </div>
+      <div className="card">
+        <h2>Mapping lines by outcome</h2>
+        <div style={{ display: 'flex', height: 22, borderRadius: 3, overflow: 'hidden', margin: '8px 0' }}>
+          {order.map(([s, n]) => <div key={s} title={`${STATUS_LABEL[s] || s}: ${n}`} style={{ width: `${100 * n / total}%`, minWidth: 3, background: shade(s) }} />)}
+        </div>
+        <div className="legend">{order.map(([s, n]) => (
+          <div className="legend-item" key={s}><div className="swatch" style={{ width: 10, background: shade(s) }} /><span>{STATUS_LABEL[s] || s} · {n}</span></div>
+        ))}</div>
+      </div>
+      <div className="card">
+        <h2>Lines not applied · {open.length}</h2>
+        <div className="note">Run on {(context.mapping_workbooks || []).join(', ')} · keep list {context.keep_list} · EF 3.1 factors of sentier-methods on both backgrounds.</div>
+        <div className="scroll">
+          <table className="list">
+            <thead><tr><th className="num">Row</th><th>Why</th><th>Dataset to replace</th><th>Replacement</th></tr></thead>
+            <tbody>{open.map(r => (
+              <tr key={r.source_file + r.line}><td className="num">{r.line}</td>
+                <td>{STATUS_LABEL[r.status] || r.status}{r.earlier_line ? ` (row ${r.earlier_line})` : ''}</td>
+                <td className="name" title={r.replaced}>{r.replaced}</td>
+                <td className="name" title={r.target || ''}>{r.target || 'Dummy'}{r.target_location ? ` {${r.target_location}}` : ''}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Shell ───────────────────────────────────────────────────────────────
+const TABS = [
+  ['heatmap', 'Heatmap', 'Δ% BAFU BACKGROUND vs ECOINVENT BACKGROUND, BY IMPACT CATEGORY'],
+  ['dist', 'Distributions', 'DISTRIBUTION OF THE SHIFT PER IMPACT CATEGORY'],
+  ['coverage', 'Coverage', 'HOW THE MAPPING WAS APPLIED'],
+];
+
+function App() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [tab, setTab] = useState('heatmap');
+  useEffect(() => {
+    fetch(DATA_URL)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(setData).catch(e => setError(e.message || String(e)));
+  }, []);
+  if (error) return (
+    <div className="banner" style={{ background: 'rgba(193,98,63,0.12)', color: '#8a3e25' }}>
+      <div>Failed to load {DATA_URL}: {error}</div>
+      <div style={{ marginTop: 4, opacity: 0.7 }}>Run <code>dds-compare-bafu-background</code>, then serve the folder: <code>python -m http.server 8000 --directory dashboard</code> and open <code>/4.0/bafu_background_dashboard.html</code>.</div>
+    </div>
+  );
+  if (!data) return <div className="banner" style={{ color: '#555' }}>Loading {DATA_URL}…</div>;
+  const title = TABS.find(t => t[0] === tab)[2];
+  return (
+    <>
+      <div className="header">
+        <img src="../dds-logo.svg" alt="Départ de Sentier" style={{ height: 104, width: 'auto', flexShrink: 0 }} />
+        <div className="header-text">
+          <h1>AGRIBALYSE {data.meta.context.agribalyse_version} · {title}</h1>
+          <div className="header-sub">ADEME AGB × BAFU mapping applied to the background · EF 3.1 factors of sentier-methods on both sides · {data.products.length} datasets · {data.categories.length} categories</div>
+          <div className="legend">
+            <div className="legend-item"><div className="swatch swatch-orange" /><span>BAFU background higher</span></div>
+            <div className="legend-item"><div className="swatch swatch-blue" /><span>BAFU background lower</span></div>
+            <div className="legend-item"><span>· dot = |Δ| &gt; {DOT_PCT}% · “—” = ecoinvent-side score near zero</span></div>
+          </div>
+        </div>
+        <div className="tabs">
+          {TABS.map(([k, l]) => <button key={k} className={'tab' + (tab === k ? ' active' : '')} onClick={() => setTab(k)}>{l}</button>)}
+        </div>
+        <div className="header-stats">
+          <div className="stat-item"><div className="stat-n">{data.products.length}</div><div className="stat-lbl">Datasets</div></div>
+          <div className="stat-item"><div className="stat-n">{data.meta.checks.n_lines_usable}</div><div className="stat-lbl">Mapping lines applied</div></div>
+        </div>
+      </div>
+      <div className="main">
+        {tab === 'heatmap' && <Heatmap data={data} />}
+        {tab === 'dist' && <Distributions data={data} />}
+        {tab === 'coverage' && <Coverage data={data} />}
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

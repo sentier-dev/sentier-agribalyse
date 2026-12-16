@@ -1,7 +1,7 @@
 # Agribalyse 3.2
 
 Agribalyse 3.2 (ADEME) on ecoinvent 3.9.1 cutoff, scored with the 19 headline EF v3.1 methods and checked against ADEME's published reference scores.
-This page holds what is specific to 3.2. Installation, the command list and the shared concepts are in the [README](README.md); the 4.0 release is described in [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md).
+This page holds what is specific to 3.2. Installation, the command list and the shared concepts are in the [import reference](IMPORT.md); the 4.0 release is described in [AGRIBALYSE-4.0.md](AGRIBALYSE-4.0.md).
 
 | | |
 |---|---|
@@ -95,4 +95,4 @@ Maintainers holding the full export rebuild the archive, its manifest and the un
 
 ## Parameters
 
-Agribalyse 3.2 has 577 SimaPro parameter names across 13,725 processes, packaging stage included. They are edited with `dds-set-parameter`, see [Changing parameters](README.md#changing-parameters-no-simapro-required) in the README. For structural edits, re-export from SimaPro to `source/AGB32_final.CSV`, then `uv run dds-reset`, `dds-link-all`, `dds-backtest`.
+Agribalyse 3.2 has 577 SimaPro parameter names across 13,725 processes, packaging stage included. They are edited with `dds-set-parameter`, see [Changing parameters](IMPORT.md#changing-parameters-no-simapro-required) in the import reference. For structural edits, re-export from SimaPro to `source/AGB32_final.CSV`, then `uv run dds-reset`, `dds-link-all`, `dds-backtest`.

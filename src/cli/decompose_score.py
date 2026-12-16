@@ -256,8 +256,9 @@ class DecomposeScoreCli(BaseCli):
             default="pardiso",
             help=(
                 "Linear solver for A^-1 d (default: pardiso; falls back to scipy "
-                "when pypardiso is missing). scipy's SuperLU takes close to an "
-                "hour on the full matrix, pardiso a few seconds."
+                "when pypardiso is missing). scipy uses UMFPACK if scikit-umfpack "
+                "is installed; its SuperLU takes close to an hour on the full "
+                "matrix, pardiso a few seconds."
             ),
         )
         return p

@@ -64,6 +64,7 @@ dds-list-parameters     = "cli.list_parameters:main"
 dds-clear-parameters    = "cli.clear_parameters:main"
 dds-build-parameters    = "cli.build_parameters:main"
 dds-audit-evea-collisions = "cli.audit_evea_collisions:main"
+dds-compare-bafu-background = "cli.compare_bafu_background:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -94,24 +95,37 @@ test = [
 llm-api = [
     "anthropic>=0.40",
 ]
-# Recommended sparse solver. The technosphere carries zero-diagonal
-# placeholder activities that scipy SuperLU rejects as "exactly singular";
-# pypardiso's pivoting handles them (README solver note). pypardiso pulls
-# the `mkl` wheel, which ships libmkl_rt into the venv where pypardiso
-# finds it.
+# Recommended sparse solver: faster than scipy's SuperLU on this
+# technosphere (SuperLU works too; the matrix builder keeps no zero-diagonal
+# placeholder that it would reject). pypardiso pulls the `mkl` wheel, which
+# ships libmkl_rt into the venv where pypardiso finds it.
 # The marker names the two platforms `mkl` is published for. Elsewhere
 # (Apple Silicon above all) the extra installs nothing and the scoring
 # commands run on scipy, so `uv sync --extra pardiso` works on every machine.
 pardiso = [
     "pypardiso>=0.4.6; (sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'win32' and platform_machine == 'AMD64')",
 ]
+# Sparse solver where pardiso cannot be installed: Apple Silicon has no `mkl`
+# wheel. With scikit-umfpack present, scipy's `factorized` (the `--solver
+# scipy` path) and bw2calc both use UMFPACK. It builds from source and needs
+# SuiteSparse and swig (Homebrew: `brew install suite-sparse swig`).
+umfpack = [
+    "scikit-umfpack>=0.4",
+]
 # Brightway export (`dds-build-bw-package`). Writes bw_processing
 # datapackages and parity-checks them through stock bw2calc; the core
 # runtime stays bw-free without this extra. Install together with
-# [pardiso] — the parity check needs it on the real matrix.
+# [pardiso] or [umfpack] — the parity check needs one of them on the real
+# matrix.
 bw = [
     "bw_processing>=1.0",
     "bw2calc>=2.0",
+]
+# BAFU background comparison (`dds-compare-bafu-background`). sentier-brightway
+# downloads sha256-pinned BAFU-2026 files from sentier-inventory and scores them
+# with the sentier-methods EF 3.1 factors. Install together with [bw] and [pardiso].
+bafu = [
+    "sentier-brightway @ git+https://github.com/sentier-dev/sentier-brightway@526dbe36d1403e775a7e6d8b00b188c1152d2e73",
 ]
 
 [tool.ruff]
