@@ -46,7 +46,7 @@ Reuse the existing MappingRegistry, parameter overrides, dangling-edge auditor, 
 ```sh
 python3 scripts/community.py check
 python3 scripts/shared_files.py check
-uv run --no-project --python 3.12 --with markdown==3.7 python -m unittest discover -s community/tests
+uv run --no-project --python 3.12 --with markdown==3.7 --with 'sentier-diagnostics @ git+https://github.com/sentier-dev/sentier-diagnostics@4fa50c94cd364abf40503cbc43b6656609d2375a' --with 'sentier-quality @ git+https://github.com/sentier-dev/sentier-quality@bd09e615c793a9c3232761d618f8888be548931e' python -m unittest discover -s community/tests
 python3 scripts/build_checks.py path/to/build-audit.json
 uv run pytest -q
 ```

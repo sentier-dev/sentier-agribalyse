@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["sentier-diagnostics"]
+# dependencies = ["sentier-quality"]
 # [tool.uv.sources]
-# sentier-diagnostics = { git = "https://github.com/sentier-dev/sentier-diagnostics", rev = "4fa50c94cd364abf40503cbc43b6656609d2375a" }
+# sentier-quality = { git = "https://github.com/sentier-dev/sentier-quality", rev = "bd09e615c793a9c3232761d618f8888be548931e" }
 # ///
 """Record safe quality evidence from a licensed run and render its rows in the review site."""
 
@@ -16,9 +16,9 @@ import lzma
 from collections import Counter
 from pathlib import Path
 
-from sentier_diagnostics.quality import ef
-from sentier_diagnostics.quality.contract import Absence, Observation, Result, Verdict
-from sentier_diagnostics.quality.engine import combine, read_rules
+from sentier_quality import ef
+from sentier_quality.contract import Absence, Observation, Result, Verdict
+from sentier_quality.engine import combine, read_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FIELDS = (
