@@ -1699,14 +1699,14 @@ class TestNameOnlyTargetFollowsTheExchangeSubCompartment:
         puts it in SimaPro's vocabulary, translated as the import does."""
         from ef.cf_flow_join import ContextNormaliser
         from matching.biosphere import SubCompartmentNormaliser
-        from transforms.strategies.biosphere import _SIMAPRO_BIO_SUBCATEGORIES
+        from transforms.strategies.biosphere import SIMAPRO_BIO_SUBCATEGORIES
 
         checked = 0
-        for cats, (_, sp_sub) in ContextNormaliser._EF_CATEGORIES_TO_SP_CONTEXT.items():
+        for cats, (_, sp_sub) in ContextNormaliser.EF_CATEGORIES_TO_SP_CONTEXT.items():
             if cats[0] != "Emissions":
                 continue
             expected = (
-                "" if sp_sub == "(unspecified)" else _SIMAPRO_BIO_SUBCATEGORIES.get(sp_sub, sp_sub)
+                "" if sp_sub == "(unspecified)" else SIMAPRO_BIO_SUBCATEGORIES.get(sp_sub, sp_sub)
             )
             assert SubCompartmentNormaliser.nearest(cats[-1]) == expected, cats
             checked += 1

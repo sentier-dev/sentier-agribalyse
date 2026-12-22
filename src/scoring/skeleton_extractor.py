@@ -46,8 +46,6 @@ pipeline. The extractor:
    they encode our derived per-activity correction, not ecoinvent's
    own exchange values.
 7. Writes the AGB skeleton to ``<output_root>/<hash>/`` and emits
-   ``ecoinvent_slot_index.parquet`` so the customer-side filler knows
-   which col_idx ↔ ecoinvent activity to refill,
    ``rebuilt_slot_index.parquet`` for the rebuilt processes (their column
    and the kind of rebuild, nothing of ecoinvent's metadata), the checked
    recipe as ``rebuilt_recipe.parquet``, keyed by matrix row and column
@@ -59,6 +57,12 @@ pipeline. The extractor:
    refilled differently: an ecoinvent slot takes the ecoinvent column as
    it is; a rebuilt slot takes the recipe, whose inputs go to ADEME's
    adapted datasets where there is one.
+   ``ecoinvent_slot_index.parquet`` (each ecoinvent column with the code,
+   name, location, unit and reference product of its activity) is written
+   only when :attr:`SkeletonExtractor.write_ecoinvent_slot_index` asks for
+   it, for debugging: the bundle's filler has not read it since May, and
+   it would put ecoinvent's names and codes into an artifact meant to carry
+   none.
 
 The output directory mirrors :class:`ScoringPackageStore`'s on-disk
 layout — the runtime never has to know it loaded a skeleton vs a
@@ -87,7 +91,7 @@ from transforms.unit_copy_rebuilder import UnitCopyRebuilder
 @dataclass(frozen=True)
 class SkeletonExtractor:
     """Strip ecoinvent IP out of a built scoring package, leaving an
-    AGB-only skeleton plus a slot-index for the customer-side filler."""
+    AGB-only skeleton plus the slot lists for the customer-side filler."""
 
     SKELETON_RECIPE_COLUMNS: ClassVar[tuple[str, ...]] = (
         "matrix",
@@ -98,6 +102,8 @@ class SkeletonExtractor:
         "multiplier",
         *RebuiltRecipe.SOURCE_KEY,
     )
+    ECOINVENT_SLOT_INDEX: ClassVar[str] = "ecoinvent_slot_index.parquet"
+    """The debugging file :attr:`write_ecoinvent_slot_index` asks for."""
     REBUILT_SLOT_COLUMNS: ClassVar[tuple[str, ...]] = ("col_idx", "kind")
     """What ``rebuilt_slot_index.parquet`` ships: no name, location, unit,
     reference product or code of the ecoinvent activity behind a column."""
@@ -141,6 +147,13 @@ class SkeletonExtractor:
     snapshot the package was built from. A package with rebuilt processes
     is checked against it through the recipe, and refused without it. The
     CLI passes it."""
+
+    write_ecoinvent_slot_index: bool = False
+    """Also write ``ecoinvent_slot_index.parquet``, the code, name, location,
+    unit and reference product of the activity behind each ecoinvent column.
+    Off by default: no filler reads it, and it puts ecoinvent's metadata into
+    the skeleton. ``dds-build-skeleton --with-ecoinvent-slot-index`` turns it
+    on for debugging."""
 
     def extract(self, source_dir: Path, output_dir: Path) -> Path:
         log = Logging.get("skeleton.extractor")
@@ -188,9 +201,10 @@ class SkeletonExtractor:
         if (source_dir / "corrections").exists():
             self._copy_dir(source_dir / "corrections", partial / "corrections")
         shutil.copy2(source_dir / "ids.json", partial / "ids.json")
-        slot_df.to_parquet(
-            partial / "ecoinvent_slot_index.parquet", engine="pyarrow", compression="snappy"
-        )
+        if self.write_ecoinvent_slot_index:
+            slot_df.to_parquet(
+                partial / self.ECOINVENT_SLOT_INDEX, engine="pyarrow", compression="snappy"
+            )
         # Every slot a filler must fill: a filler that does not know the
         # recipe then fails its completeness check on the rebuilt columns.
         (partial / "ecoinvent_slot_cols.json").write_text(

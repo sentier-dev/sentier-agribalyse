@@ -178,6 +178,7 @@ def test_products_keep_the_catalog_names_and_carry_the_producer_location(
     assert list(products["name"]) == ["prod one", "prod two"]
     assert list(products["database"]) == ["agribalyse-3.2", "agribalyse-3.2"]
     assert list(products["location"]) == ["GLO", "GLO"]
+    assert list(products["activity_name"]) == [f"activity {c}" for c in ACTIVITY_IDS]
 
 
 @pytest.mark.parametrize("version", RELEASES)
@@ -218,6 +219,9 @@ def test_a_product_missing_from_the_catalog_is_named_after_its_producer(
         "kilowatt hour",
         "CH",
     )
+    # Two activities can make the same reference product in the same location:
+    # the producer's name tells their products apart.
+    assert background["activity_name"] == f"market for thing {ACTIVITY_IDS[0]}"
     assert products.loc[PRODUCT_IDS[1], "name"] == "prod two"
     assert products.loc[PRODUCT_IDS[1], "database"] == settings.resolved_agribalyse_db_name
 

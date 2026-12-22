@@ -104,7 +104,8 @@ print(lca.score)
 The demand is keyed by the **product id** directly — look it up in
 `metadata/products.parquet` (column `product_id`). It names every product: an
 AGRIBALYSE product by its own name, an ecoinvent product by its reference
-product, with the `location` of the activity that produces it. `metadata/methods.json` lists
+product, with the `location` and the name (`activity_name`) of the activity
+that produces it. `metadata/methods.json` lists
 method keys and datapackage paths. The AWARE water-use correction is embedded as
 a synthetic biosphere flow (flagged in `metadata/biosphere.parquet`), so scores
 match the pipeline's backtested numbers exactly. `pip install pypardiso` is
@@ -275,10 +276,14 @@ class MetadataEmitter:
         # The product catalog holds the AGRIBALYSE products only. A background
         # (ecoinvent) product is named after the activity that produces it: its
         # reference product, unit and key, from the same ecoinvent catalog the
-        # activity table reads. Every product gets the location of its producer,
-        # which tells apart the ecoinvent products that share a reference product.
+        # activity table reads. Every product gets the location and the name of
+        # its producer: several ecoinvent activities make the same reference
+        # product in the same location, so the location alone does not tell
+        # their products apart, and the activity's name makes a row findable
+        # without joining activities.parquet.
         producer = {int(pid): int(cid) for cid, pid in production_for_col.items()}
         names, codes, dbs, types, units, locations = [], [], [], [], [], []
+        activity_names = []
         for row in df.itertuples(index=False):
             m = activity_resolver(producer[int(row.product_id)])
             known = not pd.isna(row.name) and str(row.name) != ""
@@ -288,8 +293,10 @@ class MetadataEmitter:
             types.append(row.type if known else "product")
             units.append(row.unit if known else m.unit)
             locations.append(m.location)
+            activity_names.append(m.name)
         df["name"], df["database"], df["code"] = names, dbs, codes
         df["type"], df["unit"], df["location"] = types, units, locations
+        df["activity_name"] = activity_names
         df = df.sort_values("product_id").reset_index(drop=True)
         self._assert_fully_named(df, ("name", "database", "code"), "products")
         df.to_parquet(meta / "products.parquet", index=False)

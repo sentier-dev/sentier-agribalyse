@@ -114,7 +114,9 @@ class ContextNormaliser:
     # Covers every distinct ``categories`` tuple observed in
     # ``registry/ef_flows.parquet``. Stack height variants
     # (low/high/very-high) collapse to the closest SP sub-compartment.
-    _EF_CATEGORIES_TO_SP_CONTEXT: ClassVar[dict[tuple[str, ...], tuple[str, str]]] = {
+    # Public: matching.biosphere's SubCompartmentNormaliser reads it, so an EF
+    # label lands on the sub-compartment the characterisation factors use.
+    EF_CATEGORIES_TO_SP_CONTEXT: ClassVar[dict[tuple[str, ...], tuple[str, str]]] = {
         # Air emissions
         (
             "Emissions",
@@ -276,8 +278,8 @@ class ContextNormaliser:
         # JRC EF flow format: 2- or 3-element list starting with a
         # known top-level marker. Look up the whole tuple directly.
         cats_tuple = tuple(str(c) for c in categories)
-        if cats_tuple in self._EF_CATEGORIES_TO_SP_CONTEXT:
-            return self._EF_CATEGORIES_TO_SP_CONTEXT[cats_tuple]
+        if cats_tuple in self.EF_CATEGORIES_TO_SP_CONTEXT:
+            return self.EF_CATEGORIES_TO_SP_CONTEXT[cats_tuple]
         top = str(categories[0]).lower()
         sp_comp = self._SP_COMP_BY_BUCKET.get(top, str(categories[0]).title())
         key = tuple(str(c).lower() for c in categories)
