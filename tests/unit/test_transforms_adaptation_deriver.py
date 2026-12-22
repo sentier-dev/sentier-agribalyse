@@ -487,6 +487,12 @@ class TestAggregated:
             ),
         }
 
+    def test_a_description_also_serves_a_unit_process(self, deriver):
+        """Small-fish canning without the can: ADEME's lines do not pair one by one."""
+        described = self._deriver(deriver)
+
+        assert _only(described.derive(_block())) == _only(described.derive(_block(type_="System")))
+
     def test_nothing_of_the_aggregated_block_is_copied(self, deriver):
         recipe = _only(self._deriver(deriver).derive(_block(type_="System")))
 

@@ -211,9 +211,9 @@ class AdaptationDeriver:
             return self._shell(block)
         if identifier in self.mixes:
             return self._curated_mix(block, self.mixes[identifier])
+        if identifier in self.aggregated:
+            return self._from_spec(block, self.aggregated[identifier])
         if block.process_type == self.SYSTEM:
-            if identifier in self.aggregated:
-                return self._from_spec(block, self.aggregated[identifier])
             return self._skip(name, identifier, "aggregated inventory")
         if len(block.product_lines) != 1:
             return self._skip(name, identifier, "several products")
