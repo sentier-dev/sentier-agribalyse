@@ -1,7 +1,7 @@
 [project]
 name = "sentier_agribalyse"
 version = "0.6.0"
-description = "Sentier-native adapter bringing Agribalyse 3.2 and 4.0 into Brightway 2.5 via a unified MappingRegistry and the EF v3.1 consensus-flow architecture."
+description = "Sentier-native adapter bringing Agribalyse 4.0 (and the previous 3.2) into Brightway 2.5 via a unified MappingRegistry and the EF v3.1 consensus-flow architecture."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [

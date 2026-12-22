@@ -4,7 +4,7 @@
 
 **Reproduce the import. Bring contributions into application and testing. Build reviewed consensus and return actionable recommendations to ADEME.**
 
-This public Sentier project combines the existing AGRIBALYSE adapter with a central space for partner evidence, hackathon contributions, candidate improvements and source-dataset discussions. The project spans releases; its adapter imports **AGRIBALYSE 4.0** with **ecoinvent 3.11** (the default) and **AGRIBALYSE 3.2** with **ecoinvent 3.9.1**, both scored with **EF 3.1**. Public participation requires no private or unreleased adapter.
+This public Sentier project combines the existing AGRIBALYSE adapter with a central space for partner evidence, hackathon contributions, candidate improvements and source-dataset discussions. The project spans releases; its adapter imports **AGRIBALYSE 4.0** with **ecoinvent 3.11** (the default) and **AGRIBALYSE 3.2** with **ecoinvent 3.9.1**, both scored with **EF 3.1**. ADEME recommends 4.0 and no longer recommends 3.2 for new work. Public participation requires no private or unreleased adapter.
 
 [Import and build](IMPORT.md) · [AGRIBALYSE 4.0](AGRIBALYSE-4.0.md) · [AGRIBALYSE 3.2](AGRIBALYSE-3.2.md) · [Findings](site/findings.md) · [Take part](site/take-part.md) · [Contributions](community/workflow.md) · [How builds are checked](community/build-validation.md)
 

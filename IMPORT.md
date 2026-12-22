@@ -16,7 +16,7 @@ flowchart LR
 Public, ecoinvent-EULA-clean adapter that brings ADEME's Agribalyse into Brightway 2.5.
 It imports the Agribalyse inventories, links them to your own ecoinvent through a tiered `MappingRegistry`, scores every product with the EF v3.1 methods, compares the scores with the reference in a static dashboard, and exports the linked system for Brightway and Activity Browser.
 
-One codebase runs two releases:
+One codebase runs two releases. **ADEME recommends AGRIBALYSE 4.0** and no longer recommends 3.2 for new work; 3.2 stays buildable to reproduce earlier results.
 
 | | Agribalyse 3.2 | Agribalyse 4.0 |
 |---|---|---|
@@ -37,11 +37,13 @@ Every command takes `--agribalyse-version 3.2` or `--agribalyse-version 4.0`.
 Without the flag, the environment variable `DDS_AGRIBALYSE_VERSION` decides (it can sit in `.env`), and without it the latest release, 4.0.
 
 ```bash
-uv run dds-link-all --agribalyse-version 3.2
+uv run dds-link-all --agribalyse-version 4.0
 # or once per shell
-export DDS_AGRIBALYSE_VERSION=3.2
+export DDS_AGRIBALYSE_VERSION=4.0
 uv run dds-link-all
 ```
+
+To recreate the previous 3.2 release, pass `3.2` instead.
 
 The two releases never share a run folder, so one clone holds the registry, caches, dashboard data and Brightway export of both. `source/` is shared; files that belong to one release carry the version in their name (`agribalyse-4.0-*.json`, `ecoinvent-3.11-*`).
 
