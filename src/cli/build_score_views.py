@@ -67,7 +67,7 @@ class BuildScoreViewsCli(BaseCli):
             if len(extra):
                 scores_40 = pd.concat([scores_40, extra], ignore_index=True)
                 log.info("score_views.unreferenced_scored", n=len(extra))
-        # The backtest rows carry the ADEME reference's 3.2 LCI Name; show
+        # The backtest rows carry the LCI Name of ADEME's results sheet; show
         # the 4.0 process actually scored instead (registry catalog name).
         catalog = pd.read_parquet(paths.registry_product_catalog)
         scores_40 = Catalog40NameResolver(catalog=catalog).apply(scores_40)

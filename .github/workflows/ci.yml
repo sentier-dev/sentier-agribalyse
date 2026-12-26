@@ -10,6 +10,25 @@ on:
   pull_request:
 
 jobs:
+  # The pre-commit guard over what a pull request adds or changes: it protects
+  # only clones where it is activated, and a contributor's fork may never have
+  # done that. Same patterns, same script; see .githooks/pre-commit.
+  guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit and its parents: HEAD^1 is the base branch as the
+          # pull request is merged into it, HEAD what the merge would give.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: No licensed ecoinvent data in the pull request
+        run: bash .githooks/pre-commit --range HEAD^1 HEAD
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30

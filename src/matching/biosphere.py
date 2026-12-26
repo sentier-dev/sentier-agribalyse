@@ -29,7 +29,7 @@ from matching.bio_catalog import BioFlowRef, BiosphereCatalog
 from matching.regional_dbs import RegionalBiosphereDbs
 from matching.regional_suffix import RegionalSuffixParser
 from registry import MappingRegistry
-from transforms.strategies.biosphere import _SIMAPRO_BIO_SUBCATEGORIES
+from transforms.strategies.biosphere import SIMAPRO_BIO_SUBCATEGORIES
 
 
 @dataclass(frozen=True)
@@ -161,7 +161,7 @@ class SubCompartmentNormaliser:
         gives it; where several EF labels share one SimaPro sub-compartment,
         only the one that names it (``urban air close to ground``) is that
         sub-compartment, the others are its siblings."""
-        to_ecoinvent = dict(_SIMAPRO_BIO_SUBCATEGORIES)
+        to_ecoinvent = dict(SIMAPRO_BIO_SUBCATEGORIES)
 
         def ecoinvent(sp_sub: str) -> str:
             sub = sp_sub.strip().lower()
@@ -188,7 +188,7 @@ class SubCompartmentNormaliser:
         )
         sibling: dict[str, str] = {}
         by_sp: dict[tuple[str, str], list[str]] = {}
-        for cats, (sp_comp, sp_sub) in ContextNormaliser._EF_CATEGORIES_TO_SP_CONTEXT.items():
+        for cats, (sp_comp, sp_sub) in ContextNormaliser.EF_CATEGORIES_TO_SP_CONTEXT.items():
             if cats[0] != "Emissions":
                 continue
             label = cls._strip(cats[-1])

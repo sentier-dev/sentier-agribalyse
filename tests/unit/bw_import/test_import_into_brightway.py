@@ -301,7 +301,10 @@ def test_main_returns_2_with_pyarrow_hint_when_no_parquet_engine(tmp_path, monke
     err = capsys.readouterr().err
     assert "pyarrow" in err
     assert "conda install pyarrow" in err
-    assert 'pip install "pyarrow<26"' in err  # the line a NumPy-1 virtualenv needs
+    # A NumPy-1 virtualenv is sent to the README, which holds the pins: a
+    # version named here would age.
+    assert "section B of this export's README.md" in err
+    assert "<26" not in err
     assert "Traceback" not in err
 
 
@@ -326,7 +329,9 @@ def test_main_reports_an_installed_engine_that_fails_to_import(tmp_path, monkeyp
     assert "no parquet engine is installed" not in err
     assert "cannot be imported" in err
     assert "pyarrow requires NumPy 2.0 or newer, found 1.26.4" in err
-    assert 'pip install "pyarrow<26"' in err
+    assert "A recent pyarrow may need NumPy 2" in err
+    assert "section B of this export's README.md" in err
+    assert "<26" not in err
     assert "Traceback" not in err
 
 
@@ -431,6 +436,14 @@ def test_verify_passes_a_rounding_residue_against_an_exact_zero(monkeypatch, tmp
     imp._verify(_FakeBd(), bundle, activities, n=1)
 
     assert "Parity OK" in capsys.readouterr().out
+
+
+def test_the_zero_floor_is_the_exports_own():
+    """The importer runs standalone, so it holds a copy of the export check's
+    floor instead of importing it; this keeps the two from drifting apart."""
+    from bw_export.parity_verifier import ParityVerifier
+
+    assert ParityVerifier().zero_floor == imp._ZERO_FLOOR
 
 
 # --------------------------------------------------------------------------- #

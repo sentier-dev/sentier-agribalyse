@@ -37,8 +37,10 @@ _SIMAPRO_BIOSPHERE: ClassVar = MappingProxyType(
     }
 )
 
-# SimaPro → ecoinvent sub-categories.
-_SIMAPRO_BIO_SUBCATEGORIES: ClassVar = MappingProxyType(
+# SimaPro → ecoinvent sub-categories. Public: matching.biosphere's
+# SubCompartmentNormaliser derives its spellings from this table, so the import
+# and the sub-compartment tie-break translate a label the same way.
+SIMAPRO_BIO_SUBCATEGORIES: ClassVar = MappingProxyType(
     {
         "groundwater": "ground-",
         "groundwater, long-term": "ground-, long-term",
@@ -120,7 +122,7 @@ class NormalizeSimaproBiosphereCategories:
                     continue
                 top = _SIMAPRO_BIOSPHERE.get(cats[0], cats[0])
                 if len(cats) > 1:
-                    sub = _SIMAPRO_BIO_SUBCATEGORIES.get(cats[1], cats[1])
+                    sub = SIMAPRO_BIO_SUBCATEGORIES.get(cats[1], cats[1])
                     exc["categories"] = (top, sub)
                 else:
                     exc["categories"] = (top,)

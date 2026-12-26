@@ -231,7 +231,7 @@ class TestCrossVersionCsvEmitter:
 
     def test_leading_zeros_do_not_make_a_scored_product_unreferenced(self):
         """The 4.0 catalog tags the new juices ``[Ciqual code: 0001]`` while
-        the backtest (3.2 reference keys) scored them as ``1``: the same
+        the backtest (CIQUAL column of ADEME's sheet) scored them as ``1``: the same
         product must not be scored twice (duplicate emission rows, a view
         key without a decomp file)."""
         catalog = pd.DataFrame(

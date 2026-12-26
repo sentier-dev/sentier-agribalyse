@@ -126,7 +126,7 @@ class StableCodeAssigner:
         stats["processes"] = len(codes)
 
         for ds in products:
-            process = self._resolved(codes, ds["reference process"])
+            process = self._resolved(codes, self._reference_process(ds))
             codes[self._key(ds)] = self._derive(
                 seen, "product", process[1], str(ds.get("name") or "")
             )
@@ -140,6 +140,17 @@ class StableCodeAssigner:
             )
         stats["allocated_processes"] = len(children)
         stats["told_apart_by_order"] = sum(n - 1 for n in seen.values())
+        if stats["told_apart_by_order"]:
+            # The one case where a code still depends on the order of the
+            # blocks in the file: say so, so a file that triggers it does not
+            # pass silently.
+            self._log.warning(
+                "csv.codes.told_apart_by_order",
+                count=stats["told_apart_by_order"],
+                identities=sorted(" / ".join(k) for k, n in seen.items() if n > 1)[:5],
+                detail="nodes of one kind share their whole derivation; their codes "
+                "follow the order of the blocks in the file",
+            )
 
         for ds in (*processes, *products):
             self._rewrite(ds, codes)
@@ -183,6 +194,19 @@ class StableCodeAssigner:
                 f"reader drew."
             )
         return drawn
+
+    @staticmethod
+    def _reference_process(product: dict) -> Any:
+        """The process a product node hangs on; a clear error where it names none."""
+        reference = product.get("reference process")
+        if reference is None:
+            raise ValueError(
+                f"StableCodeAssigner: product {product.get('name')!r} (code "
+                f"{product.get('code')!r}) names no 'reference process', so its code "
+                "cannot be derived from the process that makes it. The installed "
+                "bw_simapro_csv may differ from the locked version."
+            )
+        return reference
 
     # ── derivation ───────────────────────────────────────────────────────
 

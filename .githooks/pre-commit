@@ -14,7 +14,26 @@
 # needs to commit it. See BOOTSTRAP.md, section 5.
 #
 # Activate once per clone:  git config core.hooksPath .githooks
+#
+# The same check runs in CI over the paths a pull request adds or changes, so a
+# clone that never activated the hook is caught as well (ci.yml, job "guard"):
+#
+#   .githooks/pre-commit --range <base> <head>
+#
+# reads the paths of `git diff <base>...<head>` instead of the index, and the
+# stripped archives as they are in <head>. With no argument, as git calls it,
+# it checks what is staged.
 set -euo pipefail
+
+if [ "$#" -eq 0 ]; then
+  range=""
+elif [ "$#" -eq 3 ] && [ "$1" = "--range" ]; then
+  range="$2...$3"
+  head_rev="$3"
+else
+  echo "usage: $0 [--range <base> <head>]" >&2
+  exit 2
+fi
 
 # Match bytes, not characters, so a path in any encoding is tested the same way.
 export LC_ALL=C
@@ -85,10 +104,21 @@ shipped_exports=(
 
 # -z prints every path verbatim, NUL-terminated: no core.quotePath quoting of
 # non-ASCII names. ACMRT covers renames and copies (by their new path) and
-# type changes; deletions stay allowed.
+# type changes; deletions stay allowed. In range mode the blobs are read from
+# <head> (git show <head>:<path>), otherwise from the index (git show :<path>).
 staged="$(mktemp)"
 trap 'rm -f "$staged"' EXIT
-git diff --cached --name-only -z --diff-filter=ACMRT >"$staged"
+if [ -n "$range" ]; then
+  git diff --name-only -z --diff-filter=ACMRT "$range" >"$staged"
+  blob_rev="$head_rev"
+  action="accept a change that adds"
+  remedy="Remove them from the change and push again (git rm --cached <path>)."
+else
+  git diff --cached --name-only -z --diff-filter=ACMRT >"$staged"
+  blob_rev=""
+  action="commit"
+  remedy="Unstage them (git restore --staged <path>) — do not force past this guard."
+fi
 
 blocked=()
 while IFS= read -r -d '' path; do
@@ -103,13 +133,12 @@ while IFS= read -r -d '' path; do
 done <"$staged"
 
 if [ "${#blocked[@]}" -gt 0 ]; then
-  echo "✖ ecoinvent EULA guard: refusing to commit licensed ecoinvent data:" >&2
+  echo "✖ ecoinvent EULA guard: refusing to $action licensed ecoinvent data:" >&2
   printf '    %s\n' "${blocked[@]}" >&2
   echo >&2
   echo "These hold licensed ecoinvent amounts or CFs, caches and outputs built" >&2
   echo "from them, ecoinvent's dataset list, or a SimaPro export that may embed" >&2
-  echo "ecoinvent inventories. They must stay local. Unstage them" >&2
-  echo "(git restore --staged <path>) — do not force past this guard." >&2
+  echo "ecoinvent inventories. They must stay local. $remedy" >&2
   echo "See BOOTSTRAP.md." >&2
   exit 1
 fi
@@ -124,10 +153,10 @@ fi
 archives="$(tr '\0' '\n' <"$staged" | grep -E '^source/[^/]*\.(CSV|csv)\.xz$' || true)"
 for archive in $archives; do
   if ! command -v xz >/dev/null 2>&1; then
-    echo "✖ ecoinvent EULA guard: xz is needed to check $archive before committing it." >&2
+    echo "✖ ecoinvent EULA guard: xz is needed to check $archive." >&2
     exit 1
   fi
-  leftovers="$(git show ":$archive" | xz -dc | tr -d '\r' | awk '
+  leftovers="$(git show "$blob_rev:$archive" | xz -dc | tr -d '\r' | awk '
     prev == "Products" || prev == "Waste treatment" {
       if (tolower($0) ~ /(copied|adapted) from ecoinvent[^;]*;/) n++
     }

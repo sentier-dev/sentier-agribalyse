@@ -191,7 +191,7 @@ class TestContextNormaliser:
 
     def test_jrc_ef_format_is_handled(self, normaliser: ContextNormaliser) -> None:
         # The 3-element JRC EF categories list goes through the dedicated
-        # _EF_CATEGORIES_TO_SP_CONTEXT dictionary.
+        # EF_CATEGORIES_TO_SP_CONTEXT dictionary.
         assert normaliser.normalise(
             ["Emissions", "Emissions to air", "Emissions to urban air close to ground"]
         ) == ("Air", "high. pop.")

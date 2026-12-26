@@ -31,8 +31,9 @@ def norm_code(code: object) -> str:
     """Canonical product-code key: leading zeros stripped from the numeric
     part, twin suffix kept (``0001`` → ``1``, ``0013_2`` → ``13_2``).
 
-    The backtest keys products by the 3.2 reference (``1``), while the 4.0
-    catalog and EVEA's sheet write ``0001`` for the same product.
+    ADEME's 4.0 results sheet, which the backtest reads, writes the CIQUAL
+    code ``1`` and the AGB code ``0001`` of the same new product; the 4.0
+    catalog and EVEA's sheet write ``0001``.
     """
     text = str(code).strip()
     head, sep, tail = text.partition("_")
@@ -294,10 +295,11 @@ class VsEveaCsvEmitter(CrossVersionCsvEmitter):
 class Catalog40NameResolver:
     """Rewrite ``LCI Name`` to the actual AGB 4.0 catalog name.
 
-    The backtest iterates the ADEME 3.2 reference table, so every scores
-    row keeps the reference's (3.2) ``LCI Name``; the 4.0 process really
-    scored is only identified by ``product_db``/``product_code``. The
-    dashboard's "mapped to" column must name the 4.0 process, so resolve
+    The backtest iterates ADEME's results sheet of the release, so every
+    scores row keeps the sheet's ``LCI Name``; the 4.0 process really scored
+    is only identified by ``product_db``/``product_code``, and its catalog
+    name (``… | at consumer {FR} [Ciqual code: …] U``) is not the sheet's.
+    The dashboard's "mapped to" column must name the 4.0 process, so resolve
     the key against the registry product catalog. Rows without a key or
     without a catalog entry keep their original name.
     """
@@ -320,9 +322,14 @@ class Catalog40NameResolver:
 class UnreferencedCiqualFinder:
     """Find catalog products whose CIQUAL code is missing from a score set.
 
-    AGB 4.0 carries CIQUAL products that don't exist in the 3.2 reference
-    list the backtest iterates (2,525 codes vs 2,451 reference rows); the
-    emission view must still cover them (spec §5 View 1: every product).
+    The 4.0 catalog names CIQUAL products that ADEME's 4.0 results sheet,
+    the list the backtest iterates, does not hold; the emission view must
+    still cover them (spec §5 View 1: every product). Measured on the
+    11 Dec 2026 build: the catalog names 2,497 CIQUAL codes, the sheet
+    2,425 (in 2,452 rows), and this finds 99 products. Reading the 4.0 sheet
+    instead of the 3.2 one did not make that fewer: the two sheets differ by
+    one code each way (20079 only in 4.0, 20068 only in 3.2), so one product
+    swapped and the count stayed at 99.
     """
 
     CIQUAL_RE: ClassVar[re.Pattern[str]] = re.compile(r"\[Ciqual code:\s*(\d+)\]")

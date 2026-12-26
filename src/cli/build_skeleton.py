@@ -3,9 +3,11 @@
 Wraps :class:`SkeletonExtractor`. Reads an existing scoring package
 from ``cache/scoring_packages/<hash>/``, writes the skeleton (with
 ecoinvent columns and the processes rebuilt from ecoinvent zeroed, and
-``ecoinvent_slot_index.parquet``, ``ecoinvent_slot_cols.json``,
-``rebuilt_slot_index.parquet`` and the checked, amount-free
-``rebuilt_recipe.parquet`` emitted) to ``<bundle-root>/skeleton/<hash>/``.
+``ecoinvent_slot_cols.json``, ``rebuilt_slot_index.parquet`` and the
+checked, amount-free ``rebuilt_recipe.parquet`` emitted) to
+``<bundle-root>/skeleton/<hash>/``. ``--with-ecoinvent-slot-index`` also
+writes ``ecoinvent_slot_index.parquet`` (ecoinvent's code, name and location
+for each ecoinvent column), for debugging only.
 The recipe is checked against the licensed snapshot in ``source/``.
 Database names, the manifest, the recipes of the adapted datasets and the
 snapshot are those of the release (``--agribalyse-version``).
@@ -29,7 +31,7 @@ from scoring.skeleton_extractor import SkeletonExtractor
 
 @dataclass
 class BuildSkeletonCli(BaseCli):
-    """CLI that extracts a skeleton + slot-index from a cached scoring
+    """CLI that extracts a skeleton and its slot lists from a cached scoring
     package and writes it under the customer-bundle's ``skeleton/`` root."""
 
     PROG: ClassVar[str] = "dds-build-skeleton"
@@ -53,6 +55,15 @@ class BuildSkeletonCli(BaseCli):
             type=Path,
             required=True,
             help="Root of the sentier_agribalyse-bundle checkout (skeleton/ will be written there).",
+        )
+        p.add_argument(
+            "--with-ecoinvent-slot-index",
+            action="store_true",
+            help=(
+                "Also write ecoinvent_slot_index.parquet (code, name and location of the "
+                "activity behind each ecoinvent column). For debugging: no filler reads it, "
+                "and it puts ecoinvent's metadata into the skeleton."
+            ),
         )
         return p
 
@@ -79,6 +90,7 @@ class BuildSkeletonCli(BaseCli):
             adapted_processes_path=paths.adapted_processes_json,
             full_csv_name=paths.agribalyse_csv.name,
             ecoinvent_exchanges_path=paths.ecoinvent_exchanges_parquet,
+            write_ecoinvent_slot_index=args.with_ecoinvent_slot_index,
         )
         extractor.extract(source_dir=source, output_dir=output)
         log.info("skeleton.cli.done", source=str(source), output=str(output))
