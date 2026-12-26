@@ -248,7 +248,7 @@ uv run --extra test pytest tests/integration/test_ecoinvent_free_csv_shipped.py 
 `dds-strip-ecoinvent` removes a block when its product line carries
 `Copied from Ecoinvent` or `Adapted from Ecoinvent` (in the name or in the
 library category), when its identifier is on the deletion list or in
-`source/agribalyse-4.0-strip-additional-processes.json`, or when its comment
+`source/agribalyse-<version>-strip-additional-processes.json`, or when its comment
 starts with `Original name from ecoinvent`. It refuses to write an archive in
 which such a block is left.
 
