@@ -36,7 +36,6 @@ import numpy as np
 import pandas as pd
 from scipy import sparse as sp
 
-from scoring.aware_consumption_correction import AwareConsumptionCorrectionBuilder
 from scoring.exchange_frame import ExchangeFrame
 from scoring.matrix_builder import (
     BiosphereBuilder,
@@ -46,6 +45,7 @@ from scoring.matrix_builder import (
 )
 from scoring.method_slug import MethodSlug
 from scoring.regional_correction import RegionalCorrectionBuilder
+from scoring.simapro_water_use import SimaProWaterUse
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,11 @@ class ScoringPackage:
     methods: dict[tuple[str, ...], sp.csr_matrix]
     corrections: dict[tuple[str, ...], sp.csr_matrix] = field(default_factory=dict)
     content_hash: str = ""
+    #: How the build resolved the entries of the water-use correction
+    #: (``SimaProWaterUse.factor``'s labels), for the run report. Not
+    #: written to disk and not in the content hash: a package read back has
+    #: none.
+    water_use_counts: Mapping[str, int] = field(default_factory=dict, compare=False)
 
     @property
     def n_products(self) -> int:
@@ -87,28 +92,24 @@ class ScoringPackageBuilder:
     split). Methods absent from ``regional_cfs`` simply don't get a
     correction; the standard ``Q @ B @ supply`` path stays intact.
 
-    Optional ``biosphere_catalog`` + ``aware_regional_cf_by_location``
-    enable the AWARE net-consumption correction for the water-use
-    method (see :class:`AwareConsumptionCorrectionBuilder`). When both
-    are supplied, the per-activity correction is summed into the
-    water-use correction row.
+    Optional ``water_use`` scores the water-use method per exchange, as
+    SimaPro does (see :class:`SimaProWaterUse`): its correction row
+    replaces any regional correction for that method.
     """
 
-    # The method tuple the AWARE net-consumption correction applies to.
-    # Hardcoded here because it's the only method whose inventory is
-    # consumption-asymmetric (resource vs return) rather than per-flow
-    # additive. Other methods don't need a parallel mechanism. The leading
-    # database element is version-specific (``ecoinvent-3.9.1`` for 3.2,
-    # ``ecoinvent-3.11`` for 4.0), so ``build`` resolves the key against the
-    # methods it is given (:meth:`water_use_method_for`); this constant is
-    # the fallback when no water-use method is present.
     # Salt for the content hash. Bump whenever a change to THIS builder's
     # logic yields a different package from identical inputs; otherwise
     # ``ScoringPackageStore.write`` short-circuits on the existing directory
     # and the stale package survives every relink. 2: water-use correction
     # keyed on the scored method (was the ecoinvent-3.9.1 constant).
-    BUILDER_VERSION: ClassVar[int] = 2
+    # 3: water use scored per exchange.
+    BUILDER_VERSION: ClassVar[int] = 3
 
+    # The method SimaPro's per-exchange water-use scoring applies to. The
+    # leading database element is version-specific (``ecoinvent-3.9.1`` for
+    # 3.2, ``ecoinvent-3.11`` for 4.0), so ``build`` resolves the key against
+    # the methods it is given (:meth:`water_use_method_for`); this constant is
+    # the fallback when no water-use method is present.
     WATER_USE_METHOD: ClassVar[tuple[str, str, str, str]] = (
         "ecoinvent-3.9.1",
         "EF v3.1",
@@ -122,7 +123,7 @@ class ScoringPackageBuilder:
 
         A correction keyed by a method the package does not score is dead
         weight (the scorer only reads ``corrections[method]`` for scored
-        methods), so the AWARE row must land on the key that is really there.
+        methods), so the water-use row must land on the key that is really there.
         """
         tail = cls.WATER_USE_METHOD[1:]
         for key in methods:
@@ -134,9 +135,6 @@ class ScoringPackageBuilder:
     biosphere_builder: BiosphereBuilder = field(default_factory=BiosphereBuilder)
     cf_builder: CharacterizationBuilder = field(default_factory=CharacterizationBuilder)
     correction_builder: RegionalCorrectionBuilder = field(default_factory=RegionalCorrectionBuilder)
-    aware_consumption_builder: AwareConsumptionCorrectionBuilder = field(
-        default_factory=AwareConsumptionCorrectionBuilder
-    )
 
     def build(
         self,
@@ -144,8 +142,7 @@ class ScoringPackageBuilder:
         method_cfs: dict[tuple[str, ...], pd.DataFrame],
         regional_cfs: dict[tuple[str, ...], pd.DataFrame] | None = None,
         col_id_to_location: dict[int, str] | None = None,
-        biosphere_catalog: pd.DataFrame | None = None,
-        aware_regional_cf_by_location: dict[str, float] | None = None,
+        water_use: SimaProWaterUse | None = None,
     ) -> ScoringPackage:
         a = self.technosphere_builder.build(frame)
         # Reuse A's column ordering so ``B @ supply`` is well-defined
@@ -153,10 +150,13 @@ class ScoringPackageBuilder:
         b = self.biosphere_builder.build(frame, col_id_to_idx=a.col_id_to_idx)
         methods = {method: self.cf_builder.build(cf_df, b) for method, cf_df in method_cfs.items()}
 
+        water_use_method = self.water_use_method_for(method_cfs)
         corrections: dict[tuple[str, ...], sp.csr_matrix] = {}
         if regional_cfs and col_id_to_location:
             for method, regional_df in regional_cfs.items():
                 if regional_df.empty:
+                    continue
+                if water_use is not None and method == water_use_method:
                     continue
                 global_cf_df = method_cfs.get(method, pd.DataFrame(columns=["flow_id", "cf"]))
                 row = self.correction_builder.build(
@@ -169,23 +169,22 @@ class ScoringPackageBuilder:
                 if row.nnz > 0:
                     corrections[method] = row
 
-        # AWARE net-consumption correction (water-use only). Sums into
-        # the existing water-use correction row (or creates one if the
-        # regional pass didn't emit anything).
-        if biosphere_catalog is not None and aware_regional_cf_by_location and col_id_to_location:
-            aware_row = self.aware_consumption_builder.build(
+        # Water use as SimaPro scores it: a factor per exchange, carried
+        # as the difference to the flow-level factors. Only when the
+        # registry has the method; a correction without it scores nothing.
+        water_use_row: sp.csr_matrix | None = None
+        water_use_counts: Mapping[str, int] = {}
+        if water_use is not None and water_use_method in method_cfs:
+            water_use_correction = water_use.correction(
                 biosphere=b,
                 technosphere=a,
-                biosphere_catalog=biosphere_catalog,
-                regional_cf_by_location=aware_regional_cf_by_location,
-                col_id_to_location=col_id_to_location,
+                global_cf=method_cfs[water_use_method],
             )
-            if aware_row.nnz > 0:
-                key = self.water_use_method_for(methods)
-                if key in corrections:
-                    corrections[key] = (corrections[key] + aware_row).tocsr()
-                else:
-                    corrections[key] = aware_row
+            water_use_row = water_use_correction.row
+            water_use_counts = water_use_correction.counts
+            corrections.pop(water_use_method, None)
+            if water_use_row.nnz > 0:
+                corrections[water_use_method] = water_use_row
 
         return ScoringPackage(
             technosphere=a,
@@ -197,9 +196,9 @@ class ScoringPackageBuilder:
                 method_cfs,
                 regional_cfs,
                 col_id_to_location,
-                biosphere_catalog,
-                aware_regional_cf_by_location,
+                water_use_row,
             ),
+            water_use_counts=water_use_counts,
         )
 
     @classmethod
@@ -209,11 +208,10 @@ class ScoringPackageBuilder:
         method_cfs: dict[tuple[str, ...], pd.DataFrame],
         regional_cfs: dict[tuple[str, ...], pd.DataFrame] | None = None,
         col_id_to_location: dict[int, str] | None = None,
-        biosphere_catalog: pd.DataFrame | None = None,
-        aware_regional_cf_by_location: dict[str, float] | None = None,
+        water_use_row: sp.csr_matrix | None = None,
     ) -> str:
         """SHA-256 of the frame parquet bytes + the method CFs + regional CFs +
-        column-location lookup.
+        column-location lookup + the water-use correction row.
 
         Including method CFs is critical: the on-disk package has one
         CSR per method, so the cache key MUST invalidate when CFs
@@ -251,34 +249,14 @@ class ScoringPackageBuilder:
                 h.update(b"=")
                 h.update(str(col_id_to_location[col_id]).encode("utf-8"))
                 h.update(b"\x1f")
-        if aware_regional_cf_by_location:
-            h.update(b"\x03")
-            for loc in sorted(aware_regional_cf_by_location.keys()):
-                h.update(str(loc).encode("utf-8"))
-                h.update(b"=")
-                h.update(format(float(aware_regional_cf_by_location[loc]), ".10g").encode("utf-8"))
-                h.update(b"\x1f")
-        if biosphere_catalog is not None and not biosphere_catalog.empty:
-            # We only need the catalog's water-row schema to be stable;
-            # hashing the (database, code) of every row keeps the hash
-            # responsive to any catalog change without re-parquet-ing.
-            h.update(b"\x04")
-            cols = [c for c in ("database", "code") if c in biosphere_catalog.columns]
-            if cols:
-                snap = biosphere_catalog[cols].astype(str).sort_values(cols).reset_index(drop=True)
-                buf = io.BytesIO()
-                snap.to_parquet(buf, engine="pyarrow", compression=None)
-                h.update(buf.getvalue())
-        # AWARE consumption-builder tuning constants — class variables
-        # the per-activity correction depends on. We MUST hash them so a
-        # threshold edit invalidates the cached package.
-        h.update(b"\x05")
-        cfg = AwareConsumptionCorrectionBuilder
-        h.update(format(cfg.ASYMMETRY_THRESHOLD, ".10g").encode("utf-8"))
-        h.update(b"|")
-        h.update(format(cfg.MIN_NET_M3, ".10g").encode("utf-8"))
-        h.update(b"|")
-        h.update(format(cfg.FALLBACK_CF, ".10g").encode("utf-8"))
+        if water_use_row is not None:
+            # The row is a function of inputs the frame does not carry
+            # (SimaPro's factors, the exchanges' SimaPro names, locations);
+            # hashing the row itself covers all of them at once.
+            h.update(b"\x06")
+            csr = water_use_row.tocsr()
+            h.update(np.asarray(csr.indices, dtype=np.int64).tobytes())
+            h.update(np.asarray(csr.data, dtype=np.float64).tobytes())
         return h.hexdigest()
 
     @staticmethod

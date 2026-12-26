@@ -105,10 +105,9 @@ class BuildMethodCfsRegistryCli(BaseCli):
         # to the per-kg vs per-m3 name-match mismatch. The bridge adds
         # positive CFs on natural-resource water inputs and negative CFs
         # on water-compartment releases so balanced flows cancel correctly
-        # and only true net consumption contributes -- exactly mirroring
-        # ADEME's SimaPro reference. Pairs with disabling the per-activity
-        # AwareConsumptionCorrectionBuilder, which becomes a double-count
-        # once the base CFs are complete on the Q row.
+        # and only true net consumption contributes. The shipped bridge is
+        # empty: water use is scored per exchange with SimaPro's factors
+        # in the scoring package (``scoring.simapro_water_use``).
         water_use_bio3_bridge = WaterUseBio3Bridge.load(
             s.paths.water_use_bio3_bridge_json,
             bio_database=s.resolved_biosphere_db_name,
@@ -126,11 +125,11 @@ class BuildMethodCfsRegistryCli(BaseCli):
         #   flows now contribute +CF without ANY release-side
         #   cancellation — every balanced cooling pair becomes a
         #   net positive contribution.
-        # The synthetic ``@<region>`` matrix rows from
-        # :class:`matching.RegionalSuffixApplier` are still emitted —
-        # they are needed for a future per-activity-aware approach
-        # (resource * release asymmetry per (activity, region) pair) -
-        # but the CF assignment is parked here pending that work.
+        # Both failures share one cause: a factor per biosphere row,
+        # where SimaPro scores each exchange by its own name (one row
+        # receives exchanges SimaPro scores differently). The scoring
+        # package now does that per exchange (``scoring.simapro_water_use``),
+        # so no regional water CF is assigned here.
         # See [docs/superpowers/specs/2026-05-22-regional-flow-mapping-design.md](docs/superpowers/specs/2026-05-22-regional-flow-mapping-design.md)
         # risk #1 and the empty-JSON [source/water-use-bio3-bridge.json](../../source/water-use-bio3-bridge.json)
         # for the same failure mode at the global-CF scale.

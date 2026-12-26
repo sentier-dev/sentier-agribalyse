@@ -28,6 +28,7 @@ from reporting import RunReport
 from scoring.activity_location_overrides import ActivityLocationOverrides
 from scoring.exchange_frame_builder import ExchangeFrameBuilder
 from scoring.method_slug import MethodSlug
+from scoring.scoring_package import ScoringPackageBuilder, ScoringPackageStore
 from scoring.scoring_package_locator import ScoringPackageLocator
 from tests.fixtures.builders import FakeSimaProImporter, make_settings
 from transforms.linked_cache import LinkedSpCache
@@ -112,45 +113,49 @@ def _seed_empty_ecoinvent_exchanges(settings):
     ).to_parquet(path)
 
 
-def _seed_biosphere_catalog(settings, flow_name="Carbon dioxide, fossil"):
-    """Give the synthetic emitted flow its catalog identity."""
+_CO2_ROW = ("bio3", "co2", "Carbon dioxide, fossil", ("air",), "kilogram")
+
+
+def _seed_biosphere_catalog(settings, rows=(_CO2_ROW,)):
+    """Biosphere catalog (``database``, ``code``, ``name``, ``categories``,
+    ``unit``), by default the fossil CO2 the synthetic process emits; a row's
+    unit is cubic metre unless it gives a fifth field. The emit stage reads it
+    for the perennial filter, for the characterization audit and for the water
+    flows SimaPro's method scores, per unit of row."""
     path = settings.paths.registry_biosphere_catalog
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(
-        [
-            {
-                "database": "bio3",
-                "code": "co2",
-                "name": flow_name,
-                "categories": ["air"],
-            }
-        ]
-    ).to_parquet(path, index=False)
-
-
-def _seed_empty_ef_cf_parquet(settings):
-    """Empty EF v3.1 CF parquet with the columns ``RegionalWaterCfTable``
-    + ``EfCfTable`` filter on. ``cf_by_location`` returns ``{}`` for an
-    empty table, so the AWARE regional-CF lookup contributes no rows."""
-    path = settings.paths.ef_cf_parquet
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(
         {
-            "LCIAMethod_name": pd.Series([], dtype="string"),
-            "LCIAMethod_location": pd.Series([], dtype="string"),
-            "LCIAMethod_direction": pd.Series([], dtype="string"),
-            "FLOW_uuid": pd.Series([], dtype="string"),
-            "FLOW_name": pd.Series([], dtype="string"),
-            "FLOW_class0": pd.Series([], dtype="string"),
-            "FLOW_class1": pd.Series([], dtype="string"),
-            "FLOW_class2": pd.Series([], dtype="string"),
-            "CF EF3.1": pd.Series([], dtype="float64"),
+            "database": pd.Series([r[0] for r in rows], dtype="string"),
+            "code": pd.Series([r[1] for r in rows], dtype="string"),
+            "name": pd.Series([r[2] for r in rows], dtype="string"),
+            "categories": pd.Series([list(r[3]) for r in rows], dtype="object"),
+            "unit": pd.Series(
+                [r[4] if len(r) > 4 else "cubic meter" for r in rows], dtype="string"
+            ),
         }
     ).to_parquet(path, index=False)
 
 
-def _seed_method_cfs_registry(settings, method_key, rows):
-    """Lay down a single-method registry: ``<dir>/<slug>/cfs.parquet`` + index."""
+def _seed_simapro_water_factors(settings):
+    """The parsed SimaPro EF 3.1 (adapted) table, ``Water use`` rows only.
+    The emit stage scores water use with it and refuses to run without it;
+    the export itself is absent here, so its parsed cache is read."""
+    path = settings.paths.simapro_ef31_cache
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        [
+            ("Water use", "Raw", "(unspecified)", "Water, river, FR", 6.98, "m3"),
+            ("Water use", "Raw", "(unspecified)", "Water, river", 42.95, "m3"),
+            ("Water use", "Water", "(unspecified)", "Water", -42.955, "m3"),
+        ],
+        columns=["simapro_method", "compartment", "sub_compartment", "name", "cf", "flow_unit"],
+    ).to_parquet(path, index=False)
+
+
+def _seed_method_cfs_registry(settings, method_key, rows, *, keep=False):
+    """Lay down a single-method registry: ``<dir>/<slug>/cfs.parquet`` + index.
+    ``keep`` adds the method to those already there."""
     out_dir = settings.paths.registry_method_cfs_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     slug = MethodSlug.encode(method_key)
@@ -161,11 +166,13 @@ def _seed_method_cfs_registry(settings, method_key, rows):
     )
     df.to_parquet(method_dir / "cfs.parquet", index=False)
     index_path = settings.paths.registry_method_cfs_index
+    others = json.loads(index_path.read_text())["methods"] if keep else []
     index_path.write_text(
         json.dumps(
             {
                 "version": 1,
                 "methods": [
+                    *others,
                     {"key": list(method_key), "slug": slug, "n_cfs": len(rows)},
                 ],
             },
@@ -224,7 +231,7 @@ class TestEmitScoringPackage:
         _seed_method_cfs_registry(settings, self.METHOD_KEY, rows=list(rows))
         _seed_empty_ecoinvent_exchanges(settings)
         _seed_biosphere_catalog(settings)
-        _seed_empty_ef_cf_parquet(settings)
+        _seed_simapro_water_factors(settings)
 
     def test_failed_audit_writes_its_own_receipt_and_emits_no_package(self, settings):
         self._seed(settings, self.NO_CO2_FACTOR)
@@ -341,8 +348,8 @@ class TestEmitScoringPackage:
     ):
         _seed_method_cfs_registry(settings, method, rows=list(self.CO2_FACTOR))
         _seed_empty_ecoinvent_exchanges(settings)
-        _seed_biosphere_catalog(settings, flow_name)
-        _seed_empty_ef_cf_parquet(settings)
+        _seed_biosphere_catalog(settings, rows=[("bio3", "co2", flow_name, ("air",), "kilogram")])
+        _seed_simapro_water_factors(settings)
         with pytest.raises(ValueError, match=reason):
             LinkAllPipeline.emit_scoring_package(
                 FakeSimaProImporter(_trivial_sp_data()), settings, RunReport()
@@ -397,7 +404,7 @@ class TestEmitScoringPackage:
 
         _seed_empty_ecoinvent_exchanges(settings)
         _seed_biosphere_catalog(settings)
-        _seed_empty_ef_cf_parquet(settings)
+        _seed_simapro_water_factors(settings)
         sp = FakeSimaProImporter(_trivial_sp_data())
         report = RunReport()
 
@@ -447,7 +454,7 @@ class TestEmitScoringPackage:
 
         _seed_empty_ecoinvent_exchanges(settings)
         _seed_biosphere_catalog(settings)
-        _seed_empty_ef_cf_parquet(settings)
+        _seed_simapro_water_factors(settings)
         sp = FakeSimaProImporter(_trivial_sp_data())
         LinkAllPipeline._emit_scoring_package(sp, settings, RunReport())
 
@@ -490,7 +497,7 @@ class TestEmitScoringPackage:
         )
         _seed_empty_ecoinvent_exchanges(settings)
         _seed_biosphere_catalog(settings)
-        _seed_empty_ef_cf_parquet(settings)
+        _seed_simapro_water_factors(settings)
         source = {
             "output_code": "ei-wheat",
             "input_database": "ecoinvent-biosphere",
@@ -531,7 +538,7 @@ class TestEmitScoringPackage:
 
         _seed_empty_ecoinvent_exchanges(settings)
         _seed_biosphere_catalog(settings)
-        _seed_empty_ef_cf_parquet(settings)
+        _seed_simapro_water_factors(settings)
         sp = FakeSimaProImporter(_trivial_sp_data())
         # If anything tries to import ``reporting.matrix_purger`` the
         # import error surfaces here.
@@ -541,6 +548,80 @@ class TestEmitScoringPackage:
         payload = LinkAllPipeline._emit_scoring_package(sp, settings, RunReport())
         assert payload, "Scoring-package payload must be non-empty"
         assert "content_hash" in payload
+
+
+class TestEmitScoresWaterUseLikeSimaPro:
+    """The emit stage scores water use per exchange with SimaPro's factors:
+    an AGRIBALYSE exchange by the SimaPro name it carried in the CSV
+    (``Water, river, FR``), water to air not at all."""
+
+    @pytest.mark.parametrize("database", ["ecoinvent-3.9.1", "ecoinvent-3.11"])
+    def test_water_use_score_is_simapros(self, settings, database):
+        # 4.0 keys its methods ``ecoinvent-3.11``, 3.2 ``ecoinvent-3.9.1``.
+        method_key = (database, *ScoringPackageBuilder.WATER_USE_METHOD[1:])
+        # The characterization audit needs a climate method and fossil CO2.
+        _seed_method_cfs_registry(
+            settings,
+            ("ef", "v3.1", "climate change", "GWP100"),
+            rows=[{"database": "bio3", "code": "co2", "amount": 1.0}],
+        )
+        # The flow-level factors characterise evaporation; SimaPro does not.
+        _seed_method_cfs_registry(
+            settings,
+            method_key,
+            rows=[{"database": "bio3", "code": "evap", "amount": 42.95}],
+            keep=True,
+        )
+        _seed_empty_ecoinvent_exchanges(settings)
+        _seed_biosphere_catalog(
+            settings,
+            rows=[
+                _CO2_ROW,
+                ("bio3", "river", "Water, river", ("natural resource", "in water")),
+                ("bio3", "evap", "Water", ("air",)),
+            ],
+        )
+        _seed_simapro_water_factors(settings)
+        data = _trivial_sp_data()
+        data[0]["exchanges"] += [
+            {
+                "type": "biosphere",
+                "input": ("bio3", "river"),
+                "amount": 2.0,
+                "unit": "cubic meter",
+                "name": "Water, river",
+                "_regional_source_name": "Water, river, FR",
+                "context": ["natural resource", "in water"],
+            },
+            {
+                "type": "biosphere",
+                "input": ("bio3", "evap"),
+                "amount": 1.0,
+                "name": "Water",
+                "_regional_source_name": "Water",
+                "context": ["air"],
+            },
+        ]
+        report = RunReport()
+
+        payload = LinkAllPipeline._emit_scoring_package(FakeSimaProImporter(data), settings, report)
+
+        pkg = ScoringPackageStore(root=settings.paths.scoring_packages_root).read(
+            payload["content_hash"]
+        )
+        col = pkg.technosphere.col_id_to_idx[ExchangeFrameBuilder.flow_id_for(("agb", "a"))]
+        q_at_b = (pkg.methods[method_key] @ pkg.biosphere.matrix).toarray()[0]
+        score = q_at_b + pkg.corrections[method_key].toarray()[0]
+        assert score[col] == pytest.approx(2.0 * 6.98)
+        assert q_at_b[col] == pytest.approx(42.95)
+        assert report.stages["water_use_simapro"]["exchange_factors"] == 1
+        assert report.stages["water_use_simapro"]["unlisted_exchanges"] == 0
+        # How each scored entry of B was resolved: the river withdrawal by its
+        # SimaPro name, evaporation (characterised only by q) not at all.
+        assert report.stages["water_use_simapro"]["entries"] == {
+            "exchange_name": 1,
+            "not_characterised": 1,
+        }
 
 
 class TestColIdToLocationOverrides:

@@ -19,9 +19,12 @@ cancellation (turbine / cooling in & out) and detonated cumulative scores.
 This class skips that pitfall by curating the mapping explicitly. Each
 entry is a ``(bio3_code, cf)`` row with the CF normalised to m³ (the unit
 the matrix uses). Both inputs (+CF) and matching releases (-CF) are
-included so balanced flows cancel correctly. Pairs with disabling
-``AwareConsumptionCorrectionBuilder`` — once the base CFs are complete on
-the Q row, the per-activity asymmetric correction becomes a double-count.
+included so balanced flows cancel correctly.
+
+The shipped bridge is empty, and stays so: factors per biosphere row cannot
+reproduce SimaPro's water-use scoring, because one row receives exchanges
+SimaPro scores differently (regions, ``Turbined water`` vs ``Water``). Water
+use is scored per exchange instead, see :mod:`scoring.simapro_water_use`.
 
 The JSON file format::
 
