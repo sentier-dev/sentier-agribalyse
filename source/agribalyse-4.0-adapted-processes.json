@@ -1,10 +1,10 @@
 {
  "name": "agribalyse-4.0-adapted-processes",
- "description": "What ADEME changed in the ecoinvent datasets that Agribalyse 3.2 holds as 'Adapted from Ecoinvent'. One entry per dataset: the ecoinvent activity it starts from, the exchanges removed, the exchanges drawn from another provider, and the lines whose amount is ADEME's own. Exchanges ADEME left unchanged are not listed, so the file holds no ecoinvent amount; the pipeline reads them from the user's own ecoinvent snapshot. 'not_rebuilt' lists the adapted datasets without a recipe.",
+ "description": "What ADEME changed in the ecoinvent datasets that Agribalyse 4.0 holds as 'Adapted from Ecoinvent'. One entry per dataset: the ecoinvent activity it starts from, the exchanges removed, the exchanges drawn from another provider, and the lines whose amount is ADEME's own. Exchanges ADEME left unchanged are not listed, so the file holds no ecoinvent amount; the pipeline reads them from the user's own ecoinvent snapshot. 'not_rebuilt' lists the adapted datasets without a recipe.",
  "source_database": "ecoinvent-3.11-cutoff",
  "summary": {
   "added_inputs": 18,
-  "aggregated_from_description": 20,
+  "aggregated_from_description": 21,
   "cancelled": 653,
   "changed_inputs": 14,
   "copies_of_a_source_amount": 1,
@@ -13,13 +13,12 @@
   "lines": 1397,
   "mixes_of_adapted": 6,
   "not_rebuilt:aggregated inventory": 5,
-  "not_rebuilt:mostly ADEME values or another source": 1,
   "not_rebuilt:no ecoinvent source found": 2,
   "not_rebuilt:parameters": 1,
-  "removed": 791,
+  "removed": 796,
   "repointed": 124,
   "shells": 49,
-  "substituted": 23,
+  "substituted": 24,
   "unchanged_flows": 165,
   "unchanged_inputs": 154,
   "wrappers": 203
@@ -2177,6 +2176,80 @@
     }
    ],
    "lines": {}
+  },
+  {
+   "name": "Fish canning, small fish, no pack {RoW}| fish canning, small fish | Cut-off, U - Adapted from Ecoinvent U",
+   "identifier": "AGRIBALU000000003119131",
+   "category_type": "processing",
+   "section": "Products",
+   "product": [
+    "Fish canning, small fish, no pack {RoW}| fish canning, small fish | Cut-off, U - Adapted from Ecoinvent U",
+    "kg",
+    "1",
+    "100",
+    "not defined",
+    "Others\\Intermediate from Ecoinvent"
+   ],
+   "source": {
+    "name": "fish canning, small fish",
+    "reference_product": "fish canning, small fish",
+    "location": "RoW"
+   },
+   "scale": 1.0,
+   "remove": [
+    {
+     "input": {
+      "name": "market for tin plated chromium steel sheet, 2 mm",
+      "reference_product": "tin plated chromium steel sheet, 2 mm",
+      "location": "GLO"
+     }
+    },
+    {
+     "input": {
+      "name": "market for metal working, average for chromium steel product manufacturing",
+      "reference_product": "metal working, average for chromium steel product manufacturing",
+      "location": "GLO"
+     }
+    },
+    {
+     "input": {
+      "name": "market for waste tin sheet",
+      "reference_product": "waste tin sheet",
+      "location": "RoW"
+     }
+    },
+    {
+     "input": {
+      "name": "market for waste tin sheet",
+      "reference_product": "waste tin sheet",
+      "location": "CH"
+     }
+    },
+    {
+     "input": {
+      "name": "market for waste tin sheet",
+      "reference_product": "waste tin sheet",
+      "location": "EC"
+     }
+    }
+   ],
+   "repoint": [],
+   "lines": {},
+   "substitute": [
+    {
+     "input": {
+      "name": "market for vegetable oil, refined",
+      "reference_product": "vegetable oil, refined",
+      "location": "GLO"
+     },
+     "to_activity": {
+      "name": "market for tap water",
+      "reference_product": "tap water",
+      "location": "RoW"
+     }
+    }
+   ],
+   "note": "A unit process, described here because its lines cannot be paired one by one with ecoinvent's. ADEME replaces the oil with tap water and takes out the tin sheet, its metal working and the waste tin: AGRIBALYSE counts the can with the packaging."
   },
   {
    "name": "Fresh cream cheese, plain, around 3% fat, from cow milk {RoW}| yogurt production, from cow milk | Cut-off, U - Adapted from Ecoinvent U",
@@ -12718,11 +12791,6 @@
   }
  ],
  "not_rebuilt": [
-  {
-   "name": "Fish canning, small fish, no pack {RoW}| fish canning, small fish | Cut-off, U - Adapted from Ecoinvent U",
-   "identifier": "AGRIBALU000000003119131",
-   "reason": "mostly ADEME values or another source"
-  },
   {
    "name": "Mustard, proxy from Rape seed {Canada without Quebec}| rape seed production | Cut-off, U - Adapted from Ecoinvent U",
    "identifier": "AGRIBALU000009084602481",
