@@ -42,9 +42,9 @@ After replacing the SimaPro CSV, repeat from `dds-link-all`; the parse cache not
 
 ## What is in the repository, and what is rebuilt on your machine
 
-ADEME's SimaPro export of Agribalyse 3.2 embeds 2,474 ecoinvent datasets as process blocks: 2,264 named `… - Copied from Ecoinvent U` (the dataset as it is) and 210 named `… - Adapted from Ecoinvent U` (the dataset with a few values changed by ADEME; about 95% of the amounts of the unit processes are still ecoinvent's). Both are licensed ecoinvent data, so the export cannot be published as is.
+ADEME's SimaPro export of Agribalyse 3.2 embeds 2,474 ecoinvent datasets as process blocks: 2,264 named `… - Copied from Ecoinvent U` (the dataset as it is) and 210 named `… - Adapted from Ecoinvent U` (the dataset with a few values changed by ADEME; about 95% of the amounts of the unit processes are still ecoinvent's). One more block is an aggregated inventory derived from an ecoinvent dataset whose name carries neither marker (`Thermoforming, with calendering {CA-QC}| production | Cut-off, S - adapted for maple syrup U`); it is listed in `source/agribalyse-3.2-strip-additional-processes.json`. It is not rebuilt: its one consumer, `Syrup, maple, at packaging {CA} U` (0.015 kg per kg), loses that input, which `unlinked/3.2/technosphere_unlinked.json` reports. All of these are licensed ecoinvent data, so the export cannot be published as is.
 
-What ships is `source/AGB32_ecoinvent_free.CSV.xz`: the same export with those 2,474 blocks removed, 17,966 processes kept, every other byte untouched. Four small files describe what was removed, with no ecoinvent amount:
+What ships is `source/AGB32_ecoinvent_free.CSV.xz`: the same export with those 2,475 blocks removed, 17,965 processes kept, every other byte untouched. Four small files describe what was removed, with no ecoinvent amount:
 
 - `source/agribalyse-3.2-stripped-ecoinvent-processes.json`: each removed block by SimaPro identifier, type, marker and sha256.
 - `source/agribalyse-3.2-copied-unit-processes.json`: the SimaPro names of the 125 removed `Copied from Ecoinvent` blocks that were unit processes.

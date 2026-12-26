@@ -1,6 +1,6 @@
 {
  "name": "agribalyse-3.2-stripped-ecoinvent-processes",
- "description": "Process blocks removed from the ADEME SimaPro export of Agribalyse 3.2 to produce the ecoinvent-free CSV. One row per removed block: SimaPro process identifier, process type, the marker its name carried and the sha256 of the removed block. No names and no amounts. Anyone holding the full export can re-run dds-strip-ecoinvent and compare.",
+ "description": "Process blocks removed from the ADEME SimaPro export of AGRIBALYSE 3.2 to produce the ecoinvent-free CSV. One row per removed block: SimaPro process identifier, process type, the marker its name carried and the sha256 of the removed block. No names and no amounts. Anyone holding the full export can re-run dds-strip-ecoinvent and compare.",
  "markers": [
   "Copied from Ecoinvent",
   "Adapted from Ecoinvent"
@@ -10,13 +10,13 @@
   "sha256": "16e0ed2703de24fa236df6b63c3b388ab3939ed37e26a7073a734a1da2ed7e51"
  },
  "stripped_csv": {
-  "bytes": 94867858,
-  "sha256": "54dc5fcd61f65bdbd0f73fbf7aded26f964f73ea2efcb93f7d741cdc87cdf559"
+  "bytes": 94732210,
+  "sha256": "088fc79a0e327856c9aa0bdb18d237ae8f08ccd843ae589260e8541f44bc89aa"
  },
  "processes": {
   "total": 20440,
-  "kept": 17966,
-  "removed": 2474
+  "kept": 17965,
+  "removed": 2475
  },
  "removed": [
   {
@@ -9568,7 +9568,7 @@
   {
    "identifier": "EI3CQUNI000025017103302",
    "type": "System",
-   "marker": "Adapted from Ecoinvent",
+   "marker": "Copied from Ecoinvent",
    "sha256": "8fa5381ee72bd6c1425b746b1824a7b147a0a6e1063c386edc12c7896fa99858"
   },
   {
@@ -11736,6 +11736,12 @@
    "type": "System",
    "marker": "Adapted from Ecoinvent",
    "sha256": "7b945fc9019e5a984cef3846074fe2a51b3d741938ac0159a70aa059a1a69e51"
+  },
+  {
+   "identifier": "AGRIBALU000000003115525",
+   "type": "System",
+   "marker": "deletion list",
+   "sha256": "ff9e901f2f325e909885f563396ebf18ec6e54e8622cb3fbae30a6327a888148"
   },
   {
    "identifier": "AGRIBALU000000003115526",
