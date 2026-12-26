@@ -1,6 +1,6 @@
 {
  "name": "simapro-ef31-flow-synonyms",
- "description": "Elementary-flow name pairs between ecoinvent 3.9.1 and SimaPro's EF 3.1 (adapted) method, for flows no Agribalyse foreground process emits and the biosphere flowmap therefore does not list. SimaProCfFilter keeps an inherited ecoinvent factor when the SimaPro method characterises the paired name in the same compartment. Names only, no factor.",
+ "description": "Elementary-flow name pairs between ecoinvent (3.9.1 and 3.11) and SimaPro's EF 3.1 (adapted) method, for flows no Agribalyse foreground process emits and the biosphere flowmap therefore does not list. SimaProCfFilter keeps an inherited ecoinvent factor when the SimaPro method characterises the paired name in the same compartment. Names only, no factor.",
  "synonyms": [
   {
    "flow": "Transformation, from arable land, unspecified use",
@@ -13,6 +13,60 @@
    "compartment": "natural resource",
    "simapro": "Occupation, annual crop",
    "comment": "Same land class as above."
+  },
+  {
+   "flow": "Gas, mine, off-gas, process, coal mining",
+   "compartment": "natural resource",
+   "simapro": "Gas, mine, off-gas, process, coal mining/m3",
+   "comment": "SimaPro adds the unit to the name; ecoinvent counts the flow in cubic metres."
+  },
+  {
+   "flow": "Transformation, from unknown",
+   "compartment": "natural resource",
+   "simapro": "Transformation, from unspecified",
+   "comment": "Same land class, same factor."
+  },
+  {
+   "flow": "Transformation, to unknown",
+   "compartment": "natural resource",
+   "simapro": "Transformation, to unspecified",
+   "comment": "Same land class, same factor."
+  },
+  {
+   "flow": "Occupation, urban, green area",
+   "compartment": "natural resource",
+   "simapro": "Occupation, urban, green areas",
+   "comment": "Singular in ecoinvent, plural in SimaPro."
+  },
+  {
+   "flow": "Transformation, from urban, green area",
+   "compartment": "natural resource",
+   "simapro": "Transformation, from urban, green areas",
+   "comment": "Singular in ecoinvent, plural in SimaPro."
+  },
+  {
+   "flow": "Transformation, to urban, green area",
+   "compartment": "natural resource",
+   "simapro": "Transformation, to urban, green areas",
+   "comment": "Singular in ecoinvent, plural in SimaPro."
+  },
+  {
+   "flow": "Occupation, cropland fallow (non-use)",
+   "compartment": "natural resource",
+   "simapro": "Occupation, annual crop, fallow",
+   "comment": "Same land class, same factor."
+  },
+  {
+   "flow": "Transformation, from cropland fallow (non-use)",
+   "compartment": "natural resource",
+   "simapro": "Transformation, from annual crop, fallow",
+   "comment": "Same land class, same factor."
+  },
+  {
+   "flow": "Transformation, to cropland fallow (non-use)",
+   "compartment": "natural resource",
+   "simapro": "Transformation, to annual crop, fallow",
+   "comment": "Same land class, same factor."
   }
  ]
 }

@@ -57,6 +57,7 @@ import pandas as pd
 
 from core.logging import Logging
 from ef.simapro_cf_table import SimaProEFCfTable
+from matching.regional_dbs import RegionalBiosphereDbs
 
 
 @dataclass(frozen=True)
@@ -235,6 +236,19 @@ class SimaProCfFilter:
         return df.set_index(["database", "code"])
 
     @cached_property
+    def _scored_databases(self) -> tuple[str, ...]:
+        """The catalog's biosphere databases that the matrix scores against: the
+        versioned ecoinvent one (``ecoinvent-3.9.1-biosphere`` for Agribalyse 3.2,
+        ``ecoinvent-3.11-biosphere`` for 4.0) first, then ``biosphere3``."""
+        databases = self._bio_catalog.index.get_level_values("database").unique()
+        return tuple(
+            sorted(
+                (db for db in databases if RegionalBiosphereDbs.contains(db)),
+                key=lambda db: (db == RegionalBiosphereDbs.BIOSPHERE3, db),
+            )
+        )
+
+    @cached_property
     def _bio3_synonyms(self) -> dict[tuple[str, str], set[str]]:
         """``(bio3_name_lower, top_lower) → {simapro_source_name_lower, …}``.
 
@@ -269,7 +283,7 @@ class SimaProCfFilter:
             # include both tgt.name and tgt.context unambiguously, and
             # the catalog is the single source of truth for what
             # (db, code) points at.
-            for db in ("ecoinvent-3.9.1-biosphere", "biosphere3"):
+            for db in self._scored_databases:
                 try:
                     row = bio.loc[(db, tgt_id)]
                 except KeyError:
@@ -318,7 +332,7 @@ class SimaProCfFilter:
         """Look up the lowercased flow name for any biosphere catalog row.
 
         The catalog covers all three databases (``biosphere3``,
-        ``ecoinvent-3.9.1-biosphere``, ``ef``) so the lookup works for
+        ``ecoinvent-<version>-biosphere``, ``ef``) so the lookup works for
         every CF row this filter sees. Returns ``None`` for codes
         absent from the catalog (lets ``keep`` default-keep them).
         """
@@ -348,7 +362,7 @@ class SimaProCfFilter:
         """Return ``True`` if (db, code) is characterised by SimaPro for this method.
 
         The signature / synonym / CAS gauntlet only runs for
-        biosphere3 / ecoinvent-3.9.1-biosphere rows; EF-coded rows
+        biosphere3 / ``ecoinvent-<version>-biosphere`` rows; EF-coded rows
         otherwise pass through (we have no JRC signature table keyed
         by EF UUID). The
         :attr:`EXCLUDED_FLOW_NAMES_BY_SP_METHOD` per-flow-name
@@ -366,7 +380,7 @@ class SimaProCfFilter:
             return True
 
         # Per-flow-name overrides — applied uniformly across all three
-        # databases (bio3, ecoinvent-3.9.1-biosphere, ef). Bypasses
+        # databases (bio3, ecoinvent-<version>-biosphere, ef). Bypasses
         # every downstream signature / synonym / CAS check; the row is
         # dropped for every sub-compartment of this name on this
         # method.
@@ -378,7 +392,7 @@ class SimaProCfFilter:
 
         # EF-coded entries that survived the per-flow-name override:
         # keep (no JRC signature table by EF UUID to check against).
-        if db not in ("biosphere3", "ecoinvent-3.9.1-biosphere"):
+        if not RegionalBiosphereDbs.contains(db):
             return True
 
         sigs = self._sp_signatures.get(sp_method)
@@ -543,11 +557,11 @@ class SimaProCfFilter:
         leave sister sub-compartments uncharacterised and silently
         under-count.
 
-        Restricted to the two databases the matrix actually scores
-        against (``ecoinvent-3.9.1-biosphere`` and ``biosphere3``).
+        Restricted to the databases the matrix actually scores against
+        (``_scored_databases``).
         """
         df = self._bio_catalog.reset_index()
-        df = df[df["database"].isin(("ecoinvent-3.9.1-biosphere", "biosphere3"))]
+        df = df[df["database"].isin(self._scored_databases)]
         # Stable lex order on (db, code) so emit order is deterministic.
         df = df.sort_values(["_name_l", "_top", "database", "code"])
         out: dict[tuple[str, str], list[tuple[str, str]]] = {}
@@ -559,7 +573,7 @@ class SimaProCfFilter:
     def _bio_by_cas_top(self) -> dict[tuple[str, str], tuple[str, str]]:
         """``(cas_normalised, top_lower) → (db, code)`` canonical pick."""
         df = self._bio_catalog.reset_index()
-        db_rank = {"ecoinvent-3.9.1-biosphere": 0, "biosphere3": 1}
+        db_rank = {db: rank for rank, db in enumerate(self._scored_databases)}
         df = (
             df[df["_cas_n"].astype(bool)]
             .assign(_db_rank=df["database"].map(db_rank).fillna(99))
@@ -586,7 +600,7 @@ class SimaProCfFilter:
             src_name = (src.get("name") or "").strip().lower()
             if not tgt_id or not src_name:
                 continue
-            for db in ("ecoinvent-3.9.1-biosphere", "biosphere3"):
+            for db in self._scored_databases:
                 try:
                     row = bio.loc[(db, tgt_id)]
                 except KeyError:

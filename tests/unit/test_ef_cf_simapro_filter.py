@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from ef.cf_simapro_filter import SimaProCfFilter
 from ef.simapro_cf_table import SimaProEFCfTable
@@ -508,3 +509,73 @@ def test_missing_synonyms_file_is_ignored(tmp_path: Path):
     )
 
     assert _keep_from_arable(flt) is False
+
+
+# ----------------------------------------------------------------------------
+# The ecoinvent release behind the biosphere database
+
+
+@pytest.mark.parametrize(
+    "database", ["biosphere3", "ecoinvent-3.9.1-biosphere", "ecoinvent-3.11-biosphere"]
+)
+def test_a_factor_the_method_does_not_list_is_dropped_for_every_ecoinvent_release(
+    tmp_path: Path, database: str
+):
+    """The intersection is about the flow, not about the release that names it. With the
+    database name of 3.9.1 written into the check, every factor of AGRIBALYSE 4.0 passed,
+    among them Kaolin, which put pears at 27 times ADEME's freshwater ecotoxicity."""
+    method = {
+        "simapro_method": "Ecotoxicity, freshwater",
+        "simapro_method_unit": "CTUe",
+        "sub_compartment": "(unspecified)",
+        "flow_unit": "kg",
+        "cf_unit": "CTUe/kg",
+    }
+    sp = _write_simapro_table(
+        tmp_path,
+        [
+            method | {"compartment": "Soil", "name": "Glyphosate", "cas": "001071-83-6", "cf": 1.0},
+            method | {"compartment": "Soil", "name": "Sulfosate salt", "cas": "", "cf": 1.0},
+        ],
+    )
+    flow = {
+        "database": database,
+        "categories": ["soil", "agricultural"],
+        "unit": "kilogram",
+        "synonyms": [],
+    }
+    bio = _write_biosphere_catalog(
+        tmp_path,
+        [
+            flow | {"code": "kaolin", "name": "Kaolin", "cas": "001332-58-7"},
+            flow | {"code": "glyphosate", "name": "Glyphosate", "cas": "001071-83-6"},
+            flow | {"code": "renamed", "name": "Sulfosate", "cas": ""},
+        ],
+    )
+    flowmap = tmp_path / "flowmap.json"
+    flowmap.write_text(
+        json.dumps(
+            {
+                "update": [
+                    {"source": {"name": "Sulfosate salt"}, "target": {"identifier": "renamed"}}
+                ]
+            }
+        )
+    )
+    flt = SimaProCfFilter(simapro_table=sp, biosphere_catalog_path=bio, flowmap_path=flowmap)
+
+    kept, dropped = flt.filter_rows(
+        our_key=(
+            "ecoinvent",
+            "EF v3.1",
+            "ecotoxicity: freshwater",
+            "comparative toxic unit for ecosystems (CTUe)",
+        ),
+        rows=[
+            {"database": database, "code": code, "amount": 1.0}
+            for code in ("kaolin", "glyphosate", "renamed")
+        ],
+    )
+
+    assert dropped == 1
+    assert [row["code"] for row in kept] == ["glyphosate", "renamed"]
