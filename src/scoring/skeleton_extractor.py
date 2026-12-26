@@ -40,11 +40,16 @@ pipeline. The extractor:
 5. Zeros the columns of steps 2 and 3 in both the technosphere and the
    biosphere CSR matrices. Rows are kept: what an Agribalyse process draws
    from those columns is ADEME's amount.
-6. Leaves the characterization vectors and the corrections rows
-   untouched — CFs are per-biosphere-flow (not per-activity), and the
-   correction rows for ecoinvent cols are still licence-clean because
-   they encode our derived per-activity correction, not ecoinvent's
-   own exchange values.
+6. Leaves the characterization vectors untouched: CFs are per biosphere
+   flow, not per activity. Copies the correction rows only when none has a
+   value for a column it empties. A correction value is a sum over the
+   column's elementary-flow amounts,
+   ``Σ_i (regional CF - global CF) × B[i, j]``
+   (:class:`~scoring.regional_correction.RegionalCorrectionBuilder`), so for
+   an emptied column it is made of ecoinvent's amounts, and where a single
+   regionalised flow is involved it gives the amount back. A package with
+   such a value is refused, until a filler can recompute the rows from a
+   recipe without amounts.
 7. Writes the AGB skeleton to ``<output_root>/<hash>/`` and emits
    ``ecoinvent_slot_index.parquet`` so the customer-side filler knows
    which col_idx ↔ ecoinvent activity to refill,
@@ -162,6 +167,7 @@ class SkeletonExtractor:
                 np.asarray(rebuilt_df["col_idx"].to_numpy(), dtype="int64"),
             ]
         )
+        self._refuse_correction_rows(source_dir / "corrections", zeroed_cols)
         log.info(
             "skeleton.extract.cols_identified",
             n_ecoinvent_cols=len(slot_df),
@@ -252,6 +258,30 @@ class SkeletonExtractor:
                 " A package built that way still holds the adapted datasets completed "
                 "from your ecoinvent, which the skeleton refuses as well, so as things "
                 "stand no skeleton can be cut from a real package of this release."
+            )
+
+    def _refuse_correction_rows(self, corrections: Path, zeroed_cols: np.ndarray) -> None:
+        """Refuse correction rows that have a value for a column the skeleton empties.
+
+        Each value is a sum over that column's elementary-flow amounts, which
+        for an emptied column are ecoinvent's. Dropping the values would not
+        do either: a filled package would then score those columns without
+        their regional factors.
+        """
+        if not corrections.exists():
+            return
+        held: dict[str, int] = {}
+        for path in sorted(corrections.glob("*.csr.npz")):
+            n = np.intersect1d(self._load_csr(path).nonzero()[1], zeroed_cols).size
+            if n:
+                held[path.name.removesuffix(".csr.npz")] = int(n)
+        if held:
+            rows = ", ".join(f"{name} ({n} columns)" for name, n in sorted(held.items()))
+            raise ValueError(
+                "Correction rows have values for columns the skeleton empties: "
+                f"{rows}. Each value is a sum over the column's elementary-flow "
+                "amounts, which are ecoinvent's, so the package cannot be stripped. "
+                "Nothing was written."
             )
 
     def _refuse_adapted_from_ecoinvent(self, col_id_to_idx: dict[int, int]) -> None:
