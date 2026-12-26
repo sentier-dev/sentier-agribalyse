@@ -461,6 +461,59 @@ class TestOrphanProductRelinker:
         # Orphan product removed.
         assert all(d.get("type") != "product" for d in sp.data)
 
+    @pytest.mark.parametrize(
+        ("ecoinvent_locations", "expected"),
+        [
+            (("CH",), ("ecoinvent-3.9.1-cutoff", "ei-CH")),
+            (("RoW",), ("ecoinvent-3.9.1-cutoff", "ei-RoW")),
+            ((), ("agribalyse-3.2", "fr-product")),
+        ],
+    )
+    def test_another_countrys_copy_stands_in_only_without_an_ecoinvent_activity(
+        self, settings, ecoinvent_locations, expected
+    ):
+        """ADEME ships wastewater treatment for France and empty shells for other places.
+        The French dataset took the Swiss and the RoW lines although ecoinvent has them."""
+        name = "Wastewater, average {%s}| treatment of wastewater, average | Cut-off, U"
+        refs = [
+            _ei_ref(code=f"ei-{loc}", name="treatment of wastewater, average", location=loc)
+            for loc in ecoinvent_locations
+        ]
+        sp = FakeSimaProImporter(
+            data=[
+                make_dataset(name % "FR", type="product", code="fr-product", exchanges=[]),
+                make_dataset(name % "CH", type="product", code="ch-shell", exchanges=[]),
+                make_dataset(
+                    name % "FR",
+                    type="process",
+                    exchanges=[
+                        make_exchange(
+                            type="production",
+                            name=name % "FR",
+                            functional=True,
+                            input=("agribalyse-3.2", "fr-product"),
+                        ),
+                    ],
+                ),
+                make_dataset(
+                    "consumer",
+                    type="process",
+                    exchanges=[
+                        make_exchange(
+                            type="technosphere",
+                            name=name % "CH",
+                            input=("agribalyse-3.2", "ch-shell"),
+                        ),
+                    ],
+                ),
+            ]
+        )
+
+        _make_relinker(settings, refs).apply(sp)
+
+        (consumer,) = [ds for ds in sp.data if ds["name"] == "consumer"]
+        assert consumer["exchanges"][0]["input"] == expected
+
     def test_falls_back_to_row_then_glo_for_locations(self, settings):
         refs = [
             _ei_ref(
